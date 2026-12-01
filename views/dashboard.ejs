@@ -119,6 +119,7 @@
       const cfg = user.checkoutConfig || {};
       const customTheme = cfg.customTheme || { primary: '#5f259f', secondary: '#7c3aed', surface: '#ffffff', background: '#f5f0ff', text: '#0f172a', radius: '24px' };
       const sec = user.securityConfig || { maintenanceMode: false, ipWhitelist: '', minOrderAmount: 1, maxOrderAmount: 100000, autoSettleEnabled: false, autoSettleThreshold: 5000 };
+      const twofa = user.twoFactor || { enabled: false, appEnabled: false, passkeys: [], trustedDevices: [] };
       const curDefaultTheme = (cfg.defaultTheme === 'phonepe' || !cfg.defaultTheme) ? 'upay2' : cfg.defaultTheme;
     %>
 
@@ -904,6 +905,116 @@
                             </button>
                         </div>
                     </div>
+
+                    <!-- Two-Factor Authentication (App Auth + Passkeys + Trusted Devices) -->
+                    <div class="pp-card p-6 space-y-6">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <h3 class="text-base font-extrabold text-slate-900">App Authentication (2FA) &amp; Passkeys</h3>
+                                    <span id="twofa-master-badge" class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase <%=twofa.enabled ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'%>">
+                                        <%=twofa.enabled ? 'ON' : 'OFF'%>
+                                    </span>
+                                </div>
+                                <p class="text-xs text-slate-500 mt-0.5">Off by default. Protect your merchant login with an Authenticator App (TOTP) or Passkey, and skip 2FA on remembered devices.</p>
+                            </div>
+                            <label class="flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-purple-50/70 border border-purple-100 cursor-pointer shrink-0">
+                                <span class="text-xs font-extrabold text-slate-800">Require 2FA on Login</span>
+                                <input type="checkbox" id="twofa-master-toggle" <%=twofa.enabled ? 'checked' : ''%> onchange="Terminal.toggle2FA(this.checked)" class="accent-[#5f259f] w-4 h-4 cursor-pointer">
+                            </label>
+                        </div>
+
+                        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                            <!-- Authenticator App (TOTP) Card -->
+                            <div class="lg:col-span-6 p-5 rounded-2xl bg-slate-50/80 border border-slate-200/80 space-y-4">
+                                <div class="flex items-center justify-between gap-2">
+                                    <div>
+                                        <p class="text-sm font-extrabold text-slate-900">Authenticator App (TOTP)</p>
+                                        <p class="text-[11px] text-slate-500">Google Authenticator, Authy, Microsoft Authenticator, or 1Password</p>
+                                    </div>
+                                    <span id="twofa-app-badge" class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase <%=twofa.appEnabled ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'%>">
+                                        <%=twofa.appEnabled ? 'Active' : 'Not Set'%>
+                                    </span>
+                                </div>
+
+                                <div id="twofa-app-idle" class="<%=twofa.appEnabled ? 'hidden' : ''%>">
+                                    <button type="button" onclick="Terminal.startAppAuthSetup()" class="w-full pp-btn-primary py-3 text-xs">
+                                        Set Up Authenticator App
+                                    </button>
+                                </div>
+
+                                <div id="twofa-app-setup-box" class="hidden space-y-3 p-4 rounded-2xl bg-white border border-purple-200">
+                                    <div class="flex flex-col sm:flex-row items-center gap-4">
+                                        <img id="twofa-qr-img" src="" alt="2FA QR Code" class="w-36 h-36 rounded-xl border border-slate-200 p-1.5 bg-white shrink-0">
+                                        <div class="space-y-2 text-xs">
+                                            <p class="font-extrabold text-slate-800">1. Scan QR code in your Authenticator App</p>
+                                            <p class="text-[11px] text-slate-500">Or enter this manual setup key:</p>
+                                            <div class="flex items-center gap-1.5">
+                                                <code id="twofa-manual-secret" class="px-2.5 py-1 rounded-lg bg-slate-100 text-[#5f259f] font-bold text-[11px] mono break-all"></code>
+                                                <button type="button" onclick="Terminal.copyTotpSecret()" class="px-2 py-1 rounded-lg bg-purple-100 text-[#5f259f] font-extrabold text-[10px] cursor-pointer shrink-0">Copy</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="pt-2 border-t border-slate-100 space-y-2">
+                                        <label class="text-[10px] font-bold text-slate-500 uppercase">2. Enter 6-Digit Code to Verify &amp; Enable</label>
+                                        <div class="flex gap-2">
+                                            <input type="text" id="twofa-setup-code" inputmode="numeric" maxlength="6" placeholder="123456" class="pp-input mono text-center tracking-widest font-extrabold">
+                                            <button type="button" onclick="Terminal.verifyAppAuthSetup()" class="px-4 py-2.5 rounded-xl bg-emerald-600 text-white font-extrabold text-xs hover:bg-emerald-700 transition cursor-pointer shrink-0">
+                                                Verify &amp; Turn On
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div id="twofa-app-active" class="<%=twofa.appEnabled ? '' : 'hidden'%> space-y-2">
+                                    <p class="text-xs text-emerald-700 font-semibold">Authenticator App codes are active for 2FA logins.</p>
+                                    <button type="button" onclick="Terminal.disableAppAuth()" class="px-4 py-2 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 font-extrabold text-xs hover:bg-rose-100 transition cursor-pointer">
+                                        Disable Authenticator App
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Passkeys (WebAuthn) Card -->
+                            <div class="lg:col-span-6 p-5 rounded-2xl bg-slate-50/80 border border-slate-200/80 space-y-4">
+                                <div class="flex items-center justify-between gap-2">
+                                    <div>
+                                        <p class="text-sm font-extrabold text-slate-900">Passkeys in 2FA (WebAuthn)</p>
+                                        <p class="text-[11px] text-slate-500">Use Face ID, Touch ID, Windows Hello, Android Biometrics, or Security Keys</p>
+                                    </div>
+                                    <span id="twofa-passkey-count" class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-purple-100 text-[#5f259f]">
+                                        <%=(twofa.passkeys || []).length%> Registered
+                                    </span>
+                                </div>
+
+                                <div class="flex gap-2">
+                                    <input type="text" id="passkey-name-input" placeholder="Passkey label (e.g. MacBook Touch ID)" class="pp-input text-xs">
+                                    <button type="button" id="add-passkey-btn" onclick="Terminal.registerPasskey()" class="px-4 py-2.5 rounded-xl bg-[#5f259f] text-white font-extrabold text-xs hover:opacity-95 transition cursor-pointer shrink-0">
+                                        + Add Passkey
+                                    </button>
+                                </div>
+
+                                <div id="twofa-passkeys-list" class="space-y-2 max-h-48 overflow-y-auto">
+                                    <p class="text-xs text-slate-400">Loading passkeys...</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Trusted Devices ("Remember Me") List -->
+                        <div class="p-5 rounded-2xl bg-slate-50/60 border border-slate-200/80 space-y-3">
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                <div>
+                                    <p class="text-sm font-extrabold text-slate-900">Remembered Devices (2FA Bypass)</p>
+                                    <p class="text-[11px] text-slate-500">Devices where you completed 2FA with "Remember me" checked skip 2FA for 30 days.</p>
+                                </div>
+                                <button type="button" onclick="Terminal.revokeTrustedDevice(null, true)" class="px-3 py-1.5 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 font-extrabold text-[11px] hover:bg-rose-100 transition cursor-pointer shrink-0">
+                                    Revoke All Devices
+                                </button>
+                            </div>
+                            <div id="twofa-trusted-devices-list" class="space-y-2">
+                                <p class="text-xs text-slate-400">Loading remembered devices...</p>
+                            </div>
+                        </div>
+                    </div>
                 </section>
 
                 <!-- ========================================================= -->
@@ -1265,6 +1376,7 @@
                 if (viewId === 'links') this.loadPaymentLinks();
                 if (viewId === 'customers') this.loadCustomers();
                 if (viewId === 'disputes') this.loadDisputes();
+                if (viewId === 'developer') this.load2FAStatus();
             },
 
             subProfile(subId) {
@@ -1702,6 +1814,294 @@
                 });
                 const data = await res.json();
                 this.notify(data.message, data.status ? 'success' : 'warn');
+            },
+
+            _b64UrlToU8(base64Url) {
+                const base64 = String(base64Url || '').replace(/-/g, '+').replace(/_/g, '/');
+                const pad = base64.length % 4 === 0 ? '' : '='.repeat(4 - (base64.length % 4));
+                const raw = atob(base64 + pad);
+                const arr = new Uint8Array(raw.length);
+                for (let i = 0; i < raw.length; i++) arr[i] = raw.charCodeAt(i);
+                return arr;
+            },
+
+            _bufToB64Url(buf) {
+                const bytes = new Uint8Array(buf);
+                let bin = '';
+                for (let i = 0; i < bytes.byteLength; i++) bin += String.fromCharCode(bytes[i]);
+                return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+            },
+
+            render2FAState(tf) {
+                if (!tf) return;
+                const masterToggle = document.getElementById('twofa-master-toggle');
+                const masterBadge = document.getElementById('twofa-master-badge');
+                const appBadge = document.getElementById('twofa-app-badge');
+                const appIdle = document.getElementById('twofa-app-idle');
+                const appActive = document.getElementById('twofa-app-active');
+                const appSetup = document.getElementById('twofa-app-setup-box');
+                const pkCount = document.getElementById('twofa-passkey-count');
+                const pkList = document.getElementById('twofa-passkeys-list');
+                const devList = document.getElementById('twofa-trusted-devices-list');
+
+                if (masterToggle) masterToggle.checked = Boolean(tf.enabled);
+                if (masterBadge) {
+                    masterBadge.textContent = tf.enabled ? 'ON' : 'OFF';
+                    masterBadge.className = `px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase ${tf.enabled ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'}`;
+                }
+                if (appBadge) {
+                    appBadge.textContent = tf.appEnabled ? 'Active' : 'Not Set';
+                    appBadge.className = `px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase ${tf.appEnabled ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'}`;
+                }
+                if (appIdle) appIdle.classList.toggle('hidden', Boolean(tf.appEnabled));
+                if (appActive) appActive.classList.toggle('hidden', !tf.appEnabled);
+                if (tf.appEnabled && appSetup) appSetup.classList.add('hidden');
+
+                const passkeys = tf.passkeys || [];
+                if (pkCount) pkCount.textContent = `${passkeys.length} Registered`;
+                if (pkList) {
+                    if (!passkeys.length) {
+                        pkList.innerHTML = '<p class="text-xs text-slate-400">No passkeys registered yet. Add one to verify 2FA with biometrics or a security key.</p>';
+                    } else {
+                        pkList.innerHTML = passkeys.map((pk) => {
+                            const created = pk.createdAt ? new Date(pk.createdAt).toLocaleDateString() : '';
+                            const lastUsed = pk.lastUsedAt ? ` • Last used ${new Date(pk.lastUsedAt).toLocaleDateString()}` : '';
+                            const safeName = String(pk.name || 'Passkey').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                            const safeId = encodeURIComponent(pk.credentialID);
+                            return `
+                                <div class="flex items-center justify-between gap-2 p-3 rounded-xl bg-white border border-slate-200">
+                                    <div class="min-w-0">
+                                        <p class="text-xs font-extrabold text-slate-800 truncate">&#128273; ${safeName}</p>
+                                        <p class="text-[10px] text-slate-400">Added ${created}${lastUsed}</p>
+                                    </div>
+                                    <button type="button" onclick="Terminal.deletePasskey(decodeURIComponent('${safeId}'))" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 font-extrabold text-[10px] hover:bg-rose-100 cursor-pointer shrink-0">Remove</button>
+                                </div>`;
+                        }).join('');
+                    }
+                }
+
+                const devices = tf.trustedDevices || [];
+                if (devList) {
+                    if (!devices.length) {
+                        devList.innerHTML = '<p class="text-xs text-slate-400">No remembered devices right now. Check "Remember me on this device" during 2FA login to trust a browser for 30 days.</p>';
+                    } else {
+                        devList.innerHTML = devices.map((d) => {
+                            const exp = d.expiresAt ? new Date(d.expiresAt).toLocaleDateString() : '';
+                            const safeName = String(d.deviceName || 'Trusted Browser').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                            const safeIp = String(d.ip || '').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                            const badge = d.isCurrentDevice ? '<span class="ml-1.5 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[9px] font-extrabold">THIS DEVICE</span>' : '';
+                            return `
+                                <div class="flex items-center justify-between gap-2 p-3 rounded-xl bg-white border border-slate-200">
+                                    <div class="min-w-0">
+                                        <p class="text-xs font-extrabold text-slate-800 truncate">${safeName}${badge}</p>
+                                        <p class="text-[10px] text-slate-400">IP: ${safeIp} • Expires ${exp}</p>
+                                    </div>
+                                    <button type="button" onclick="Terminal.revokeTrustedDevice('${d.id}', false)" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-extrabold text-[10px] hover:bg-rose-50 hover:text-rose-600 cursor-pointer shrink-0">Revoke</button>
+                                </div>`;
+                        }).join('');
+                    }
+                }
+            },
+
+            async load2FAStatus() {
+                try {
+                    const res = await fetch('/user/dashboard/2fa/status');
+                    const data = await res.json();
+                    if (data.status && data.twoFactor) {
+                        this.render2FAState(data.twoFactor);
+                    }
+                } catch {}
+            },
+
+            async toggle2FA(enabled) {
+                try {
+                    const res = await fetch('/user/dashboard/2fa/toggle', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ enabled })
+                    });
+                    const data = await res.json();
+                    if (data.status) {
+                        this.render2FAState(data.twoFactor);
+                        this.notify(data.message, 'success');
+                    } else {
+                        document.getElementById('twofa-master-toggle').checked = !enabled;
+                        this.notify(data.message || 'Could not update 2FA', 'warn');
+                    }
+                } catch {
+                    document.getElementById('twofa-master-toggle').checked = !enabled;
+                    this.notify('Network error toggling 2FA', 'warn');
+                }
+            },
+
+            async startAppAuthSetup() {
+                try {
+                    const res = await fetch('/user/dashboard/2fa/app/setup', { method: 'POST' });
+                    const data = await res.json();
+                    if (data.status) {
+                        document.getElementById('twofa-qr-img').src = data.qrDataUrl;
+                        document.getElementById('twofa-manual-secret').textContent = data.secret;
+                        document.getElementById('twofa-setup-code').value = '';
+                        document.getElementById('twofa-app-setup-box').classList.remove('hidden');
+                        this.notify(data.message, 'success');
+                    } else {
+                        this.notify(data.message || 'Setup failed', 'warn');
+                    }
+                } catch {
+                    this.notify('Failed to start Authenticator App setup', 'warn');
+                }
+            },
+
+            copyTotpSecret() {
+                const secret = document.getElementById('twofa-manual-secret')?.textContent || '';
+                if (!secret) return;
+                navigator.clipboard?.writeText(secret);
+                this.notify('Setup key copied to clipboard!', 'success');
+            },
+
+            async verifyAppAuthSetup() {
+                const code = (document.getElementById('twofa-setup-code')?.value || '').trim();
+                if (!/^\d{6}$/.test(code)) {
+                    return this.notify('Please enter a valid 6-digit code from your Authenticator App', 'warn');
+                }
+                try {
+                    const res = await fetch('/user/dashboard/2fa/app/verify', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ code })
+                    });
+                    const data = await res.json();
+                    if (data.status) {
+                        this.render2FAState(data.twoFactor);
+                        this.notify(data.message, 'success');
+                    } else {
+                        this.notify(data.message || 'Invalid code', 'warn');
+                    }
+                } catch {
+                    this.notify('Verification failed', 'warn');
+                }
+            },
+
+            async disableAppAuth() {
+                if (!confirm('Disable Authenticator App 2FA?')) return;
+                const res = await fetch('/user/dashboard/2fa/app/disable', { method: 'POST' });
+                const data = await res.json();
+                if (data.status) {
+                    this.render2FAState(data.twoFactor);
+                    this.notify(data.message, 'success');
+                } else {
+                    this.notify(data.message || 'Could not disable Authenticator App', 'warn');
+                }
+            },
+
+            async registerPasskey() {
+                if (!window.PublicKeyCredential || !navigator.credentials) {
+                    return this.notify('WebAuthn Passkeys are not supported in this browser.', 'warn');
+                }
+                const btn = document.getElementById('add-passkey-btn');
+                const nameInput = document.getElementById('passkey-name-input');
+                const origText = btn.textContent;
+                btn.disabled = true;
+                btn.textContent = 'Waiting...';
+
+                try {
+                    const optRes = await fetch('/user/dashboard/2fa/passkey/register-options', { method: 'POST' });
+                    const optData = await optRes.json();
+                    if (!optData.status) {
+                        return this.notify(optData.message || 'Could not start passkey setup', 'warn');
+                    }
+
+                    const opts = optData.options;
+                    const publicKey = {
+                        challenge: this._b64UrlToU8(opts.challenge),
+                        rp: opts.rp,
+                        user: {
+                            id: this._b64UrlToU8(opts.user.id),
+                            name: opts.user.name,
+                            displayName: opts.user.displayName
+                        },
+                        pubKeyCredParams: opts.pubKeyCredParams,
+                        timeout: opts.timeout || 60000,
+                        attestation: opts.attestation || 'none',
+                        excludeCredentials: (opts.excludeCredentials || []).map((c) => ({
+                            type: 'public-key',
+                            id: this._b64UrlToU8(c.id),
+                            transports: c.transports || []
+                        })),
+                        authenticatorSelection: opts.authenticatorSelection
+                    };
+
+                    const cred = await navigator.credentials.create({ publicKey });
+                    const transports = typeof cred.response.getTransports === 'function' ? cred.response.getTransports() : [];
+                    const credentialPayload = {
+                        id: cred.id,
+                        rawId: this._bufToB64Url(cred.rawId),
+                        type: cred.type,
+                        response: {
+                            clientDataJSON: this._bufToB64Url(cred.response.clientDataJSON),
+                            attestationObject: this._bufToB64Url(cred.response.attestationObject),
+                            transports
+                        }
+                    };
+
+                    const verifyRes = await fetch('/user/dashboard/2fa/passkey/register-verify', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            credential: credentialPayload,
+                            name: nameInput?.value || ''
+                        })
+                    });
+                    const verifyData = await verifyRes.json();
+                    if (verifyData.status) {
+                        if (nameInput) nameInput.value = '';
+                        this.render2FAState(verifyData.twoFactor);
+                        this.notify(verifyData.message, 'success');
+                    } else {
+                        this.notify(verifyData.message || 'Passkey registration failed', 'warn');
+                    }
+                } catch (err) {
+                    if (err.name === 'NotAllowedError') {
+                        this.notify('Passkey registration was cancelled or timed out.', 'warn');
+                    } else {
+                        this.notify(err.message || 'Passkey registration error', 'warn');
+                    }
+                } finally {
+                    btn.disabled = false;
+                    btn.textContent = origText;
+                }
+            },
+
+            async deletePasskey(credentialID) {
+                if (!confirm('Remove this passkey from your account?')) return;
+                const res = await fetch('/user/dashboard/2fa/passkey/delete', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ credentialID })
+                });
+                const data = await res.json();
+                if (data.status) {
+                    this.render2FAState(data.twoFactor);
+                    this.notify(data.message, 'success');
+                } else {
+                    this.notify(data.message || 'Could not remove passkey', 'warn');
+                }
+            },
+
+            async revokeTrustedDevice(deviceId, revokeAll = false) {
+                if (revokeAll && !confirm('Revoke all remembered devices? You will need 2FA on your next login.')) return;
+                const res = await fetch('/user/dashboard/2fa/trusted-devices/revoke', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ deviceId, revokeAll })
+                });
+                const data = await res.json();
+                if (data.status) {
+                    this.render2FAState(data.twoFactor);
+                    this.notify(data.message, 'success');
+                } else {
+                    this.notify(data.message || 'Could not revoke device', 'warn');
+                }
             },
 
             async runWebhookSimulator() {

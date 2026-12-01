@@ -58,7 +58,7 @@
 
                 <div class="flex items-center justify-between text-xs font-semibold">
                     <label class="flex items-center text-slate-600 cursor-pointer">
-                        <input type="checkbox" name="remember" class="mr-2 rounded accent-[#5f259f]"> Keep me signed in
+                        <input type="checkbox" id="login-remember" name="remember" class="mr-2 rounded accent-[#5f259f]"> Remember me on this device
                     </label>
                     <a href="/user/forgot-password" class="text-[#5f259f] font-extrabold hover:underline">Forgot password?</a>
                 </div>
@@ -66,6 +66,59 @@
                     <span>Sign In to UPay 2.0 Hub</span>
                 </button>
             </form>
+
+            <!-- Two-Factor Authentication Challenge Panel (Authenticator App + Passkey) -->
+            <div id="twofa-panel" class="space-y-4 fade-in hidden-form">
+                <div class="p-3.5 rounded-2xl bg-purple-50 border border-purple-100 flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-[#5f259f] text-white flex items-center justify-center text-lg shrink-0">
+                        &#128274;
+                    </div>
+                    <div>
+                        <p class="text-xs font-extrabold text-slate-900">Two-Factor Authentication</p>
+                        <p class="text-[11px] text-slate-500">Verify your identity using your Authenticator App or Passkey.</p>
+                    </div>
+                </div>
+
+                <!-- Authenticator App (TOTP) Section -->
+                <form id="totp-verify-form" class="space-y-3 hidden-form">
+                    <div>
+                        <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-1">Authenticator App 6-Digit Code</label>
+                        <input type="text" id="totp-code-input" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="000000" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-[#5f259f] outline-none text-center text-xl font-extrabold tracking-[0.45em] transition-all">
+                    </div>
+                    <button type="submit" id="totp-submit-btn" class="w-full bg-gradient-to-r from-[#5f259f] to-[#7c3aed] text-white font-extrabold py-3.5 rounded-xl hover:opacity-95 transition shadow-lg shadow-purple-200 active:scale-[0.98] flex items-center justify-center text-sm cursor-pointer">
+                        <span>Verify Authenticator Code</span>
+                    </button>
+                </form>
+
+                <!-- Divider shown when both App Auth and Passkey are configured -->
+                <div id="twofa-or-divider" class="relative my-2 hidden-form">
+                    <div class="absolute inset-0 flex items-center"><span class="w-full border-t border-slate-100"></span></div>
+                    <div class="relative flex justify-center text-[10px] uppercase">
+                        <span class="bg-white px-3 text-slate-400 tracking-widest font-bold">Or Verify With</span>
+                    </div>
+                </div>
+
+                <!-- Passkey (WebAuthn) Section -->
+                <div id="passkey-verify-box" class="hidden-form">
+                    <button type="button" id="passkey-verify-btn" class="w-full py-3.5 px-4 rounded-xl border-2 border-[#5f259f] bg-purple-50/70 text-[#5f259f] font-extrabold text-sm hover:bg-purple-100/70 transition active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer">
+                        <span>&#128273;</span>
+                        <span id="passkey-btn-label">Verify with Passkey (Biometric / Key)</span>
+                    </button>
+                </div>
+
+                <!-- Remember Device Checkbox -->
+                <label class="flex items-start gap-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200/80 text-xs font-semibold text-slate-700 cursor-pointer">
+                    <input type="checkbox" id="twofa-remember-device" class="mt-0.5 rounded accent-[#5f259f]">
+                    <span>
+                        <span class="font-extrabold text-slate-900 block">Remember this device for 30 days</span>
+                        <span class="text-[11px] text-slate-500">Skip 2FA on future logins from this browser</span>
+                    </span>
+                </label>
+
+                <button type="button" id="twofa-back-btn" class="w-full text-center text-xs font-extrabold text-slate-500 hover:text-[#5f259f] py-1 cursor-pointer">
+                    &larr; Back to Sign In
+                </button>
+            </div>
 
             <form id="register-form" class="space-y-4 fade-in hidden-form">
                 <div class="grid grid-cols-2 gap-3">
@@ -96,17 +149,19 @@
                 </button>
             </form>
 
-            <div class="relative my-6">
-                <div class="absolute inset-0 flex items-center"><span class="w-full border-t border-slate-100"></span></div>
-                <div class="relative flex justify-center text-[11px] uppercase">
-                    <span class="bg-white px-3 text-slate-400 tracking-widest font-bold">Or Instant One-Tap</span>
+            <div id="oauth-section">
+                <div class="relative my-6">
+                    <div class="absolute inset-0 flex items-center"><span class="w-full border-t border-slate-100"></span></div>
+                    <div class="relative flex justify-center text-[11px] uppercase">
+                        <span class="bg-white px-3 text-slate-400 tracking-widest font-bold">Or Instant One-Tap</span>
+                    </div>
                 </div>
-            </div>
 
-            <div id="buttonDiv" class="flex justify-center"></div>
+                <div id="buttonDiv" class="flex justify-center"></div>
+            </div>
         </div>
 
-        <p class="text-center mt-6 text-slate-600 text-xs font-semibold">
+        <p class="text-center mt-6 text-slate-600 text-xs font-semibold" id="bottom-toggle-row">
             <span id="toggle-text">New to UPay 2.0?</span>
             <button id="toggle-btn" class="text-[#5f259f] font-extrabold hover:underline ml-1 cursor-pointer">Create Merchant Account</button>
         </p>
@@ -123,14 +178,81 @@
             });
         }
 
+        function base64UrlToUint8Array(base64Url) {
+            const base64 = String(base64Url || '').replace(/-/g, '+').replace(/_/g, '/');
+            const pad = base64.length % 4 === 0 ? '' : '='.repeat(4 - (base64.length % 4));
+            const raw = atob(base64 + pad);
+            const arr = new Uint8Array(raw.length);
+            for (let i = 0; i < raw.length; i++) arr[i] = raw.charCodeAt(i);
+            return arr;
+        }
+
+        function bufferToBase64Url(buf) {
+            const bytes = new Uint8Array(buf);
+            let binary = '';
+            for (let i = 0; i < bytes.byteLength; i++) binary += String.fromCharCode(bytes[i]);
+            return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+        }
+
         const loginForm = document.getElementById('login-form');
         const registerForm = document.getElementById('register-form');
+        const twofaPanel = document.getElementById('twofa-panel');
+        const totpVerifyForm = document.getElementById('totp-verify-form');
+        const totpCodeInput = document.getElementById('totp-code-input');
+        const twofaOrDivider = document.getElementById('twofa-or-divider');
+        const passkeyVerifyBox = document.getElementById('passkey-verify-box');
+        const passkeyVerifyBtn = document.getElementById('passkey-verify-btn');
+        const passkeyBtnLabel = document.getElementById('passkey-btn-label');
+        const twofaRememberCheckbox = document.getElementById('twofa-remember-device');
+        const twofaBackBtn = document.getElementById('twofa-back-btn');
+        const oauthSection = document.getElementById('oauth-section');
+        const bottomToggleRow = document.getElementById('bottom-toggle-row');
+
         const toggleBtn = document.getElementById('toggle-btn');
         const toggleText = document.getElementById('toggle-text');
         const pageTitle = document.getElementById('page-title');
         const pageSubtitle = document.getElementById('page-subtitle');
 
         let isLogin = true;
+
+        function showTwoFactorChallenge({ methods = {}, remember = false }) {
+            loginForm.classList.add('hidden-form');
+            registerForm.classList.add('hidden-form');
+            oauthSection.classList.add('hidden-form');
+            bottomToggleRow.classList.add('hidden-form');
+            twofaPanel.classList.remove('hidden-form');
+
+            pageTitle.innerText = "Verify Your Identity";
+            pageSubtitle.innerText = "Complete 2FA to access your UPay 2.0 Hub.";
+
+            const hasApp = Boolean(methods.app);
+            const hasPasskey = Boolean(methods.passkey);
+
+            totpVerifyForm.classList.toggle('hidden-form', !hasApp);
+            passkeyVerifyBox.classList.toggle('hidden-form', !hasPasskey);
+            twofaOrDivider.classList.toggle('hidden-form', !(hasApp && hasPasskey));
+
+            twofaRememberCheckbox.checked = Boolean(remember);
+            totpCodeInput.value = '';
+            if (hasApp) {
+                setTimeout(() => totpCodeInput.focus(), 100);
+            }
+        }
+
+        async function exitTwoFactorChallenge() {
+            try {
+                await fetch('/user/2fa/cancel', { method: 'POST' });
+            } catch {}
+            twofaPanel.classList.add('hidden-form');
+            loginForm.classList.remove('hidden-form');
+            oauthSection.classList.remove('hidden-form');
+            bottomToggleRow.classList.remove('hidden-form');
+            pageTitle.innerText = "Welcome Back to UPay 2.0";
+            pageSubtitle.innerText = "Sign in to manage your UPI terminal, themes, and instant payouts.";
+            if (typeof grecaptcha !== 'undefined') grecaptcha.reset(0);
+        }
+
+        twofaBackBtn.addEventListener('click', exitTwoFactorChallenge);
 
         toggleBtn.addEventListener('click', (e) => {
             e.preventDefault();
@@ -165,6 +287,9 @@
             const formData = new FormData(form);
             const data = Object.fromEntries(formData.entries());
             data['g-recaptcha-response'] = captchaResponse;
+            if (isLogin) {
+                data.remember = document.getElementById('login-remember').checked;
+            }
 
             const originalText = btnSpan.innerText;
             submitBtn.disabled = true;
@@ -179,6 +304,14 @@
                 const result = await response.json();
 
                 if (response.ok && result.status) {
+                    if (result.requires2FA) {
+                        tst(result.message || "2FA verification required", "success");
+                        showTwoFactorChallenge({
+                            methods: result.methods || {},
+                            remember: result.remember
+                        });
+                        return;
+                    }
                     tst(result.message || "Success!", "success");
                     form.reset();
                     location.href = result.redirect || "/user/dashboard";
@@ -198,20 +331,140 @@
             }
         }
 
+        totpVerifyForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const code = totpCodeInput.value.replace(/\s+/g, '').trim();
+            if (!/^\d{6}$/.test(code)) {
+                return tst("Enter a valid 6-digit code from your Authenticator App", "error");
+            }
+            const btn = document.getElementById('totp-submit-btn');
+            const span = btn.querySelector('span');
+            const orig = span.innerText;
+            btn.disabled = true;
+            span.innerText = "Verifying...";
+
+            try {
+                const res = await fetch('/user/2fa/verify-totp', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        code,
+                        rememberDevice: twofaRememberCheckbox.checked
+                    })
+                });
+                const data = await res.json();
+                if (data.status) {
+                    tst(data.message || "Verified!", "success");
+                    location.href = data.redirect || "/user/dashboard";
+                } else {
+                    tst(data.message || "Invalid 6-digit code", "error");
+                    if (data.expired) exitTwoFactorChallenge();
+                }
+            } catch (err) {
+                tst("Verification failed. Try again.", "error");
+            } finally {
+                btn.disabled = false;
+                span.innerText = orig;
+            }
+        });
+
+        passkeyVerifyBtn.addEventListener('click', async () => {
+            if (!window.PublicKeyCredential || !navigator.credentials) {
+                return tst("Passkeys are not supported in this browser.", "error");
+            }
+
+            const origLabel = passkeyBtnLabel.innerText;
+            passkeyVerifyBtn.disabled = true;
+            passkeyBtnLabel.innerText = "Waiting for Passkey...";
+
+            try {
+                const optRes = await fetch('/user/2fa/passkey-options', { method: 'POST' });
+                const optData = await optRes.json();
+                if (!optData.status) {
+                    tst(optData.message || "Could not start passkey challenge", "error");
+                    if (optData.expired) exitTwoFactorChallenge();
+                    return;
+                }
+
+                const opts = optData.options;
+                const publicKey = {
+                    challenge: base64UrlToUint8Array(opts.challenge),
+                    rpId: opts.rpId,
+                    timeout: opts.timeout || 60000,
+                    userVerification: opts.userVerification || 'preferred',
+                    allowCredentials: (opts.allowCredentials || []).map((c) => ({
+                        type: 'public-key',
+                        id: base64UrlToUint8Array(c.id),
+                        transports: c.transports || []
+                    }))
+                };
+
+                const assertion = await navigator.credentials.get({ publicKey });
+                const credentialPayload = {
+                    id: assertion.id,
+                    rawId: bufferToBase64Url(assertion.rawId),
+                    type: assertion.type,
+                    response: {
+                        clientDataJSON: bufferToBase64Url(assertion.response.clientDataJSON),
+                        authenticatorData: bufferToBase64Url(assertion.response.authenticatorData),
+                        signature: bufferToBase64Url(assertion.response.signature),
+                        userHandle: assertion.response.userHandle
+                            ? bufferToBase64Url(assertion.response.userHandle)
+                            : null
+                    }
+                };
+
+                const verifyRes = await fetch('/user/2fa/verify-passkey', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        credential: credentialPayload,
+                        rememberDevice: twofaRememberCheckbox.checked
+                    })
+                });
+                const verifyData = await verifyRes.json();
+                if (verifyData.status) {
+                    tst(verifyData.message || "Passkey verified!", "success");
+                    location.href = verifyData.redirect || "/user/dashboard";
+                } else {
+                    tst(verifyData.message || "Passkey verification failed", "error");
+                    if (verifyData.expired) exitTwoFactorChallenge();
+                }
+            } catch (err) {
+                if (err.name === 'NotAllowedError') {
+                    tst("Passkey prompt was cancelled or timed out.", "error");
+                } else {
+                    tst(err.message || "Passkey verification error", "error");
+                }
+            } finally {
+                passkeyVerifyBtn.disabled = false;
+                passkeyBtnLabel.innerText = origLabel;
+            }
+        });
+
         loginForm.addEventListener('submit', (e) => handleFormSubmit(e, '/user/login'));
         registerForm.addEventListener('submit', (e) => handleFormSubmit(e, '/user/register'));
 
         async function handleCredentialResponse(response) {
             try {
+                const remember = document.getElementById('login-remember')?.checked || false;
                 const verify = await fetch("/user/SignInWithGoogle", {
                     method: 'POST',
                     headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ idToken: response.credential })
+                    body: JSON.stringify({ idToken: response.credential, remember })
                 });
                 const res = await verify.json();
                 if (res.status) {
+                    if (res.requires2FA) {
+                        tst(res.message || "2FA verification required", "success");
+                        showTwoFactorChallenge({
+                            methods: res.methods || {},
+                            remember: res.remember
+                        });
+                        return;
+                    }
                     tst(res.message);
-                    location.href = "/user/dashboard";
+                    location.href = res.redirect || "/user/dashboard";
                 } else {
                     tst(res.message, "error");
                 }

@@ -34,6 +34,27 @@ const withdrawalSchema = new Schema({
   createdAt: { type: Date, default: Date.now }
 });
 
+const passkeySchema = new Schema({
+  credentialID: { type: String, required: true },
+  publicKeyPem: { type: String, required: true },
+  alg: { type: Number, default: -7 },
+  counter: { type: Number, default: 0 },
+  transports: { type: [String], default: [] },
+  name: { type: String, default: "Passkey" },
+  createdAt: { type: Date, default: Date.now },
+  lastUsedAt: { type: Date }
+});
+
+const trustedDeviceSchema = new Schema({
+  tokenHash: { type: String, required: true },
+  deviceName: { type: String, default: "Trusted Browser" },
+  userAgent: { type: String, default: "" },
+  ip: { type: String, default: "" },
+  createdAt: { type: Date, default: Date.now },
+  lastUsedAt: { type: Date, default: Date.now },
+  expiresAt: { type: Date, required: true }
+});
+
 const userSchema = new Schema({
   firstname: {
     type: String,
@@ -176,6 +197,22 @@ const userSchema = new Schema({
     maxOrderAmount: { type: Number, default: 100000 },
     autoSettleEnabled: { type: Boolean, default: false },
     autoSettleThreshold: { type: Number, default: 5000 }
+  },
+  // Two-Factor Authentication (Authenticator App + Passkeys + Trusted Devices)
+  // Off by default; user can enable from Dashboard Security settings.
+  twoFactor: {
+    enabled: { type: Boolean, default: false },
+    appEnabled: { type: Boolean, default: false },
+    totpSecret: { type: String, default: "" },
+    totpPendingSecret: { type: String, default: "" },
+    passkeys: {
+      type: [passkeySchema],
+      default: []
+    },
+    trustedDevices: {
+      type: [trustedDeviceSchema],
+      default: []
+    }
   },
   coupons: {
     type: [couponSchema],

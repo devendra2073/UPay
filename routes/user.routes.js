@@ -44,19 +44,41 @@ import {
   bharatpeDisconnect,
   setActiveProvider
 } from "../controllers/user.controller.js";
+import {
+  get2FAStatus,
+  toggle2FA,
+  setupAppAuth,
+  verifyAppAuthSetup,
+  disableAppAuth,
+  passkeyRegisterOptions,
+  passkeyRegisterVerify,
+  deletePasskey,
+  revokeTrustedDevice,
+  verifyLoginTotp,
+  loginPasskeyOptions,
+  verifyLoginPasskey,
+  cancelLogin2FA
+} from "../controllers/twoFactor.controller.js";
+import { PENDING_2FA_COOKIE } from "../utils/twoFactor.js";
 import SignIn from "../controllers/GOauth.js";
 
 const router = Router();
 
-router.use("/login", unauth);
-router.get("/login", loginPage);
+router.get("/login", unauth, loginPage);
+router.post("/login", unauth, recaptcha, login);
+
+// 2FA Login Challenge Routes (no recaptcha needed; gated by signed upay_2fa_pending cookie)
+router.post("/2fa/verify-totp", verifyLoginTotp);
+router.post("/2fa/passkey-options", loginPasskeyOptions);
+router.post("/2fa/verify-passkey", verifyLoginPasskey);
+router.post("/2fa/cancel", cancelLogin2FA);
+
 router.get("/verify", verifyPage);
 router.post("/verify", verify);
-router.use("/login", recaptcha);
-router.post("/login", login);
 router.get("/logout", logout);
 router.post("/logout", (req, res) => {
-  res.clearCookie("session");
+  res.clearCookie("session", { path: "/" });
+  res.clearCookie(PENDING_2FA_COOKIE, { path: "/" });
   res.json({ status: true, redirect: "/user/login" });
 });
 router.post("/SignInWithGoogle", SignIn);
@@ -100,6 +122,17 @@ router.post("/dashboard/withdraw", withdrawFunds);
 router.get("/dashboard/customers", getCustomersList);
 router.post("/dashboard/simulate-payment", simulateSandboxPayment);
 router.get("/dashboard/analytics", getAnalyticsSummary);
+
+// Two-Factor Authentication (Authenticator App + Passkeys + Trusted Devices)
+router.get("/dashboard/2fa/status", get2FAStatus);
+router.post("/dashboard/2fa/toggle", toggle2FA);
+router.post("/dashboard/2fa/app/setup", setupAppAuth);
+router.post("/dashboard/2fa/app/verify", verifyAppAuthSetup);
+router.post("/dashboard/2fa/app/disable", disableAppAuth);
+router.post("/dashboard/2fa/passkey/register-options", passkeyRegisterOptions);
+router.post("/dashboard/2fa/passkey/register-verify", passkeyRegisterVerify);
+router.post("/dashboard/2fa/passkey/delete", deletePasskey);
+router.post("/dashboard/2fa/trusted-devices/revoke", revokeTrustedDevice);
 
 router.use("/dashboard/create-order", order);
 router.post("/dashboard/create-order", pay);

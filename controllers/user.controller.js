@@ -11,6 +11,17 @@ import jwt from "jsonwebtoken";
 import user from "../schema/user.model.js";
 import BharatPe from "../utils/bharatpe.js";
 import { allocateUniqueBharatPeAmount, BHARATPE_QR_TTL_MS } from "../utils/bharatpeOrderHelper.js";
+import {
+  JWT_SECRET,
+  PENDING_2FA_COOKIE,
+  PENDING_2FA_TTL_MS,
+  SESSION_DEFAULT_TTL_MS,
+  SESSION_REMEMBER_TTL_MS,
+  getCookieOptions,
+  isTwoFactorActive,
+  findValidTrustedDevice,
+  signShortToken
+} from "../utils/twoFactor.js";
 
 export const genMID = (len = 8) => {
   let uid = "";
@@ -74,16 +85,72 @@ export const loginPage = (req, res) => {
 
 export const login = async (req, res) => {
   try {
-    const { email, password } = req.body;
+    const { email, password, remember } = req.body;
+    const rememberBool = Boolean(remember && remember !== "false" && remember !== "off");
     const data = await user.findOne({ email });
     if (!data) return res.json({ status: false, message: "Invalid email or password" });
     const passcheck = await bcrypt.compare(password, data.password || "");
     if (!passcheck) return res.json({ status: false, message: "Invalid email or password" });
 
-    const token = jwt.sign({ MID: data.MID, email }, process.env.JWT || "upay_secret_key", { expiresIn: "24h" });
-    res.cookie("session", token, { httpOnly: true });
-    if (!data.emailverified) return res.json({ status: false, rdr: "/user/verify", message: "Please verify your account" });
-    return res.json({ status: true, message: "Login successful" });
+    if (!data.emailverified) {
+      const verifyToken = jwt.sign({ MID: data.MID, email }, JWT_SECRET(), { expiresIn: "24h" });
+      res.cookie("session", verifyToken, getCookieOptions(req, SESSION_DEFAULT_TTL_MS));
+      return res.json({ status: false, rdr: "/user/verify", message: "Please verify your account" });
+    }
+
+    // Check Two-Factor Authentication (off by default)
+    if (isTwoFactorActive(data)) {
+      const trustedDevice = findValidTrustedDevice(data, req);
+      if (trustedDevice) {
+        trustedDevice.lastUsedAt = new Date();
+        await data.save();
+        const token = jwt.sign({ MID: data.MID, email }, JWT_SECRET(), {
+          expiresIn: rememberBool ? "30d" : "24h"
+        });
+        res.cookie(
+          "session",
+          token,
+          getCookieOptions(req, rememberBool ? SESSION_REMEMBER_TTL_MS : SESSION_DEFAULT_TTL_MS)
+        );
+        return res.json({
+          status: true,
+          message: "Login successful (Trusted Device)",
+          redirect: "/user/dashboard"
+        });
+      }
+
+      // Require 2FA challenge before issuing session cookie
+      const pendingToken = signShortToken(
+        {
+          MID: data.MID,
+          email: data.email,
+          remember: rememberBool,
+          purpose: "2fa_login"
+        },
+        "5m"
+      );
+      res.cookie(PENDING_2FA_COOKIE, pendingToken, getCookieOptions(req, PENDING_2FA_TTL_MS));
+      return res.json({
+        status: true,
+        requires2FA: true,
+        remember: rememberBool,
+        methods: {
+          app: Boolean(data.twoFactor?.appEnabled && data.twoFactor?.totpSecret),
+          passkey: Array.isArray(data.twoFactor?.passkeys) && data.twoFactor.passkeys.length > 0
+        },
+        message: "Two-Factor Authentication required"
+      });
+    }
+
+    const token = jwt.sign({ MID: data.MID, email }, JWT_SECRET(), {
+      expiresIn: rememberBool ? "30d" : "24h"
+    });
+    res.cookie(
+      "session",
+      token,
+      getCookieOptions(req, rememberBool ? SESSION_REMEMBER_TTL_MS : SESSION_DEFAULT_TTL_MS)
+    );
+    return res.json({ status: true, message: "Login successful", redirect: "/user/dashboard" });
   } catch (e) {
     return res.json({ status: false, message: "Login failed" });
   }
@@ -1201,7 +1268,8 @@ export const resend = async (req, res) => {
 };
 
 export const logout = async (req, res) => {
-  res.clearCookie("session");
+  res.clearCookie("session", { path: "/" });
+  res.clearCookie(PENDING_2FA_COOKIE, { path: "/" });
   res.status(301).redirect("/user/login");
 };
 
