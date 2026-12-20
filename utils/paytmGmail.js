@@ -350,26 +350,31 @@ export const parsePaytmPaymentEmail = ({
     cleanText = String(text || "");
   }
 
-  // Normalize whitespace & unicode object replacement chars (\uFFFC)
+  // Normalize whitespace, HTML rupee entity fallback, & unicode object replacement chars (\uFFFC)
   const normalized = cleanText
+    .replace(/&#8377;|&#x20b9;/gi, "₹")
     .replace(/\uFFFC/g, " ")
     .replace(/\u00A0/g, " ")
     .replace(/\s+/g, " ")
     .trim();
 
-  const isPaymentReceived = /payment\s+received/i.test(normalized) || /payment\s+received/i.test(subject);
+  const isPaymentReceived =
+    /payment\s+received/i.test(normalized) ||
+    /payment\s+received/i.test(subject) ||
+    /(?:₹|Rs\.?|INR)\s*[0-9][0-9,]*(?:\.[0-9]{1,2})?\s+paid\b/i.test(subject);
 
-  // Extract Order ID (e.g., "Order ID: ORDER1797691720345521")
+  // Extract Order ID (e.g., "Order ID: ORDER1797769031763622")
   const orderMatch = normalized.match(/Order\s*ID\s*[:#-]?\s*([A-Za-z0-9_-]{6,64})/i);
   const orderId = orderMatch ? orderMatch[1].trim() : "";
 
-  // Extract Amount (handles "Payment Received ₹ 1", "₹1,250.50", "Rs. 100", "INR 1.00")
+  // Extract Amount (handles "Payment Received ₹ 1", "₹1,250.50", "Rs. 1.00 paid at...", "INR 1.00")
   let amount = NaN;
   const amountAfterReceived = normalized.match(
-    /Payment\s+Received[\s\S]{0,60}?(?:₹|Rs\.?|INR)\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)/i
+    /Payment\s+Received[\s\S]{0,120}?(?:₹|Rs\.?|INR)\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)/i
   );
   const amountFallback = normalized.match(/(?:₹|Rs\.?|INR)\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)/i);
-  const rawAmtStr = amountAfterReceived?.[1] || amountFallback?.[1] || "";
+  const subjectAmount = String(subject || "").match(/(?:₹|Rs\.?|INR)\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)/i);
+  const rawAmtStr = amountAfterReceived?.[1] || amountFallback?.[1] || subjectAmount?.[1] || "";
   if (rawAmtStr) {
     amount = parseFloat(rawAmtStr.replace(/,/g, ""));
   }
@@ -411,38 +416,71 @@ export const parsePaytmPaymentEmail = ({
  * Checks the merchant's connected Gmail inbox for a Paytm Business payment confirmation email
  * matching the exact Order ID and Amount.
  */
+const listGmailMessages = async (accessToken, query, maxResults = 8) => {
+  const listUrl = new URL("https://gmail.googleapis.com/gmail/v1/users/me/messages");
+  listUrl.searchParams.set("q", query);
+  listUrl.searchParams.set("maxResults", String(maxResults));
+  const listResp = await fetch(listUrl.toString(), {
+    headers: { Authorization: `Bearer ${accessToken}` },
+    signal: AbortSignal.timeout(8000)
+  });
+  if (listResp.status === 401) throw new Error("GMAIL_TOKEN_EXPIRED");
+  if (!listResp.ok) {
+    const errText = await listResp.text().catch(() => "");
+    throw new Error(`Gmail list error (${listResp.status}): ${errText.slice(0, 120)}`);
+  }
+  const listData = await listResp.json();
+  return Array.isArray(listData.messages) ? listData.messages : [];
+};
+
+const fetchAndParseGmailMessage = async (accessToken, msgId) => {
+  const msgResp = await fetch(
+    `https://gmail.googleapis.com/gmail/v1/users/me/messages/${encodeURIComponent(msgId)}?format=full`,
+    {
+      headers: { Authorization: `Bearer ${accessToken}` },
+      signal: AbortSignal.timeout(8000)
+    }
+  );
+  if (!msgResp.ok) return null;
+  const fullMsg = await msgResp.json();
+  const headers = fullMsg.payload?.headers || [];
+  const fromHeader = extractHeader(headers, "From");
+  const subject = extractHeader(headers, "Subject");
+  const internalDateMs = Number(fullMsg.internalDate || 0);
+  const bodies = extractBodiesFromPayload(fullMsg.payload);
+  return {
+    subject,
+    internalDateMs,
+    parsed: parsePaytmPaymentEmail({
+      html: bodies.html,
+      text: bodies.text,
+      fromHeader,
+      subject,
+      internalDateMs,
+      messageId: fullMsg.id
+    })
+  };
+};
+
 export const verifyPaytmPaymentViaGmail = async (
   merchantDoc,
   { orderId, expectedAmount, createdAtMs }
 ) => {
   const accessToken = await getValidGmailAccessToken(merchantDoc);
-
-  // Search only emails from no-reply@paytm.com containing this exact Order ID
-  // Use a 2-minute buffer before order creation to tolerate clock skew
   const createdMs = Number(createdAtMs || Date.now() - 10 * 60 * 1000);
-  const afterEpochSec = Math.max(0, Math.floor((createdMs - 2 * 60 * 1000) / 1000));
-  const query = `from:${PAYTM_SENDER_EMAIL} "${orderId}" after:${afterEpochSec}`;
 
-  const listUrl = new URL("https://gmail.googleapis.com/gmail/v1/users/me/messages");
-  listUrl.searchParams.set("q", query);
-  listUrl.searchParams.set("maxResults", "5");
+  // Stage 1: Fast exact Order ID search (newer_than:2d avoids epoch/timezone bugs)
+  let messages = await listGmailMessages(
+    accessToken,
+    `from:${PAYTM_SENDER_EMAIL} "${orderId}" newer_than:2d`,
+    5
+  );
 
-  const listResp = await fetch(listUrl.toString(), {
-    headers: { Authorization: `Bearer ${accessToken}` },
-    signal: AbortSignal.timeout(8000)
-  });
-
-  if (listResp.status === 401) {
-    throw new Error("GMAIL_TOKEN_EXPIRED");
+  // Stage 2: Fallback — scan latest 8 Paytm emails directly (handles fresh email indexing delay)
+  if (!messages.length) {
+    messages = await listGmailMessages(accessToken, `from:${PAYTM_SENDER_EMAIL} newer_than:1d`, 8);
   }
 
-  if (!listResp.ok) {
-    const errText = await listResp.text().catch(() => "");
-    throw new Error(`Gmail list error (${listResp.status}): ${errText.slice(0, 120)}`);
-  }
-
-  const listData = await listResp.json();
-  const messages = Array.isArray(listData.messages) ? listData.messages : [];
   if (!messages.length) {
     return { verified: false, reason: "NO_MATCHING_EMAIL" };
   }
@@ -451,34 +489,13 @@ export const verifyPaytmPaymentViaGmail = async (
   const targetOrderUpper = String(orderId).trim().toUpperCase();
 
   for (const msg of messages) {
-    const msgResp = await fetch(
-      `https://gmail.googleapis.com/gmail/v1/users/me/messages/${encodeURIComponent(msg.id)}?format=full`,
-      {
-        headers: { Authorization: `Bearer ${accessToken}` },
-        signal: AbortSignal.timeout(8000)
-      }
-    );
-    if (!msgResp.ok) continue;
-
-    const fullMsg = await msgResp.json();
-    const headers = fullMsg.payload?.headers || [];
-    const fromHeader = extractHeader(headers, "From");
-    const subject = extractHeader(headers, "Subject");
-    const internalDateMs = Number(fullMsg.internalDate || 0);
-    const bodies = extractBodiesFromPayload(fullMsg.payload);
-
-    const parsed = parsePaytmPaymentEmail({
-      html: bodies.html,
-      text: bodies.text,
-      fromHeader,
-      subject,
-      internalDateMs,
-      messageId: fullMsg.id
-    });
+    const fetched = await fetchAndParseGmailMessage(accessToken, msg.id);
+    if (!fetched) continue;
+    const { parsed, internalDateMs } = fetched;
 
     const isOrderMatch = parsed.orderId.toUpperCase() === targetOrderUpper;
     const isAmountMatch = Number.isFinite(parsed.amount) && Math.abs(parsed.amount - targetAmount) < 0.01;
-    const isTimeValid = !internalDateMs || internalDateMs >= createdMs - 2 * 60 * 1000;
+    const isTimeValid = !internalDateMs || internalDateMs >= createdMs - 10 * 60 * 1000;
 
     if (parsed.isValidSender && parsed.isPaymentReceived && isOrderMatch && isAmountMatch && isTimeValid) {
       return {
@@ -489,6 +506,15 @@ export const verifyPaytmPaymentViaGmail = async (
   }
 
   return { verified: false, reason: "EMAIL_CRITERIA_MISMATCH" };
+};
+
+export const fetchLatestPaytmEmailViaOAuth = async (merchantDoc) => {
+  const accessToken = await getValidGmailAccessToken(merchantDoc);
+  const messages = await listGmailMessages(accessToken, `from:${PAYTM_SENDER_EMAIL}`, 1);
+  if (!messages.length) return { found: false, message: "No emails from no-reply@paytm.com found in Gmail." };
+  const fetched = await fetchAndParseGmailMessage(accessToken, messages[0].id);
+  if (!fetched) return { found: false, message: "Could not read latest Paytm email." };
+  return { found: true, subject: fetched.subject, ...fetched.parsed };
 };
 
 

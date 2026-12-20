@@ -18,12 +18,15 @@ import {
   parseUpiUri,
   getGoogleClientSecret,
   getGmailRedirectUri,
-  isPaytmEmailVerificationReady
+  isPaytmEmailVerificationReady,
+  decryptToken,
+  fetchLatestPaytmEmailViaOAuth
 } from "../utils/paytmGmail.js";
 import {
   testImapConnection,
   getCentralForwardConfig,
-  fetchGmailForwardingConfirmation
+  fetchGmailForwardingConfirmation,
+  fetchLatestPaytmEmailViaImap
 } from "../utils/paytmImap.js";
 import { allocateUniqueBharatPeAmount, BHARATPE_QR_TTL_MS } from "../utils/bharatpeOrderHelper.js";
 import {
@@ -1714,6 +1717,66 @@ export const paytmSaveForward = async (req, res) => {
     });
   } catch (err) {
     return res.status(500).json({ status: false, message: "Failed to save Auto-Forward configuration" });
+  }
+};
+
+
+export const paytmTestLatestEmail = async (req, res) => {
+  try {
+    const usr = await user.findOne({ email: req.user.email });
+    if (!isPaytmEmailVerificationReady(usr?.paytm)) {
+      return res.json({ status: false, message: "Please connect Auto-Forward, IMAP App Password, or Gmail OAuth first." });
+    }
+    const g = usr.paytm.gmail;
+    const method =
+      g.method && g.method !== "NONE"
+        ? g.method
+        : g.appPassword
+          ? "IMAP_APP_PASSWORD"
+          : g.refreshToken
+            ? "OAUTH"
+            : "AUTO_FORWARD";
+
+    let latest;
+    if (method === "AUTO_FORWARD") {
+      const central = getCentralForwardConfig();
+      if (!central.isConfigured) {
+        return res.json({ status: false, message: "Central forwarding inbox is not configured in server .env." });
+      }
+      latest = await fetchLatestPaytmEmailViaImap({
+        email: central.email,
+        appPassword: central.appPassword,
+        allowForwardedFrom: g.forwardFromEmail || g.email || ""
+      });
+    } else if (method === "IMAP_APP_PASSWORD") {
+      latest = await fetchLatestPaytmEmailViaImap({
+        email: g.email,
+        appPassword: decryptToken(g.appPassword)
+      });
+    } else {
+      latest = await fetchLatestPaytmEmailViaOAuth(usr);
+    }
+
+    if (!latest?.found) {
+      return res.json({ status: false, method, message: latest?.message || "No Paytm email found." });
+    }
+
+    return res.json({
+      status: true,
+      method,
+      email: {
+        orderId: latest.orderId || "(not detected)",
+        amount: Number.isFinite(latest.amount) ? latest.amount : "(not detected)",
+        sender: latest.senderEmail,
+        isPaymentReceived: latest.isPaymentReceived,
+        payer: latest.payer || "",
+        subject: latest.subject || "",
+        receivedAt: latest.receivedAt
+      },
+      message: `Latest Paytm email parsed! Order: ${latest.orderId || "N/A"} • ₹${latest.amount ?? "?"}`
+    });
+  } catch (err) {
+    return res.json({ status: false, message: `Email check failed: ${err.message}` });
   }
 };
 

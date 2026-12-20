@@ -31,6 +31,7 @@ import {
   paytmSaveImap,
   paytmSaveForward,
   paytmFetchForwardCode,
+  paytmTestLatestEmail,
   transaction,
   transactionApi,
   saveThemeConfig,
@@ -109,6 +110,7 @@ router.post("/dashboard/paytm/gmail/disconnect", paytmGmailDisconnect);
 router.post("/dashboard/paytm/gmail/save-imap", paytmSaveImap);
 router.post("/dashboard/paytm/gmail/save-forward", paytmSaveForward);
 router.post("/dashboard/paytm/gmail/forward-code", paytmFetchForwardCode);
+router.post("/dashboard/paytm/gmail/test-latest", paytmTestLatestEmail);
 router.post("/dashboard/provider", setActiveProvider);
 router.post("/dashboard/bharatpe/send-otp", bharatpeSendOtp);
 router.post("/dashboard/bharatpe/refresh-captcha", bharatpeRefreshCaptcha);

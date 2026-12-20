@@ -1146,12 +1146,18 @@
                                         <% } %>
                                     </p>
                                 </div>
-                                <% if (user.paytm?.gmail?.isConnected) { %>
-                                <button type="button" id="paytm-gmail-disconnect-btn" onclick="Terminal.disconnectPaytmGmail()"
-                                    class="px-3 py-1.5 rounded-xl bg-rose-100 text-rose-700 text-[11px] font-extrabold hover:bg-rose-200 transition cursor-pointer self-start sm:self-auto shrink-0">
-                                    Disconnect
-                                </button>
-                                <% } %>
+                                <div class="flex items-center gap-2 self-start sm:self-auto shrink-0">
+                                    <button type="button" id="paytm-test-mail-btn" onclick="Terminal.testLatestPaytmEmail()"
+                                        class="px-3 py-1.5 rounded-xl bg-white border border-purple-200 text-[#5f259f] text-[11px] font-extrabold hover:bg-purple-50 transition cursor-pointer">
+                                        Test Latest Mail
+                                    </button>
+                                    <% if (user.paytm?.gmail?.isConnected) { %>
+                                    <button type="button" id="paytm-gmail-disconnect-btn" onclick="Terminal.disconnectPaytmGmail()"
+                                        class="px-3 py-1.5 rounded-xl bg-rose-100 text-rose-700 text-[11px] font-extrabold hover:bg-rose-200 transition cursor-pointer">
+                                        Disconnect
+                                    </button>
+                                    <% } %>
+                                </div>
                             </div>
 
                             <!-- 3-Method Tab Switcher -->
@@ -2399,6 +2405,24 @@
                     this.notify('Network error testing IMAP', 'warn');
                 } finally {
                     if (btn) { btn.disabled = false; btn.textContent = 'Test & Connect Gmail IMAP'; }
+                }
+            },
+
+            async testLatestPaytmEmail() {
+                const btn = document.getElementById('paytm-test-mail-btn');
+                if (btn) { btn.disabled = true; btn.textContent = 'Checking...'; }
+                try {
+                    const res = await fetch('/user/dashboard/paytm/gmail/test-latest', { method: 'POST' });
+                    const data = await res.json();
+                    if (data.status && data.email) {
+                        this.notify(`Verified (${data.method}): ${data.email.orderId} • ₹${data.email.amount}`);
+                    } else {
+                        this.notify(data.message || 'No Paytm email found', 'warn');
+                    }
+                } catch {
+                    this.notify('Network error testing Paytm email', 'warn');
+                } finally {
+                    if (btn) { btn.disabled = false; btn.textContent = 'Test Latest Mail'; }
                 }
             },
 

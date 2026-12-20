@@ -320,6 +320,54 @@ export const testImapConnection = async ({ email, appPassword }) => {
  * Verifies a Paytm payment email via Gmail IMAP (works for both Merchant App-Password IMAP
  * and UPay Central Auto-Forwarding Inbox).
  */
+const formatImapDate = (dateObj) => {
+  const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const d = String(dateObj.getUTCDate()).padStart(2, "0");
+  const m = months[dateObj.getUTCMonth()];
+  const y = dateObj.getUTCFullYear();
+  return `${d}-${m}-${y}`;
+};
+
+const searchRecentCandidateUids = async (client, { orderId = "", onlyPaytm = false } = {}) => {
+  const escapedOrder = escapeImapStr(orderId);
+  let uids = [];
+
+  // Tier 1: Gmail native X-GM-RAW instant search
+  if (orderId) {
+    try {
+      const rawQuery = onlyPaytm ? `from:no-reply@paytm.com ${escapedOrder}` : escapedOrder;
+      uids = await client.uidSearch(`X-GM-RAW "${escapeImapStr(rawQuery)}"`);
+    } catch {
+      uids = [];
+    }
+  }
+
+  // Tier 2: Standard IMAP FROM + SINCE (yesterday UTC to cover IST/UTC boundary — zero body-index lag!)
+  if (!uids.length) {
+    const sinceDate = formatImapDate(new Date(Date.now() - 24 * 60 * 60 * 1000));
+    try {
+      if (onlyPaytm) {
+        uids = await client.uidSearch(`FROM "no-reply@paytm.com" SINCE ${sinceDate}`);
+      } else {
+        uids = await client.uidSearch(`SINCE ${sinceDate}`);
+      }
+    } catch {
+      uids = [];
+    }
+  }
+
+  // Tier 3: If still empty and not filtering by order, grab any FROM no-reply@paytm.com
+  if (!uids.length && onlyPaytm) {
+    try {
+      uids = await client.uidSearch(`FROM "no-reply@paytm.com"`);
+    } catch {
+      uids = [];
+    }
+  }
+
+  return uids;
+};
+
 export const verifyPaytmPaymentViaImap = async ({
   email,
   appPassword,
@@ -334,72 +382,119 @@ export const verifyPaytmPaymentViaImap = async ({
     throw new Error("IMAP_CREDENTIALS_MISSING");
   }
 
-  const client = new SimpleImapClient({ timeoutMs: 9000 });
+  const client = new SimpleImapClient({ timeoutMs: 10000 });
   try {
     await client.connect();
     await client.login(cleanEmail, cleanPass);
-    await client.examine("INBOX");
 
-    const escapedOrder = escapeImapStr(orderId);
-    // Search inbox for emails mentioning this Order ID
-    let uids = [];
-    if (!allowForwardedFrom) {
-      uids = await client.uidSearch(`FROM "no-reply@paytm.com" TEXT "${escapedOrder}"`);
-    } else {
-      uids = await client.uidSearch(`TEXT "${escapedOrder}"`);
-    }
-
-    if (!uids.length) {
-      return { verified: false, reason: "NO_MATCHING_EMAIL" };
-    }
-
-    // Check most recent 5 matches first
-    const recentUids = uids.slice(-5).reverse();
     const targetAmount = Number(expectedAmount);
     const targetOrderUpper = String(orderId).trim().toUpperCase();
     const createdMs = Number(createdAtMs || Date.now() - 10 * 60 * 1000);
     const allowedFwdLower = String(allowForwardedFrom || "").trim().toLowerCase();
 
-    for (const uid of recentUids) {
-      const { internalDateMs, rawEmail } = await client.uidFetchRaw(uid);
-      if (!rawEmail) continue;
+    // Check INBOX first, then [Gmail]/All Mail (covers filters that Skip Inbox / Archive)
+    const mailboxes = ["INBOX", "[Gmail]/All Mail"];
+    let sawAnyEmail = false;
 
-      const mime = parseRawRfc822Email(rawEmail);
-      const parsed = parsePaytmPaymentEmail({
-        html: mime.html,
-        text: mime.text,
-        fromHeader: mime.from,
-        subject: mime.subject,
-        internalDateMs,
-        messageId: `IMAP${uid}`
+    for (const box of mailboxes) {
+      try {
+        await client.examine(box);
+      } catch {
+        continue;
+      }
+
+      const uids = await searchRecentCandidateUids(client, {
+        orderId,
+        onlyPaytm: !allowForwardedFrom
       });
 
-      // Sender verification:
-      // 1) Direct or Gmail auto-forwarded Paytm email preserves From: no-reply@paytm.com
-      // 2) If manually forwarded from merchant's registered forwardFromEmail, confirm body references paytm.com
-      const isDirectPaytmSender = parsed.isValidSender;
-      const isTrustedForward =
-        Boolean(allowedFwdLower) &&
-        parsed.senderEmail === allowedFwdLower &&
-        /no-reply@paytm\.com|paytm/i.test(`${mime.html} ${mime.text}`);
+      if (!uids.length) continue;
+      sawAnyEmail = true;
 
-      // If auto-forwarding mode with a specific merchant forwardFromEmail, also allow direct no-reply@paytm.com
-      // when X-Forwarded-For / Delivered-To / headers match or when Order ID is unique to this merchant's order
-      const senderOk = isDirectPaytmSender || isTrustedForward;
-      const isOrderMatch = parsed.orderId.toUpperCase() === targetOrderUpper;
-      const isAmountMatch = Number.isFinite(parsed.amount) && Math.abs(parsed.amount - targetAmount) < 0.01;
-      const isTimeValid = !internalDateMs || internalDateMs >= createdMs - 3 * 60 * 1000;
+      // Scan latest 10 candidate emails (newest first)
+      const recentUids = uids.slice(-10).reverse();
+      for (const uid of recentUids) {
+        const { internalDateMs, rawEmail } = await client.uidFetchRaw(uid);
+        if (!rawEmail) continue;
 
-      if (senderOk && parsed.isPaymentReceived && isOrderMatch && isAmountMatch && isTimeValid) {
-        return {
-          verified: true,
-          ...parsed,
-          via: allowForwardedFrom ? "AUTO_FORWARD" : "IMAP_APP_PASSWORD"
-        };
+        const mime = parseRawRfc822Email(rawEmail);
+        const parsed = parsePaytmPaymentEmail({
+          html: mime.html,
+          text: mime.text,
+          fromHeader: mime.from,
+          subject: mime.subject,
+          internalDateMs,
+          messageId: `IMAP${uid}`
+        });
+
+        const isDirectPaytmSender = parsed.isValidSender;
+        const isTrustedForward =
+          Boolean(allowedFwdLower) &&
+          parsed.senderEmail === allowedFwdLower &&
+          /no-reply@paytm\.com|paytm/i.test(`${mime.html} ${mime.text}`);
+
+        const senderOk = isDirectPaytmSender || isTrustedForward;
+        const isOrderMatch = parsed.orderId.toUpperCase() === targetOrderUpper;
+        const isAmountMatch = Number.isFinite(parsed.amount) && Math.abs(parsed.amount - targetAmount) < 0.01;
+        const isTimeValid = !internalDateMs || internalDateMs >= createdMs - 10 * 60 * 1000;
+
+        if (senderOk && parsed.isPaymentReceived && isOrderMatch && isAmountMatch && isTimeValid) {
+          return {
+            verified: true,
+            ...parsed,
+            via: allowForwardedFrom ? "AUTO_FORWARD" : "IMAP_APP_PASSWORD"
+          };
+        }
       }
     }
 
-    return { verified: false, reason: "EMAIL_CRITERIA_MISMATCH" };
+    return { verified: false, reason: sawAnyEmail ? "EMAIL_CRITERIA_MISMATCH" : "NO_MATCHING_EMAIL" };
+  } finally {
+    await client.logout();
+  }
+};
+
+export const fetchLatestPaytmEmailViaImap = async ({ email, appPassword, allowForwardedFrom = "" }) => {
+  const cleanEmail = String(email || "").trim();
+  const cleanPass = String(appPassword || "").replace(/\s+/g, "");
+  if (!cleanEmail || !cleanPass) {
+    throw new Error("IMAP credentials are missing");
+  }
+
+  const client = new SimpleImapClient({ timeoutMs: 10000 });
+  try {
+    await client.connect();
+    await client.login(cleanEmail, cleanPass);
+
+    for (const box of ["INBOX", "[Gmail]/All Mail"]) {
+      try {
+        await client.examine(box);
+      } catch {
+        continue;
+      }
+      const uids = await searchRecentCandidateUids(client, { onlyPaytm: !allowForwardedFrom });
+      if (!uids.length) continue;
+
+      const recentUids = uids.slice(-5).reverse();
+      for (const uid of recentUids) {
+        const { internalDateMs, rawEmail } = await client.uidFetchRaw(uid);
+        if (!rawEmail) continue;
+        const mime = parseRawRfc822Email(rawEmail);
+        const parsed = parsePaytmPaymentEmail({
+          html: mime.html,
+          text: mime.text,
+          fromHeader: mime.from,
+          subject: mime.subject,
+          internalDateMs,
+          messageId: `IMAP${uid}`
+        });
+        if (parsed.isValidSender || /no-reply@paytm\.com|paytm/i.test(`${mime.html} ${mime.text}`)) {
+          return { found: true, mailbox: box, subject: mime.subject, ...parsed };
+        }
+      }
+    }
+
+    return { found: false, message: "No recent Paytm payment email found in INBOX or All Mail." };
   } finally {
     await client.logout();
   }

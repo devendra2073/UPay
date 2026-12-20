@@ -890,6 +890,7 @@ export const paymentStatus = async (req, res) => {
     return res.status(200).json({
       status: false,
       state: "PENDING",
+      reason: mailResult?.reason || "WAITING",
       message: "Waiting for payment completion"
     });
   } catch (error) {
