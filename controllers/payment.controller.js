@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import QRCode from "qrcode";
 import paymentModel from "../schema/payment.model.js";
+import { isPaytmEmailVerificationReady } from "../utils/paytmGmail.js";
 import {
   allocateUniqueBharatPeAmount,
   BHARATPE_QR_TTL_MS
@@ -57,10 +58,10 @@ const createOrder = async (req, res) => {
           message: "Paytm UPI ID is not configured. Please enter your UPI ID or upload your Paytm QR in Dashboard."
         });
       }
-      if (!paytm?.gmail?.isConnected || !paytm?.gmail?.refreshToken) {
+      if (!isPaytmEmailVerificationReady(paytm)) {
         return res.json({
           status: false,
-          message: "Paytm Gmail verification is not connected. Please connect your Paytm-registered Gmail in Dashboard."
+          message: "Paytm Gmail verification is not connected. Please set up Auto-Forward, IMAP App Password, or Gmail OAuth in Dashboard."
         });
       }
     }

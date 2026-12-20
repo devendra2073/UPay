@@ -28,6 +28,9 @@ import {
   paytmGmailAuth,
   paytmGmailCallback,
   paytmGmailDisconnect,
+  paytmSaveImap,
+  paytmSaveForward,
+  paytmFetchForwardCode,
   transaction,
   transactionApi,
   saveThemeConfig,
@@ -103,6 +106,9 @@ router.post("/dashboard/paytm/extract-qr", paytmExtractQr);
 router.get("/dashboard/paytm/gmail/auth", paytmGmailAuth);
 router.get("/dashboard/paytm/gmail/callback", paytmGmailCallback);
 router.post("/dashboard/paytm/gmail/disconnect", paytmGmailDisconnect);
+router.post("/dashboard/paytm/gmail/save-imap", paytmSaveImap);
+router.post("/dashboard/paytm/gmail/save-forward", paytmSaveForward);
+router.post("/dashboard/paytm/gmail/forward-code", paytmFetchForwardCode);
 router.post("/dashboard/provider", setActiveProvider);
 router.post("/dashboard/bharatpe/send-otp", bharatpeSendOtp);
 router.post("/dashboard/bharatpe/refresh-captcha", bharatpeRefreshCaptcha);

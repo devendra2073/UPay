@@ -17,8 +17,14 @@ import {
   extractUpiFromQrImage,
   parseUpiUri,
   getGoogleClientSecret,
-  getGmailRedirectUri
+  getGmailRedirectUri,
+  isPaytmEmailVerificationReady
 } from "../utils/paytmGmail.js";
+import {
+  testImapConnection,
+  getCentralForwardConfig,
+  fetchGmailForwardingConfirmation
+} from "../utils/paytmImap.js";
 import { allocateUniqueBharatPeAmount, BHARATPE_QR_TTL_MS } from "../utils/bharatpeOrderHelper.js";
 import {
   JWT_SECRET,
@@ -212,7 +218,8 @@ export const dashboard = async (req, res) => {
   res.render("dashboard", {
     user: req.user,
     list: Array.isArray(list) ? list : [],
-    gmailRedirectUri: getGmailRedirectUri(req)
+    gmailRedirectUri: getGmailRedirectUri(req),
+    centralForwardEmail: getCentralForwardConfig().email
   });
 };
 
@@ -527,7 +534,7 @@ export const managePaymentLinks = async (req, res) => {
         if (!usr.paytm?.UPI) {
           return res.json({ status: false, message: "Paytm UPI ID is not configured. Enter your UPI ID or upload Paytm QR in Dashboard." });
         }
-        if (!usr.paytm?.gmail?.isConnected || !usr.paytm?.gmail?.refreshToken) {
+        if (!isPaytmEmailVerificationReady(usr.paytm)) {
           return res.json({ status: false, message: "Paytm Gmail verification is not connected. Connect your Paytm-registered Gmail in Dashboard." });
         }
       }
@@ -1296,7 +1303,8 @@ export const logout = async (req, res) => {
 export const paytmconf = async (req, res) => {
   return res.render("paytmconf", {
     paytm: req.user?.paytm,
-    gmailRedirectUri: getGmailRedirectUri(req)
+    gmailRedirectUri: getGmailRedirectUri(req),
+    centralForwardEmail: getCentralForwardConfig().email
   });
 };
 
@@ -1579,7 +1587,10 @@ export const paytmGmailCallback = async (req, res) => {
     }
 
     usr.paytm.gmail = {
+      method: "OAUTH",
       email: tokenInfo.email || usr.paytm.gmail?.email || "",
+      appPassword: "",
+      forwardFromEmail: "",
       accessToken: encryptToken(tokenInfo.accessToken),
       refreshToken: encryptedRefresh,
       tokenExpiry: tokenInfo.tokenExpiry,
@@ -1602,7 +1613,10 @@ export const paytmGmailDisconnect = async (req, res) => {
     const usr = await user.findOne({ email: req.user.email });
     if (!usr.paytm) usr.paytm = {};
     usr.paytm.gmail = {
+      method: "NONE",
       email: "",
+      appPassword: "",
+      forwardFromEmail: "",
       accessToken: "",
       refreshToken: "",
       tokenExpiry: null,
@@ -1616,6 +1630,100 @@ export const paytmGmailDisconnect = async (req, res) => {
     });
   } catch (err) {
     return res.status(500).json({ status: false, message: "Failed to disconnect Gmail" });
+  }
+};
+
+export const paytmSaveImap = async (req, res) => {
+  try {
+    const gmailEmail = String(req.body?.email || "").trim().toLowerCase();
+    const appPassword = String(req.body?.appPassword || "").replace(/\s+/g, "").trim();
+    if (!gmailEmail || !gmailEmail.includes("@")) {
+      return res.json({ status: false, message: "Please enter a valid Paytm-registered Gmail address" });
+    }
+    if (!appPassword || appPassword.length < 12) {
+      return res.json({ status: false, message: "Please enter your 16-character Google App Password" });
+    }
+
+    await testImapConnection({ email: gmailEmail, appPassword });
+
+    const usr = await user.findOne({ email: req.user.email });
+    if (!usr.paytm) usr.paytm = {};
+    usr.paytm.gmail = {
+      method: "IMAP_APP_PASSWORD",
+      email: gmailEmail,
+      appPassword: encryptToken(appPassword),
+      forwardFromEmail: "",
+      accessToken: "",
+      refreshToken: "",
+      tokenExpiry: null,
+      isConnected: true,
+      connectedAt: new Date()
+    };
+    await usr.save();
+
+    return res.json({
+      status: true,
+      method: "IMAP_APP_PASSWORD",
+      email: gmailEmail,
+      message: `Gmail IMAP connected for ${gmailEmail}! Paytm emails will now verify automatically.`
+    });
+  } catch (err) {
+    console.warn("paytmSaveImap error:", err.message);
+    return res.json({
+      status: false,
+      message: `IMAP login failed: ${err.message}. Check that 2-Step Verification is ON and use a 16-digit Google App Password.`
+    });
+  }
+};
+
+export const paytmSaveForward = async (req, res) => {
+  try {
+    const forwardFromEmail = String(req.body?.forwardFromEmail || "").trim().toLowerCase();
+    if (!forwardFromEmail || !forwardFromEmail.includes("@")) {
+      return res.json({ status: false, message: "Please enter your Paytm-registered Gmail address" });
+    }
+    const central = getCentralForwardConfig();
+    if (!central.isConfigured) {
+      return res.json({
+        status: false,
+        message: "Server forwarding inbox is not configured (set EMAIL & GOOGLE_APP_PASSWORD or PAYTM_FORWARD_EMAIL & PAYTM_FORWARD_APP_PASSWORD)."
+      });
+    }
+
+    const usr = await user.findOne({ email: req.user.email });
+    if (!usr.paytm) usr.paytm = {};
+    usr.paytm.gmail = {
+      method: "AUTO_FORWARD",
+      email: forwardFromEmail,
+      forwardFromEmail,
+      appPassword: "",
+      accessToken: "",
+      refreshToken: "",
+      tokenExpiry: null,
+      isConnected: true,
+      connectedAt: new Date()
+    };
+    await usr.save();
+
+    return res.json({
+      status: true,
+      method: "AUTO_FORWARD",
+      email: forwardFromEmail,
+      centralForwardEmail: central.email,
+      message: `Auto-Forward enabled! Forward no-reply@paytm.com emails from ${forwardFromEmail} to ${central.email}.`
+    });
+  } catch (err) {
+    return res.status(500).json({ status: false, message: "Failed to save Auto-Forward configuration" });
+  }
+};
+
+export const paytmFetchForwardCode = async (req, res) => {
+  try {
+    const merchantEmail = String(req.body?.merchantEmail || req.user?.paytm?.gmail?.forwardFromEmail || "").trim();
+    const result = await fetchGmailForwardingConfirmation({ merchantEmail });
+    return res.json({ status: result.found, ...result });
+  } catch (err) {
+    return res.json({ status: false, message: err.message || "Could not check forwarding confirmation email" });
   }
 };
 
@@ -1797,7 +1905,7 @@ export const setActiveProvider = async (req, res) => {
         message: "Please connect BharatPe Business and set your BharatPe UPI ID first."
       });
     }
-    if (provider === "PAYTM" && (!usr.paytm?.UPI || !usr.paytm?.gmail?.isConnected)) {
+    if (provider === "PAYTM" && (!usr.paytm?.UPI || !isPaytmEmailVerificationReady(usr.paytm))) {
       return res.json({
         status: false,
         message: "Please configure your Paytm UPI ID (or upload QR) and connect your Paytm-registered Gmail first."

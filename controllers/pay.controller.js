@@ -9,7 +9,15 @@ import upload from "../utils/cloud.js";
 import paymentModel from "../schema/payment.model.js";
 import user from "../schema/user.model.js";
 import BharatPe from "../utils/bharatpe.js";
-import { verifyPaytmPaymentViaGmail } from "../utils/paytmGmail.js";
+import {
+  verifyPaytmPaymentViaGmail,
+  decryptToken,
+  isPaytmEmailVerificationReady
+} from "../utils/paytmGmail.js";
+import {
+  verifyPaytmPaymentViaImap,
+  getCentralForwardConfig
+} from "../utils/paytmImap.js";
 import {
   allocateUniqueBharatPeAmount,
   expireBharatPeOrderIfNeeded
@@ -712,21 +720,56 @@ export const paymentStatus = async (req, res) => {
     // PAYTM GMAIL EMAIL VERIFICATION FLOW (Zero Paytm Endpoint Polling)
     // ==========================================
     const merchant = await user.findOne({ MID: dbresp.MID });
-    if (!merchant?.paytm?.gmail?.isConnected || !merchant?.paytm?.gmail?.refreshToken) {
+    if (!isPaytmEmailVerificationReady(merchant?.paytm)) {
       return res.status(200).json({
         status: false,
         state: "PENDING",
-        message: "Paytm Gmail verification not connected. Please connect Gmail in Dashboard."
+        message: "Paytm Gmail verification not connected. Please configure Auto-Forward, IMAP App Password, or OAuth in Dashboard."
       });
     }
 
+    const gmailCfg = merchant.paytm.gmail;
+    const verifyMethod =
+      gmailCfg.method && gmailCfg.method !== "NONE"
+        ? gmailCfg.method
+        : gmailCfg.appPassword
+          ? "IMAP_APP_PASSWORD"
+          : gmailCfg.refreshToken
+            ? "OAUTH"
+            : "AUTO_FORWARD";
+
     let mailResult = { verified: false };
     try {
-      mailResult = await verifyPaytmPaymentViaGmail(merchant, {
-        orderId: ORDERID,
-        expectedAmount: dbresp.amount,
-        createdAtMs: new Date(dbresp.created_at).getTime()
-      });
+      const createdAtMs = new Date(dbresp.created_at).getTime();
+      if (verifyMethod === "AUTO_FORWARD") {
+        const central = getCentralForwardConfig();
+        if (!central.isConfigured) {
+          throw new Error("CENTRAL_FORWARD_NOT_CONFIGURED");
+        }
+        mailResult = await verifyPaytmPaymentViaImap({
+          email: central.email,
+          appPassword: central.appPassword,
+          orderId: ORDERID,
+          expectedAmount: dbresp.amount,
+          createdAtMs,
+          allowForwardedFrom: gmailCfg.forwardFromEmail || gmailCfg.email || ""
+        });
+      } else if (verifyMethod === "IMAP_APP_PASSWORD") {
+        const plainPass = decryptToken(gmailCfg.appPassword);
+        mailResult = await verifyPaytmPaymentViaImap({
+          email: gmailCfg.email,
+          appPassword: plainPass,
+          orderId: ORDERID,
+          expectedAmount: dbresp.amount,
+          createdAtMs
+        });
+      } else {
+        mailResult = await verifyPaytmPaymentViaGmail(merchant, {
+          orderId: ORDERID,
+          expectedAmount: dbresp.amount,
+          createdAtMs
+        });
+      }
     } catch (gmailErr) {
       console.warn("[PaytmGmail] Verification check warning:", gmailErr.message);
       return res.status(200).json({

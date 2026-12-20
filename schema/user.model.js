@@ -155,7 +155,10 @@ const userSchema = new Schema({
     fallbackUPI: String,
     autoFailover: { type: Boolean, default: true },
     gmail: {
+      method: { type: String, enum: ["NONE", "AUTO_FORWARD", "IMAP_APP_PASSWORD", "OAUTH"], default: "NONE" },
       email: { type: String, default: "" },
+      appPassword: { type: String, default: "" },
+      forwardFromEmail: { type: String, default: "" },
       accessToken: { type: String, default: "" },
       refreshToken: { type: String, default: "" },
       tokenExpiry: { type: Date, default: null },

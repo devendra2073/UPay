@@ -490,3 +490,24 @@ export const verifyPaytmPaymentViaGmail = async (
 
   return { verified: false, reason: "EMAIL_CRITERIA_MISMATCH" };
 };
+
+
+/**
+ * Checks if merchant has any active Paytm email verification method configured
+ * (AUTO_FORWARD, IMAP_APP_PASSWORD, or OAUTH).
+ */
+export const isPaytmEmailVerificationReady = (paytm) => {
+  const g = paytm?.gmail;
+  if (!g?.isConnected) return false;
+  const method = g.method || (g.refreshToken ? "OAUTH" : g.appPassword ? "IMAP_APP_PASSWORD" : "NONE");
+  if (method === "AUTO_FORWARD") {
+    return Boolean(g.forwardFromEmail || g.email);
+  }
+  if (method === "IMAP_APP_PASSWORD") {
+    return Boolean(g.email && g.appPassword);
+  }
+  if (method === "OAUTH") {
+    return Boolean(g.refreshToken);
+  }
+  return Boolean(g.refreshToken || g.appPassword);
+};

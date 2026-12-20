@@ -1132,32 +1132,102 @@
                             </span>
                         </div>
 
-                        <!-- Step 1: Connect Paytm-Registered Gmail -->
-                        <div class="mb-6 p-4 rounded-2xl border <%= user.paytm?.gmail?.isConnected ? 'bg-emerald-50/70 border-emerald-200' : 'bg-purple-50/60 border-purple-200' %>">
-                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <!-- Step 1: Paytm Email Verification Method (Auto-Forward / IMAP App Password / OAuth) -->
+                        <% const _gmailMethod = user.paytm?.gmail?.method || (user.paytm?.gmail?.appPassword ? 'IMAP_APP_PASSWORD' : user.paytm?.gmail?.refreshToken ? 'OAUTH' : 'AUTO_FORWARD'); %>
+                        <div class="mb-6 p-4 rounded-2xl border <%= user.paytm?.gmail?.isConnected ? 'bg-emerald-50/70 border-emerald-200' : 'bg-purple-50/60 border-purple-200' %> space-y-4">
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                                 <div>
-                                    <p class="text-xs font-extrabold text-slate-900">Step 1: Paytm-Registered Gmail (Read-Only)</p>
+                                    <p class="text-xs font-extrabold text-slate-900">Step 1: Paytm Email Verification (Zero Paytm API Hits)</p>
                                     <p id="paytm-gmail-status-text" class="text-[11px] text-slate-600 mt-0.5">
                                         <% if (user.paytm?.gmail?.isConnected) { %>
-                                            Connected to <span class="mono font-bold text-emerald-700"><%= user.paytm.gmail.email || 'Gmail Account' %></span> • Auto-verifies emails from <span class="mono font-semibold">no-reply@paytm.com</span>
+                                            Active (<span class="font-extrabold text-emerald-700"><%= _gmailMethod %></span>): <span class="mono font-bold text-emerald-700"><%= user.paytm.gmail.email || user.paytm.gmail.forwardFromEmail || 'Connected' %></span>
                                         <% } else { %>
-                                            Sign in with the Gmail that receives Paytm Business payment alerts (<span class="mono font-semibold">no-reply@paytm.com</span>).
+                                            Choose any verification method below — Auto-Forward &amp; App Password work for every Gmail without Google OAuth verification.
                                         <% } %>
                                     </p>
                                 </div>
-                                <div class="flex items-center gap-2 shrink-0">
-                                    <a href="/user/dashboard/paytm/gmail/auth?returnTo=dashboard"
-                                        class="px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-extrabold hover:bg-slate-800 transition inline-flex items-center gap-2">
-                                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
-                                        <span><%= user.paytm?.gmail?.isConnected ? 'Reconnect Gmail' : 'Connect Paytm Gmail' %></span>
-                                    </a>
-                                    <% if (user.paytm?.gmail?.isConnected) { %>
-                                    <button type="button" id="paytm-gmail-disconnect-btn" onclick="Terminal.disconnectPaytmGmail()"
-                                        class="px-3 py-2.5 rounded-xl bg-rose-100 text-rose-700 text-xs font-extrabold hover:bg-rose-200 transition cursor-pointer">
-                                        Disconnect
-                                    </button>
-                                    <% } %>
+                                <% if (user.paytm?.gmail?.isConnected) { %>
+                                <button type="button" id="paytm-gmail-disconnect-btn" onclick="Terminal.disconnectPaytmGmail()"
+                                    class="px-3 py-1.5 rounded-xl bg-rose-100 text-rose-700 text-[11px] font-extrabold hover:bg-rose-200 transition cursor-pointer self-start sm:self-auto shrink-0">
+                                    Disconnect
+                                </button>
+                                <% } %>
+                            </div>
+
+                            <!-- 3-Method Tab Switcher -->
+                            <div class="grid grid-cols-3 gap-1.5 bg-white/80 p-1 rounded-xl border border-slate-200">
+                                <button type="button" id="ptm-tab-forward" onclick="Terminal.switchPaytmMethod('forward')"
+                                    class="px-2 py-2 rounded-lg text-[11px] font-extrabold transition cursor-pointer <%= _gmailMethod === 'AUTO_FORWARD' || _gmailMethod === 'NONE' ? 'bg-[#5f259f] text-white' : 'text-slate-600 hover:text-[#5f259f]' %>">
+                                    Auto-Forward
+                                </button>
+                                <button type="button" id="ptm-tab-imap" onclick="Terminal.switchPaytmMethod('imap')"
+                                    class="px-2 py-2 rounded-lg text-[11px] font-extrabold transition cursor-pointer <%= _gmailMethod === 'IMAP_APP_PASSWORD' ? 'bg-[#5f259f] text-white' : 'text-slate-600 hover:text-[#5f259f]' %>">
+                                    App Password
+                                </button>
+                                <button type="button" id="ptm-tab-oauth" onclick="Terminal.switchPaytmMethod('oauth')"
+                                    class="px-2 py-2 rounded-lg text-[11px] font-extrabold transition cursor-pointer <%= _gmailMethod === 'OAUTH' ? 'bg-[#5f259f] text-white' : 'text-slate-600 hover:text-[#5f259f]' %>">
+                                    Gmail OAuth
+                                </button>
+                            </div>
+
+                            <!-- Panel A: Gmail Auto-Forwarding -->
+                            <div id="ptm-panel-forward" class="space-y-3 <%= (_gmailMethod === 'AUTO_FORWARD' || _gmailMethod === 'NONE') ? '' : 'hidden' %>">
+                                <div class="p-3 rounded-xl bg-white border border-purple-100 space-y-2">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <span class="text-[10px] font-extrabold text-slate-500 uppercase">UPay Forwarding Inbox</span>
+                                        <button type="button" onclick="Terminal.copyText('<%= centralForwardEmail || '' %>', 'Forwarding email copied!')"
+                                            class="px-2.5 py-1 rounded-lg bg-purple-50 text-[#5f259f] text-[10px] font-extrabold hover:bg-purple-100 cursor-pointer">
+                                            Copy Email
+                                        </button>
+                                    </div>
+                                    <p class="mono text-xs font-bold text-slate-900 break-all"><%= centralForwardEmail || 'Set EMAIL & GOOGLE_APP_PASSWORD in .env' %></p>
+                                    <ol class="text-[11px] text-slate-600 space-y-1 list-decimal list-inside pt-1">
+                                        <li>Gmail Settings &rarr; <b>Forwarding and POP/IMAP</b> &rarr; Add forwarding address above.</li>
+                                        <li>Enter your Paytm Gmail below &amp; click <b>Fetch Code</b> to get Google&apos;s verification code.</li>
+                                        <li>Create a Gmail filter: <b>From:</b> <span class="mono">no-reply@paytm.com</span> &rarr; <b>Forward to</b> UPay email.</li>
+                                    </ol>
                                 </div>
+                                <div class="flex flex-col sm:flex-row gap-2">
+                                    <input type="email" id="paytm-fwd-email" value="<%= user.paytm?.gmail?.forwardFromEmail || user.paytm?.gmail?.email || '' %>"
+                                        placeholder="Your Paytm-registered Gmail (e.g. merchant@gmail.com)" class="pp-input mono text-xs flex-1">
+                                    <button type="button" onclick="Terminal.fetchPaytmForwardCode()"
+                                        class="px-3.5 py-2.5 rounded-xl bg-white border border-purple-200 text-[#5f259f] text-xs font-extrabold hover:bg-purple-50 transition cursor-pointer shrink-0">
+                                        Fetch Code
+                                    </button>
+                                    <button type="button" onclick="Terminal.savePaytmForward()"
+                                        class="px-4 py-2.5 rounded-xl bg-[#5f259f] text-white text-xs font-extrabold hover:bg-purple-800 transition cursor-pointer shrink-0">
+                                        Save Auto-Forward
+                                    </button>
+                                </div>
+                                <div id="paytm-fwd-code-box" class="hidden p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 font-semibold"></div>
+                            </div>
+
+                            <!-- Panel B: Gmail App Password (IMAP) -->
+                            <div id="ptm-panel-imap" class="space-y-3 <%= _gmailMethod === 'IMAP_APP_PASSWORD' ? '' : 'hidden' %>">
+                                <p class="text-[11px] text-slate-600">
+                                    Generate a 16-digit App Password at <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener" class="text-[#5f259f] font-bold underline">myaccount.google.com/apppasswords</a> (requires 2-Step Verification). Stored AES-256 encrypted; read-only IMAP check.
+                                </p>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                    <input type="email" id="paytm-imap-email" value="<%= user.paytm?.gmail?.email || '' %>"
+                                        placeholder="Paytm-registered Gmail" class="pp-input mono text-xs">
+                                    <input type="password" id="paytm-imap-pass" placeholder="16-digit Google App Password" class="pp-input mono text-xs">
+                                </div>
+                                <button type="button" id="paytm-imap-save-btn" onclick="Terminal.savePaytmImap()"
+                                    class="w-full py-2.5 rounded-xl bg-slate-900 text-white text-xs font-extrabold hover:bg-slate-800 transition cursor-pointer">
+                                    Test &amp; Connect Gmail IMAP
+                                </button>
+                            </div>
+
+                            <!-- Panel C: Google OAuth (Test Users / Verified App) -->
+                            <div id="ptm-panel-oauth" class="space-y-2.5 <%= _gmailMethod === 'OAUTH' ? '' : 'hidden' %>">
+                                <p class="text-[11px] text-slate-600">
+                                    Connect via Google OAuth (<span class="mono">gmail.readonly</span>). Requires your Gmail to be added as a Test User in Google Cloud Console unless the app is Google-verified.
+                                </p>
+                                <a href="/user/dashboard/paytm/gmail/auth?returnTo=dashboard"
+                                    class="w-full py-2.5 px-4 rounded-xl bg-slate-900 text-white text-xs font-extrabold hover:bg-slate-800 transition inline-flex items-center justify-center gap-2">
+                                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
+                                    <span><%= user.paytm?.gmail?.isConnected && _gmailMethod === 'OAUTH' ? 'Reconnect Gmail via OAuth' : 'Connect Paytm Gmail via OAuth' %></span>
+                                </a>
                             </div>
                         </div>
 
@@ -2227,6 +2297,108 @@
                     this.notify('Could not read QR image', 'warn');
                 } finally {
                     e.target.value = '';
+                }
+            },
+
+            switchPaytmMethod(tab) {
+                ['forward', 'imap', 'oauth'].forEach((t) => {
+                    const btn = document.getElementById(`ptm-tab-${t}`);
+                    const panel = document.getElementById(`ptm-panel-${t}`);
+                    if (btn) {
+                        btn.className = `px-2 py-2 rounded-lg text-[11px] font-extrabold transition cursor-pointer ${t === tab ? 'bg-[#5f259f] text-white' : 'text-slate-600 hover:text-[#5f259f]'}`;
+                    }
+                    if (panel) panel.classList.toggle('hidden', t !== tab);
+                });
+            },
+
+            copyText(txt, msg) {
+                if (!txt) return this.notify('Nothing to copy', 'warn');
+                navigator.clipboard?.writeText(txt).then(() => this.notify(msg || 'Copied!')).catch(() => this.notify('Copy failed', 'warn'));
+            },
+
+            async savePaytmForward() {
+                const forwardFromEmail = document.getElementById('paytm-fwd-email')?.value.trim();
+                if (!forwardFromEmail) return this.notify('Enter your Paytm-registered Gmail address', 'warn');
+                const res = await fetch('/user/dashboard/paytm/gmail/save-forward', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ forwardFromEmail })
+                });
+                const data = await res.json();
+                if (data.status) {
+                    const badge = document.getElementById('paytm-gmail-badge');
+                    if (badge) {
+                        badge.textContent = 'GMAIL CONNECTED';
+                        badge.className = 'px-2.5 py-1 rounded-full text-[10px] font-extrabold shrink-0 bg-emerald-100 text-emerald-700';
+                    }
+                    const statusTxt = document.getElementById('paytm-gmail-status-text');
+                    if (statusTxt) statusTxt.innerHTML = `Active (<span class="font-extrabold text-emerald-700">AUTO_FORWARD</span>): <span class="mono font-bold text-emerald-700">${forwardFromEmail}</span>`;
+                    this.notify(data.message);
+                } else {
+                    this.notify(data.message || 'Could not save Auto-Forward', 'warn');
+                }
+            },
+
+            async fetchPaytmForwardCode() {
+                const merchantEmail = document.getElementById('paytm-fwd-email')?.value.trim();
+                if (!merchantEmail) return this.notify('Enter your Paytm-registered Gmail address first', 'warn');
+                const box = document.getElementById('paytm-fwd-code-box');
+                if (box) {
+                    box.classList.remove('hidden');
+                    box.textContent = 'Checking UPay inbox for Google forwarding confirmation email...';
+                }
+                try {
+                    const res = await fetch('/user/dashboard/paytm/gmail/forward-code', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ merchantEmail })
+                    });
+                    const data = await res.json();
+                    if (data.status) {
+                        if (box) {
+                            box.innerHTML = `${data.code ? `<div>Confirmation Code: <span class="mono font-black text-base">${data.code}</span></div>` : ''}${data.confirmLink ? `<a href="${data.confirmLink}" target="_blank" rel="noopener" class="underline font-bold text-[#5f259f]">Open Google Approval Link</a>` : ''}`;
+                        }
+                        this.notify(data.message);
+                    } else {
+                        if (box) box.textContent = data.message || 'No confirmation email found yet.';
+                        this.notify(data.message || 'Confirmation email not found yet', 'warn');
+                    }
+                } catch {
+                    if (box) box.textContent = 'Error checking forwarding confirmation email.';
+                    this.notify('Network error', 'warn');
+                }
+            },
+
+            async savePaytmImap() {
+                const email = document.getElementById('paytm-imap-email')?.value.trim();
+                const appPassword = document.getElementById('paytm-imap-pass')?.value.trim();
+                if (!email || !appPassword) return this.notify('Enter both Gmail address and 16-digit App Password', 'warn');
+                const btn = document.getElementById('paytm-imap-save-btn');
+                if (btn) { btn.disabled = true; btn.textContent = 'Testing Gmail IMAP Login...'; }
+                try {
+                    const res = await fetch('/user/dashboard/paytm/gmail/save-imap', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ email, appPassword })
+                    });
+                    const data = await res.json();
+                    if (data.status) {
+                        document.getElementById('paytm-imap-pass').value = '';
+                        const badge = document.getElementById('paytm-gmail-badge');
+                        if (badge) {
+                            badge.textContent = 'GMAIL CONNECTED';
+                            badge.className = 'px-2.5 py-1 rounded-full text-[10px] font-extrabold shrink-0 bg-emerald-100 text-emerald-700';
+                        }
+                        const statusTxt = document.getElementById('paytm-gmail-status-text');
+                        if (statusTxt) statusTxt.innerHTML = `Active (<span class="font-extrabold text-emerald-700">IMAP_APP_PASSWORD</span>): <span class="mono font-bold text-emerald-700">${email}</span>`;
+                        this.notify(data.message);
+                    } else {
+                        this.notify(data.message || 'IMAP connection failed', 'warn');
+                    }
+                } catch {
+                    this.notify('Network error testing IMAP', 'warn');
+                } finally {
+                    if (btn) { btn.disabled = false; btn.textContent = 'Test & Connect Gmail IMAP'; }
                 }
             },
 
