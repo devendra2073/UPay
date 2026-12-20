@@ -393,6 +393,93 @@
       color: #64748B;
     }
 
+    /* ===== Collapsible Accordion & Paytm One-Tap ===== */
+    .rzp-option-row.collapsible-trigger {
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .rzp-option-row.collapsible-trigger:hover {
+      background: #F4F8FF;
+    }
+    .rzp-chevron {
+      transition: transform 0.22s ease;
+    }
+    .rzp-chevron.rotated {
+      transform: rotate(180deg);
+    }
+    .rzp-collapsible-body {
+      overflow: hidden;
+      transition: max-height 0.28s ease, opacity 0.22s ease;
+      max-height: 700px;
+      opacity: 1;
+    }
+    .rzp-collapsible-body.collapsed {
+      max-height: 0;
+      opacity: 0;
+      padding-top: 0 !important;
+      padding-bottom: 0 !important;
+    }
+    .rzp-paytm-onetap-wrap {
+      padding: 14px;
+      background: #FFFFFF;
+    }
+    .rzp-paytm-btn {
+      width: 100%;
+      border: 1.5px solid #00BAF2;
+      background: linear-gradient(135deg, #00BAF2 0%, #0095D9 100%);
+      color: #FFFFFF;
+      border-radius: 11px;
+      padding: 12px 16px;
+      font-size: 14.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 6px 16px rgba(0, 186, 242, 0.26);
+      transition: transform 0.12s ease, box-shadow 0.15s ease;
+    }
+    .rzp-paytm-btn:hover {
+      box-shadow: 0 8px 20px rgba(0, 186, 242, 0.34);
+    }
+    .rzp-paytm-btn:active {
+      transform: scale(0.985);
+    }
+    .rzp-paytm-btn-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .rzp-paytm-logo-pill {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background: #FFFFFF;
+      padding: 3px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .rzp-paytm-logo-pill img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+    .rzp-intent-status {
+      margin-top: 9px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #0760F0;
+      text-align: center;
+      min-height: 16px;
+      line-height: 1.4;
+    }
+    .rzp-intent-status.warn {
+      color: #B45309;
+    }
+
     /* ===== QR Body inside UPI QR Option ===== */
     .rzp-qr-body {
       padding: 16px 14px 14px;
@@ -975,9 +1062,49 @@
         <!-- Razorpay-Style Payment Options List: ONLY UPI QR Enabled, Rest Disabled -->
         <div class="rzp-options-list">
 
-          <!-- 1. UPI QR (ENABLED & ACTIVE) -->
+          <!-- 1. UPI One-Tap (Paytm Only Enabled) -->
           <div class="rzp-option-item">
-            <div class="rzp-option-row active-option">
+            <button type="button" class="rzp-option-row active-option collapsible-trigger" onclick="CheckoutApp.toggleSection('upi-onetap')">
+              <div class="rzp-option-left">
+                <div class="rzp-method-ico"><i class="fa-solid fa-bolt"></i></div>
+                <div>
+                  <div class="rzp-option-title">
+                    <span>UPI</span>
+                    <span class="rzp-pill-active">One-Tap</span>
+                  </div>
+                  <div class="rzp-option-sub">Instant 1-tap payment with Paytm</div>
+                </div>
+              </div>
+              <div class="rzp-row-right">
+                <div class="rzp-mini-logos" aria-hidden="true">
+                  <img src="/assets/logos/paytm-upi.jpg" alt="Paytm" class="rzp-mini-logo" />
+                </div>
+                <i id="chev-upi-onetap" class="fa-solid fa-chevron-up rzp-chevron" style="color:#0760F0;"></i>
+              </div>
+            </button>
+
+            <div id="body-upi-onetap" class="rzp-collapsible-body">
+              <div class="rzp-paytm-onetap-wrap">
+                <button type="button" id="paytm-onetap-btn" class="rzp-paytm-btn" onclick="CheckoutApp.payWithPaytm()">
+                  <span class="rzp-paytm-btn-left">
+                    <span class="rzp-paytm-logo-pill">
+                      <img src="/assets/logos/paytm-upi.jpg" alt="Paytm" />
+                    </span>
+                    <span>Pay with Paytm</span>
+                  </span>
+                  <span style="display:inline-flex;align-items:center;gap:6px;font-size:13px;">
+                    <span>₹<span id="paytm-btn-amount"><%= Number(amount).toLocaleString('en-IN') %></span></span>
+                    <i class="fa-solid fa-chevron-right" style="font-size:11px;"></i>
+                  </span>
+                </button>
+                <div id="paytm-intent-status" class="rzp-intent-status"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2. UPI QR (ENABLED & COLLAPSIBLE) -->
+          <div class="rzp-option-item">
+            <button type="button" class="rzp-option-row active-option collapsible-trigger" onclick="CheckoutApp.toggleSection('upi-qr')">
               <div class="rzp-option-left">
                 <div class="rzp-method-ico"><i class="fa-solid fa-qrcode"></i></div>
                 <div>
@@ -985,7 +1112,7 @@
                     <span>UPI QR</span>
                     <span class="rzp-pill-active">Active</span>
                   </div>
-                  <div class="rzp-option-sub">Scan with any UPI app to pay instantly</div>
+                  <div class="rzp-option-sub">Tap to show or hide QR • Works with all UPI apps</div>
                 </div>
               </div>
               <div class="rzp-row-right">
@@ -994,82 +1121,56 @@
                   <img src="/assets/logos/phonepe.png" alt="PhonePe" class="rzp-mini-logo" />
                   <img src="/assets/logos/paytm-upi.jpg" alt="Paytm" class="rzp-mini-logo" />
                 </div>
-                <i class="fa-solid fa-chevron-up rzp-chevron" style="color:#0760F0;"></i>
-              </div>
-            </div>
-
-            <div class="rzp-qr-body">
-              <div class="rzp-qr-frame">
-                <img id="qr-image" src="<%= obj %>" alt="UPI Payment QR Code" />
-                <div id="qr-expired-overlay" class="rzp-qr-expired-overlay <%= isExpired || isDisabled ? 'show' : '' %>">
-                  <i class="fa-solid fa-clock-rotate-left" style="font-size:26px;color:#DC2626;"></i>
-                  <div style="font-size:13px;font-weight:700;color:#0A1128;">QR Session Expired</div>
-                  <button type="button" class="rzp-btn-blue" onclick="CheckoutApp.refreshQr()">
-                    <i class="fa-solid fa-rotate-right"></i> Generate Fresh QR
-                  </button>
-                </div>
-              </div>
-
-              <div class="rzp-timer-row">
-                <i class="fa-regular fa-clock"></i>
-                <span>QR valid for</span>
-                <span id="qr-timer" class="rzp-timer-val">05:00</span>
-              </div>
-
-              <!-- Future UPI Intent Pay Buttons Slot -->
-              <div id="upi-intent-future-slot" class="hidden" data-intent-uri="<%= intent %>" data-intent-ready="true"></div>
-
-              <div class="rzp-qr-actions">
-                <button type="button" class="rzp-ghost-btn" onclick="CheckoutApp.copyUpi()">
-                  <i class="fa-regular fa-copy"></i> Copy UPI ID
-                </button>
-                <button type="button" class="rzp-ghost-btn" onclick="CheckoutApp.downloadQr()">
-                  <i class="fa-solid fa-download"></i> Save QR
-                </button>
-              </div>
-
-              <div class="rzp-apps-strip">
-                <div class="rzp-apps-label">Pay using any supported UPI app</div>
-                <div class="rzp-apps-grid">
-                  <div class="rzp-app-chip" title="Google Pay"><img src="/assets/logos/gpay.png" alt="Google Pay" /></div>
-                  <div class="rzp-app-chip" title="PhonePe"><img src="/assets/logos/phonepe.png" alt="PhonePe" /></div>
-                  <div class="rzp-app-chip" title="Paytm UPI"><img src="/assets/logos/paytm-upi.jpg" alt="Paytm UPI" /></div>
-                  <div class="rzp-app-chip" title="BHIM UPI"><img src="/assets/logos/bhim-upi.png" alt="BHIM UPI" /></div>
-                  <div class="rzp-app-chip" title="Amazon Pay"><img src="/assets/logos/amazonpay.png" alt="Amazon Pay" /></div>
-                  <div class="rzp-app-chip" title="Navi UPI"><img src="/assets/logos/navi.png" alt="Navi UPI" /></div>
-                </div>
-              </div>
-
-              <div class="rzp-upi-badge-bar">
-                <span>Secured by</span>
-                <img src="/assets/logos/upi.png" alt="UPI" />
-              </div>
-            </div>
-          </div>
-
-          <!-- 2. UPI Apps / Intent (DISABLED) -->
-          <div class="rzp-option-item">
-            <button type="button" class="rzp-option-row disabled-option" aria-disabled="true" onclick="CheckoutApp.disabledNotice('UPI Apps')">
-              <div class="rzp-option-left">
-                <div class="rzp-method-ico"><i class="fa-solid fa-angles-right"></i></div>
-                <div>
-                  <div class="rzp-option-title">
-                    <span>UPI</span>
-                    <span class="rzp-pill-soon">Disabled</span>
-                  </div>
-                  <div class="rzp-option-sub">Pay via UPI ID or direct app intent</div>
-                </div>
-              </div>
-              <div class="rzp-row-right">
-                <div class="rzp-mini-logos" aria-hidden="true">
-                  <img src="/assets/logos/gpay.png" alt="GPay" class="rzp-mini-logo" />
-                  <img src="/assets/logos/phonepe.png" alt="PhonePe" class="rzp-mini-logo" />
-                  <img src="/assets/logos/paytm-upi.jpg" alt="Paytm" class="rzp-mini-logo" />
-                  <img src="/assets/logos/bhim-upi.png" alt="BHIM" class="rzp-mini-logo" />
-                </div>
-                <i class="fa-solid fa-lock rzp-chevron"></i>
+                <i id="chev-upi-qr" class="fa-solid fa-chevron-up rzp-chevron rotated" style="color:#0760F0;"></i>
               </div>
             </button>
+
+            <div id="body-upi-qr" class="rzp-collapsible-body collapsed">
+              <div class="rzp-qr-body">
+                <div class="rzp-qr-frame">
+                  <img id="qr-image" src="<%= obj %>" alt="UPI Payment QR Code" />
+                  <div id="qr-expired-overlay" class="rzp-qr-expired-overlay <%= isExpired || isDisabled ? 'show' : '' %>">
+                    <i class="fa-solid fa-clock-rotate-left" style="font-size:26px;color:#DC2626;"></i>
+                    <div style="font-size:13px;font-weight:700;color:#0A1128;">QR Session Expired</div>
+                    <button type="button" class="rzp-btn-blue" onclick="CheckoutApp.refreshQr()">
+                      <i class="fa-solid fa-rotate-right"></i> Generate Fresh QR
+                    </button>
+                  </div>
+                </div>
+
+                <div class="rzp-timer-row">
+                  <i class="fa-regular fa-clock"></i>
+                  <span>QR valid for</span>
+                  <span id="qr-timer" class="rzp-timer-val">05:00</span>
+                </div>
+
+                <div class="rzp-qr-actions">
+                  <button type="button" class="rzp-ghost-btn" onclick="CheckoutApp.copyUpi()">
+                    <i class="fa-regular fa-copy"></i> Copy UPI ID
+                  </button>
+                  <button type="button" class="rzp-ghost-btn" onclick="CheckoutApp.downloadQr()">
+                    <i class="fa-solid fa-download"></i> Save QR
+                  </button>
+                </div>
+
+                <div class="rzp-apps-strip">
+                  <div class="rzp-apps-label">Pay using any supported UPI app</div>
+                  <div class="rzp-apps-grid">
+                    <div class="rzp-app-chip" title="Google Pay"><img src="/assets/logos/gpay.png" alt="Google Pay" /></div>
+                    <div class="rzp-app-chip" title="PhonePe"><img src="/assets/logos/phonepe.png" alt="PhonePe" /></div>
+                    <div class="rzp-app-chip" title="Paytm UPI"><img src="/assets/logos/paytm-upi.jpg" alt="Paytm UPI" /></div>
+                    <div class="rzp-app-chip" title="BHIM UPI"><img src="/assets/logos/bhim-upi.png" alt="BHIM UPI" /></div>
+                    <div class="rzp-app-chip" title="Amazon Pay"><img src="/assets/logos/amazonpay.png" alt="Amazon Pay" /></div>
+                    <div class="rzp-app-chip" title="Navi UPI"><img src="/assets/logos/navi.png" alt="Navi UPI" /></div>
+                  </div>
+                </div>
+
+                <div class="rzp-upi-badge-bar">
+                  <span>Secured by</span>
+                  <img src="/assets/logos/upi.png" alt="UPI" />
+                </div>
+              </div>
+            </div>
           </div>
 
           <!-- 3. Debit Card (DISABLED) -->
@@ -1478,6 +1579,7 @@
     const CheckoutApp = {
       tid: <%- JSON.stringify(tid) %>,
       upi: <%- JSON.stringify(upi) %>,
+      company: <%- JSON.stringify(company) %>,
       redirect: <%- JSON.stringify(redirect) %>,
       amount: <%= Number(amount) %>,
       remainingSeconds: <%= Number(remainingSeconds || 300) %>,
@@ -1495,7 +1597,97 @@
       },
 
       disabledNotice(methodName) {
-        this.toast(`${methodName} is currently disabled — please scan & pay using UPI QR above.`);
+        this.toast(`${methodName} is currently disabled — please pay via Paytm One-Tap or UPI QR above.`);
+      },
+
+      toggleSection(key, forceOpen = null) {
+        const body = document.getElementById(`body-${key}`);
+        const chev = document.getElementById(`chev-${key}`);
+        if (!body) return;
+        const shouldOpen = forceOpen !== null ? forceOpen : body.classList.contains("collapsed");
+        body.classList.toggle("collapsed", !shouldOpen);
+        if (chev) chev.classList.toggle("rotated", !shouldOpen);
+      },
+
+      buildPaytmUrl({ upiId, name, amount, txnRef, note }) {
+        const pa = (upiId || "").trim();
+        const pn = (name || "").trim();
+        const am = String(amount || "").trim();
+        const tn = (note || txnRef || "").trim();
+        const tr = (txnRef || tn).trim();
+        if (!pa || !am) return "";
+        return (
+          "paytmmp://cash_wallet?featuretype=money_transfer" +
+          "&pa=" + encodeURIComponent(pa) +
+          "&tr=" + encodeURIComponent(tr) +
+          "&am=" + encodeURIComponent(am) +
+          "&pn=" + encodeURIComponent(pn) +
+          "&tn=" + encodeURIComponent(tn)
+        );
+      },
+
+      async launchDeepLink(url, timeoutMs = 1600) {
+        if (!url) return "likely_failed";
+        let appOpened = false;
+        const onBlur = () => { appOpened = true; };
+        const onVisibilityChange = () => { if (document.hidden) appOpened = true; };
+
+        window.addEventListener("blur", onBlur);
+        document.addEventListener("visibilitychange", onVisibilityChange);
+
+        try {
+          const a = document.createElement("a");
+          a.href = url;
+          a.rel = "noopener noreferrer";
+          a.style.display = "none";
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+        } catch {
+          window.removeEventListener("blur", onBlur);
+          document.removeEventListener("visibilitychange", onVisibilityChange);
+          return "likely_failed";
+        }
+
+        await new Promise((resolve) => setTimeout(resolve, timeoutMs));
+        window.removeEventListener("blur", onBlur);
+        document.removeEventListener("visibilitychange", onVisibilityChange);
+        return appOpened ? "opened" : "likely_failed";
+      },
+
+      async payWithPaytm() {
+        if (this.isExpired) {
+          this.toggleSection("upi-qr", true);
+          return this.toast("Session expired. Click Generate Fresh QR to renew.", "error");
+        }
+        const statusEl = document.getElementById("paytm-intent-status");
+        if (statusEl) {
+          statusEl.className = "rzp-intent-status";
+          statusEl.textContent = "Opening Paytm...";
+        }
+
+        const paytmUrl = this.buildPaytmUrl({
+          upiId: this.upi,
+          name: this.company,
+          amount: Number(this.amount).toFixed(2),
+          txnRef: this.tid,
+          note: "Payment for order " + this.tid
+        });
+
+        const result = await this.launchDeepLink(paytmUrl);
+
+        if (result === "likely_failed") {
+          if (statusEl) {
+            statusEl.className = "rzp-intent-status warn";
+            statusEl.textContent = "Could not open Paytm. Please scan the UPI QR code below or copy the UPI ID to pay.";
+          }
+          this.toggleSection("upi-qr", true);
+        } else {
+          if (statusEl) {
+            statusEl.className = "rzp-intent-status";
+            statusEl.textContent = "Waiting for payment confirmation...";
+          }
+        }
       },
 
       toast(msg, type = "") {
@@ -1646,6 +1838,8 @@
         if (typeof data.amount === "number") {
           this.amount = data.amount;
           document.getElementById("payable-amount").textContent = data.amount.toLocaleString("en-IN");
+          const ptmBtnAmt = document.getElementById("paytm-btn-amount");
+          if (ptmBtnAmt) ptmBtnAmt.textContent = data.amount.toLocaleString("en-IN");
           document.getElementById("sum-total").textContent = data.amount;
           this.updateSplit();
         }
