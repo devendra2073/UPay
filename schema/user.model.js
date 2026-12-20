@@ -151,8 +151,17 @@ const userSchema = new Schema({
   paytm: {
     MID: String,
     UPI: String,
+    payeeName: String,
     fallbackUPI: String,
-    autoFailover: { type: Boolean, default: true }
+    autoFailover: { type: Boolean, default: true },
+    gmail: {
+      email: { type: String, default: "" },
+      accessToken: { type: String, default: "" },
+      refreshToken: { type: String, default: "" },
+      tokenExpiry: { type: Date, default: null },
+      isConnected: { type: Boolean, default: false },
+      connectedAt: { type: Date, default: null }
+    }
   },
   bharatpe: {
     merchantId: String,

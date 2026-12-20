@@ -9,6 +9,7 @@ import upload from "../utils/cloud.js";
 import paymentModel from "../schema/payment.model.js";
 import user from "../schema/user.model.js";
 import BharatPe from "../utils/bharatpe.js";
+import { verifyPaytmPaymentViaGmail } from "../utils/paytmGmail.js";
 import {
   allocateUniqueBharatPeAmount,
   expireBharatPeOrderIfNeeded
@@ -708,45 +709,57 @@ export const paymentStatus = async (req, res) => {
     }
 
     // ==========================================
-    // PAYTM BUSINESS VERIFICATION FLOW
+    // PAYTM GMAIL EMAIL VERIFICATION FLOW (Zero Paytm Endpoint Polling)
     // ==========================================
-    const paytmMid = dbresp.paytm?.MID || process.env.PAYTM_MID;
-    if (!paytmMid) {
+    const merchant = await user.findOne({ MID: dbresp.MID });
+    if (!merchant?.paytm?.gmail?.isConnected || !merchant?.paytm?.gmail?.refreshToken) {
       return res.status(200).json({
         status: false,
         state: "PENDING",
-        message: "Waiting for payment confirmation"
+        message: "Paytm Gmail verification not connected. Please connect Gmail in Dashboard."
       });
     }
 
-    // Paytm Status Call: If Paytm returns Invalid Order ID or TXN_FAILURE before user pays,
-    // DO NOT expire the QR or return FAILED — keep returning PENDING until client timer expires!
-    let info = {};
+    let mailResult = { verified: false };
     try {
-      const verifyUrl = `https://securegw.paytm.in/merchant-status/getTxnStatus?JsonData=${JSON.stringify({ MID: paytmMid, ORDERID })}`;
-      const response = await fetch(verifyUrl);
-      info = await response.json();
-    } catch (fetchErr) {
-      console.log(fetchErr)
+      mailResult = await verifyPaytmPaymentViaGmail(merchant, {
+        orderId: ORDERID,
+        expectedAmount: dbresp.amount,
+        createdAtMs: new Date(dbresp.created_at).getTime()
+      });
+    } catch (gmailErr) {
+      console.warn("[PaytmGmail] Verification check warning:", gmailErr.message);
       return res.status(200).json({
         status: false,
         state: "PENDING",
-        message: "Waiting for payment completion"
+        message:
+          gmailErr.message === "GMAIL_REAUTH_REQUIRED"
+            ? "Gmail permission expired. Please reconnect Gmail in Dashboard."
+            : "Waiting for Paytm confirmation email"
       });
     }
 
-    const isAmountValid = parseFloat(info.TXNAMOUNT) === parseFloat(dbresp.amount);
-    const isStatusSuccess = info.STATUS === "TXN_SUCCESS";
-
-    if (isStatusSuccess && isAmountValid) {
+    if (mailResult.verified) {
+      const verifiedUtr = mailResult.utr || `PTM${Date.now().toString().slice(-10)}`;
       const updatedOrder = await paymentModel.findOneAndUpdate(
         { order: ORDERID, isPaid: false },
         {
           $set: {
             isPaid: true,
             status: "PAID",
-            api_response: JSON.stringify(info),
-            utr: info.BANKTXNID || "",
+            api_response: JSON.stringify({
+              source: "PAYTM_GMAIL",
+              messageId: mailResult.messageId,
+              sender: mailResult.senderEmail,
+              orderId: mailResult.orderId,
+              amount: mailResult.amount,
+              payer: mailResult.payer,
+              accountName: mailResult.accountName,
+              receivedAt: mailResult.receivedAt
+            }),
+            utr: verifiedUtr,
+            upi_address: mailResult.payer || "",
+            gmailMessageId: mailResult.messageId || "",
             paymentDate: Date.now()
           }
         },
@@ -754,21 +767,20 @@ export const paymentStatus = async (req, res) => {
       );
 
       if (!updatedOrder) {
-        return res.status(200).json({ status: true, state: "SUCCESS", utr: dbresp.utr });
+        return res.status(200).json({ status: true, state: "SUCCESS", utr: dbresp.utr || verifiedUtr });
       }
 
       await user.findOneAndUpdate(
         { MID: dbresp.MID },
         { $inc: { wallet: dbresp.amount } }
       );
-      const user_for_api = await user.findOne({ MID: dbresp.MID });
-      const api = user_for_api?.api || "secret";
+      const api = merchant?.api || "secret";
 
       if (dbresp.callback) {
         const payment_info = JSON.stringify({
           ORDERID,
           amount: dbresp.amount,
-          UTR: info.BANKTXNID,
+          UTR: verifiedUtr,
           status: "SUCCESS"
         });
         const signature = crypto.createHmac("sha256", api).update(payment_info).digest("hex");
@@ -778,7 +790,7 @@ export const paymentStatus = async (req, res) => {
           body: JSON.stringify({
             ORDERID,
             amount: dbresp.amount,
-            UTR: info.BANKTXNID,
+            UTR: verifiedUtr,
             status: "SUCCESS",
             signature
           }),
@@ -827,7 +839,7 @@ export const paymentStatus = async (req, res) => {
         console.warn("Auxiliary post-payment hook warning:", auxErr.message);
       }
 
-      return res.status(200).json({ status: true, state: "SUCCESS", utr: info.BANKTXNID });
+      return res.status(200).json({ status: true, state: "SUCCESS", utr: verifiedUtr });
     }
 
     // Even if Paytm returns Invalid Order ID or TXN_FAILURE, do NOT expire the QR early.

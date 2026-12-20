@@ -50,6 +50,21 @@ const createOrder = async (req, res) => {
       }
     }
 
+    if (provider === "PAYTM") {
+      if (!paytmdata.UPI) {
+        return res.json({
+          status: false,
+          message: "Paytm UPI ID is not configured. Please enter your UPI ID or upload your Paytm QR in Dashboard."
+        });
+      }
+      if (!paytm?.gmail?.isConnected || !paytm?.gmail?.refreshToken) {
+        return res.json({
+          status: false,
+          message: "Paytm Gmail verification is not connected. Please connect your Paytm-registered Gmail in Dashboard."
+        });
+      }
+    }
+
     const rawAmount = parseFloat(req.amount || req.body.amount || 0);
     if (!rawAmount || rawAmount <= 0) {
       return res.json({ status: false, message: "Invalid Order Amount" });

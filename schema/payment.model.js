@@ -127,6 +127,10 @@ const paymentSchema = new Schema({
   api_response: {
     type: String
   },
+  gmailMessageId: {
+    type: String,
+    default: ""
+  },
   paytm: {
     MID: String,
     UPI: String

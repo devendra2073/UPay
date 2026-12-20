@@ -10,6 +10,15 @@ import banks from "../utils/getBanks.js";
 import jwt from "jsonwebtoken";
 import user from "../schema/user.model.js";
 import BharatPe from "../utils/bharatpe.js";
+import {
+  buildGmailAuthUrl,
+  exchangeGmailAuthCode,
+  encryptToken,
+  extractUpiFromQrImage,
+  parseUpiUri,
+  getGoogleClientSecret,
+  getGmailRedirectUri
+} from "../utils/paytmGmail.js";
 import { allocateUniqueBharatPeAmount, BHARATPE_QR_TTL_MS } from "../utils/bharatpeOrderHelper.js";
 import {
   JWT_SECRET,
@@ -200,7 +209,11 @@ export const verifyPage = async (req, res) => {
 
 export const dashboard = async (req, res) => {
   const list = await banks();
-  res.render("dashboard", { user: req.user, list: Array.isArray(list) ? list : [] });
+  res.render("dashboard", {
+    user: req.user,
+    list: Array.isArray(list) ? list : [],
+    gmailRedirectUri: getGmailRedirectUri(req)
+  });
 };
 
 export const bank = async (req, res) => {
@@ -510,6 +523,13 @@ export const managePaymentLinks = async (req, res) => {
         const allocated = await allocateUniqueBharatPeAmount(usr.MID, amt);
         finalAmt = allocated.amount;
         uniqueOffset = allocated.offset;
+      } else if (activeProvider === "PAYTM") {
+        if (!usr.paytm?.UPI) {
+          return res.json({ status: false, message: "Paytm UPI ID is not configured. Enter your UPI ID or upload Paytm QR in Dashboard." });
+        }
+        if (!usr.paytm?.gmail?.isConnected || !usr.paytm?.gmail?.refreshToken) {
+          return res.json({ status: false, message: "Paytm Gmail verification is not connected. Connect your Paytm-registered Gmail in Dashboard." });
+        }
       }
 
       // Admin-created Payment Links are manual payments and MUST always redirect to /pay/thanks
@@ -1274,7 +1294,10 @@ export const logout = async (req, res) => {
 };
 
 export const paytmconf = async (req, res) => {
-  return res.render("paytmconf", { paytm: req.user?.paytm });
+  return res.render("paytmconf", {
+    paytm: req.user?.paytm,
+    gmailRedirectUri: getGmailRedirectUri(req)
+  });
 };
 
 // Admin Feature 12: JSON Transaction Telemetry API
@@ -1407,28 +1430,192 @@ export const transaction = async (req, res) => {
 
 export const paytmcnf = async (req, res) => {
   try {
-    const { MID, UPI, fallbackUPI, autoFailover } = req.body;
-    if (!MID || !UPI) return res.json({ status: false, message: "Please provide both Paytm MID and Primary UPI ID" });
+    let { MID, UPI, payeeName, fallbackUPI, autoFailover, qrImage } = req.body;
+
+    // Allow direct QR upload during save if UPI wasn't typed manually
+    if ((!UPI || !String(UPI).trim()) && qrImage) {
+      try {
+        const extracted = extractUpiFromQrImage(qrImage);
+        UPI = extracted.upiId;
+        if (!payeeName && extracted.payeeName) payeeName = extracted.payeeName;
+        if (!MID && extracted.merchantCode) MID = extracted.merchantCode;
+      } catch (qrErr) {
+        return res.json({ status: false, message: qrErr.message || "Could not read UPI ID from QR code" });
+      }
+    }
+
+    const parsedInput = parseUpiUri(UPI);
+    const resolvedUpi = parsedInput?.upiId || String(UPI || "").trim();
+    if (!resolvedUpi || !/^[a-zA-Z0-9._-]{2,256}@[a-zA-Z]{2,64}$/.test(resolvedUpi)) {
+      return res.json({ status: false, message: "Please provide a valid Paytm UPI ID (or upload your Paytm QR code)" });
+    }
+
     const usr = await user.findOne({ email: req.user.email });
+    const existingGmail = usr.paytm?.gmail ? (usr.paytm.gmail.toObject ? usr.paytm.gmail.toObject() : usr.paytm.gmail) : undefined;
+    const resolvedMid = String(MID || parsedInput?.merchantCode || usr.paytm?.MID || "").trim();
+    const resolvedPayee = String(payeeName || parsedInput?.payeeName || usr.paytm?.payeeName || usr.company || "Merchant").trim();
+
     usr.paytm = {
-      MID: MID.trim(),
-      UPI: UPI.trim(),
+      MID: resolvedMid,
+      UPI: resolvedUpi,
+      payeeName: resolvedPayee,
       fallbackUPI: (fallbackUPI || "").trim(),
-      autoFailover: autoFailover !== undefined ? Boolean(autoFailover) : true
+      autoFailover: autoFailover !== undefined ? Boolean(autoFailover) : true,
+      gmail: existingGmail || {
+        email: "",
+        accessToken: "",
+        refreshToken: "",
+        tokenExpiry: null,
+        isConnected: false,
+        connectedAt: null
+      }
     };
     await usr.save();
 
-    const upiData = `upi://pay?pa=${encodeURIComponent(UPI.trim())}&pn=${encodeURIComponent(usr.company || "Merchant")}&mc=${encodeURIComponent(MID.trim())}&mode=02&purpose=00`;
+    const upiData = `upi://pay?pa=${encodeURIComponent(resolvedUpi)}&pn=${encodeURIComponent(resolvedPayee)}&mode=02&purpose=00`;
     const qrDataUrl = await QRCode.toDataURL(upiData, { width: 260, margin: 2 });
 
     return res.json({
       status: true,
       qrDataUrl,
-      paytm: usr.paytm,
-      message: "UPay 2.0 UPI Gateway Rails Configured & Verified!"
+      paytm: {
+        UPI: usr.paytm.UPI,
+        MID: usr.paytm.MID,
+        payeeName: usr.paytm.payeeName,
+        fallbackUPI: usr.paytm.fallbackUPI,
+        autoFailover: usr.paytm.autoFailover,
+        gmailConnected: Boolean(usr.paytm.gmail?.isConnected),
+        gmailEmail: usr.paytm.gmail?.email || ""
+      },
+      message: "Paytm UPI ID saved! Connect Paytm-registered Gmail to enable automatic email verification."
     });
   } catch (e) {
-    return res.status(500).json({ status: false, message: "Failed to configure Paytm rails" });
+    console.error("paytmcnf error:", e);
+    return res.status(500).json({ status: false, message: "Failed to configure Paytm UPI" });
+  }
+};
+
+export const paytmExtractQr = async (req, res) => {
+  try {
+    const { qrImage } = req.body || {};
+    if (!qrImage) {
+      return res.json({ status: false, message: "Please select a Paytm QR code image" });
+    }
+    const extracted = extractUpiFromQrImage(qrImage);
+    return res.json({
+      status: true,
+      upiId: extracted.upiId,
+      payeeName: extracted.payeeName || "",
+      merchantCode: extracted.merchantCode || "",
+      message: `UPI ID extracted: ${extracted.upiId}`
+    });
+  } catch (err) {
+    return res.json({ status: false, message: err.message || "Could not decode QR code" });
+  }
+};
+
+export const paytmGmailAuth = async (req, res) => {
+  const returnTo = req.query.returnTo === "paytm" ? "/user/dashboard/paytm" : "/user/dashboard";
+  try {
+    if (!getGoogleClientSecret()) {
+      return res.redirect(
+        `${returnTo}?gmail=error&msg=${encodeURIComponent("Server missing GOOGLE_CLIENT_SECRET environment variable for Gmail OAuth.")}`
+      );
+    }
+    const stateToken = signShortToken(
+      {
+        MID: req.user.MID,
+        email: req.user.email,
+        returnTo,
+        purpose: "paytm_gmail_oauth"
+      },
+      "10m"
+    );
+    const authUrl = buildGmailAuthUrl(req, stateToken);
+    return res.redirect(authUrl);
+  } catch (err) {
+    console.error("paytmGmailAuth error:", err);
+    return res.redirect(`${returnTo}?gmail=error&msg=${encodeURIComponent("Could not start Gmail authorization")}`);
+  }
+};
+
+export const paytmGmailCallback = async (req, res) => {
+  let returnTo = "/user/dashboard";
+  try {
+    const { code, state, error } = req.query;
+    if (state) {
+      try {
+        const decodedState = jwt.verify(String(state), JWT_SECRET());
+        if (decodedState?.returnTo === "/user/dashboard/paytm") {
+          returnTo = "/user/dashboard/paytm";
+        }
+        if (decodedState?.purpose !== "paytm_gmail_oauth" || decodedState?.email !== req.user.email) {
+          return res.redirect(`${returnTo}?gmail=error&msg=${encodeURIComponent("Invalid OAuth state. Please try connecting again.")}`);
+        }
+      } catch {
+        return res.redirect(`${returnTo}?gmail=error&msg=${encodeURIComponent("Gmail OAuth session expired. Please try again.")}`);
+      }
+    } else {
+      return res.redirect(`${returnTo}?gmail=error&msg=${encodeURIComponent("Missing OAuth state parameter")}`);
+    }
+
+    if (error) {
+      return res.redirect(`${returnTo}?gmail=error&msg=${encodeURIComponent("Gmail permission was denied: " + error)}`);
+    }
+    if (!code) {
+      return res.redirect(`${returnTo}?gmail=error&msg=${encodeURIComponent("Missing authorization code from Google")}`);
+    }
+
+    const tokenInfo = await exchangeGmailAuthCode(req, String(code));
+    const usr = await user.findOne({ email: req.user.email });
+    if (!usr.paytm) usr.paytm = {};
+
+    const prevRefresh = usr.paytm.gmail?.refreshToken || "";
+    const encryptedRefresh = tokenInfo.refreshToken ? encryptToken(tokenInfo.refreshToken) : prevRefresh;
+    if (!encryptedRefresh) {
+      return res.redirect(
+        `${returnTo}?gmail=error&msg=${encodeURIComponent("Google did not return a refresh token. Please remove UPay access in Google Account permissions and reconnect.")}`
+      );
+    }
+
+    usr.paytm.gmail = {
+      email: tokenInfo.email || usr.paytm.gmail?.email || "",
+      accessToken: encryptToken(tokenInfo.accessToken),
+      refreshToken: encryptedRefresh,
+      tokenExpiry: tokenInfo.tokenExpiry,
+      isConnected: true,
+      connectedAt: new Date()
+    };
+    await usr.save();
+
+    return res.redirect(`${returnTo}?gmail=connected`);
+  } catch (err) {
+    console.error("paytmGmailCallback error:", err);
+    return res.redirect(
+      `${returnTo}?gmail=error&msg=${encodeURIComponent(err.message || "Failed to connect Gmail for Paytm verification")}`
+    );
+  }
+};
+
+export const paytmGmailDisconnect = async (req, res) => {
+  try {
+    const usr = await user.findOne({ email: req.user.email });
+    if (!usr.paytm) usr.paytm = {};
+    usr.paytm.gmail = {
+      email: "",
+      accessToken: "",
+      refreshToken: "",
+      tokenExpiry: null,
+      isConnected: false,
+      connectedAt: null
+    };
+    await usr.save();
+    return res.json({
+      status: true,
+      message: "Paytm Gmail verification disconnected."
+    });
+  } catch (err) {
+    return res.status(500).json({ status: false, message: "Failed to disconnect Gmail" });
   }
 };
 
@@ -1610,10 +1797,10 @@ export const setActiveProvider = async (req, res) => {
         message: "Please connect BharatPe Business and set your BharatPe UPI ID first."
       });
     }
-    if (provider === "PAYTM" && (!usr.paytm?.MID || !usr.paytm?.UPI)) {
+    if (provider === "PAYTM" && (!usr.paytm?.UPI || !usr.paytm?.gmail?.isConnected)) {
       return res.json({
         status: false,
-        message: "Please configure Paytm Business MID and UPI ID first."
+        message: "Please configure your Paytm UPI ID (or upload QR) and connect your Paytm-registered Gmail first."
       });
     }
 

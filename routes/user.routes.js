@@ -24,6 +24,10 @@ import {
   logout,
   paytmconf,
   paytmcnf,
+  paytmExtractQr,
+  paytmGmailAuth,
+  paytmGmailCallback,
+  paytmGmailDisconnect,
   transaction,
   transactionApi,
   saveThemeConfig,
@@ -95,6 +99,10 @@ router.get("/dashboard", dashboard);
 router.get("/dashboard/transections", transections);
 router.get("/dashboard/paytm", paytmconf);
 router.post("/dashboard/paytm", paytmcnf);
+router.post("/dashboard/paytm/extract-qr", paytmExtractQr);
+router.get("/dashboard/paytm/gmail/auth", paytmGmailAuth);
+router.get("/dashboard/paytm/gmail/callback", paytmGmailCallback);
+router.post("/dashboard/paytm/gmail/disconnect", paytmGmailDisconnect);
 router.post("/dashboard/provider", setActiveProvider);
 router.post("/dashboard/bharatpe/send-otp", bharatpeSendOtp);
 router.post("/dashboard/bharatpe/refresh-captcha", bharatpeRefreshCaptcha);

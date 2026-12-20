@@ -4,8 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <%- include('partials/seo', {
-        pageTitle: 'UPI & Paytm Merchant Rail Configurator | UPay Business',
-        pageDesc: 'Configure your Paytm Business MID and UPI VPA for direct-to-account settlements.',
+        pageTitle: 'Paytm UPI & Gmail Verification Setup | UPay Business',
+        pageDesc: 'Connect your Paytm-registered Gmail and UPI ID (or Paytm QR) for automatic email-based payment verification.',
         canonicalUrl: 'https://u-pay-seven.vercel.app/user/dashboard/paytm',
         robotsMeta: 'noindex, nofollow'
     }) %>
@@ -34,26 +34,62 @@
                 <div class="w-14 h-14 bg-purple-50 text-[#5f259f] rounded-2xl flex items-center justify-center mx-auto mb-3 font-black text-xl border border-purple-100">
                     UPI
                 </div>
-                <h1 class="text-xl font-extrabold text-slate-900">UPI Gateway Configurator</h1>
-                <p class="text-slate-500 text-xs mt-1">Link your Paytm Business MID & UPI VPA to generate scannable QR terminals.</p>
+                <h1 class="text-xl font-extrabold text-slate-900">Paytm Gmail & UPI Setup</h1>
+                <p class="text-slate-500 text-xs mt-1">Verify payments via Paytm confirmation emails (<span class="mono">no-reply@paytm.com</span>) with zero Paytm API polling.</p>
             </div>
 
+            <!-- Step 1: Connect Gmail -->
+            <div class="p-4 rounded-2xl border mb-5 <%= paytm?.gmail?.isConnected ? 'bg-emerald-50/70 border-emerald-200' : 'bg-purple-50/60 border-purple-200' %>">
+                <div class="flex items-center justify-between gap-2 mb-2">
+                    <span class="text-[11px] font-extrabold text-slate-800 uppercase tracking-wider">1. Paytm-Registered Gmail</span>
+                    <span id="gmailBadge" class="px-2 py-0.5 rounded-full text-[9px] font-extrabold <%= paytm?.gmail?.isConnected ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700' %>">
+                        <%= paytm?.gmail?.isConnected ? 'CONNECTED' : 'NOT LINKED' %>
+                    </span>
+                </div>
+                <p id="gmailInfo" class="text-[11px] text-slate-600 mb-3">
+                    <% if (paytm?.gmail?.isConnected) { %>
+                        Linked: <span class="mono font-bold text-emerald-700"><%= paytm.gmail.email || 'Gmail Account' %></span>
+                    <% } else { %>
+                        Grant read-only Gmail permission to detect incoming Paytm payment alerts.
+                    <% } %>
+                </p>
+                <div class="flex gap-2">
+                    <a href="/user/dashboard/paytm/gmail/auth?returnTo=paytm"
+                        class="flex-1 text-center py-2.5 px-3 rounded-xl bg-slate-900 text-white text-xs font-extrabold hover:bg-slate-800 transition">
+                        <%= paytm?.gmail?.isConnected ? 'Reconnect Gmail' : 'Connect Paytm Gmail' %>
+                    </a>
+                    <% if (paytm?.gmail?.isConnected) { %>
+                    <button type="button" id="disconnectBtn" onclick="disconnectGmail()"
+                        class="py-2.5 px-3 rounded-xl bg-rose-100 text-rose-700 text-xs font-extrabold hover:bg-rose-200 transition cursor-pointer">
+                        Disconnect
+                    </button>
+                    <% } %>
+                </div>
+            </div>
+
+            <!-- Step 2: Upload Paytm QR or Enter UPI ID -->
             <div class="space-y-4 mb-6">
+                <div class="p-3.5 rounded-2xl border border-dashed border-purple-300 bg-purple-50/40 text-center">
+                    <p class="text-xs font-extrabold text-slate-800 mb-1">2. Upload Paytm QR Code (Optional)</p>
+                    <p class="text-[11px] text-slate-500 mb-2.5">Upload your Paytm QR image to auto-extract your UPI ID.</p>
+                    <label class="inline-block px-4 py-2 rounded-xl bg-white border border-purple-200 text-[#5f259f] text-xs font-extrabold hover:bg-purple-50 transition cursor-pointer">
+                        Choose QR Image
+                        <input type="file" id="qrFileInput" accept="image/*" onchange="handleQrUpload(event)" class="hidden">
+                    </label>
+                    <p id="qrExtractMsg" class="hidden text-[11px] font-bold mt-2"></p>
+                </div>
+
                 <div>
                     <label class="text-[11px] font-extrabold text-slate-500 uppercase tracking-wider">Primary Merchant UPI ID</label>
-                    <input type="text" id="upiId" value="<%=paytm ? paytm.UPI : ''%>" placeholder="merchant@paytm"
+                    <input type="text" id="upiId" value="<%=paytm ? (paytm.UPI || '') : ''%>" placeholder="paytmqr281005050101...@paytm"
                         class="w-full mt-1 bg-slate-50 border border-slate-200 focus:border-[#5f259f] rounded-xl py-3 px-4 outline-none mono text-sm font-semibold">
-                </div>
-                <div>
-                    <label class="text-[11px] font-extrabold text-slate-500 uppercase tracking-wider">Merchant ID (MID)</label>
-                    <input type="text" id="mid" value="<%=paytm ? paytm.MID : ''%>" placeholder="M-ID-XXXX-XXXX"
-                        class="w-full mt-1 bg-slate-50 border border-slate-200 focus:border-[#5f259f] rounded-xl py-3 px-4 outline-none mono text-sm font-semibold">
+                    <input type="hidden" id="payeeName" value="<%=paytm ? (paytm.payeeName || '') : ''%>">
                 </div>
             </div>
 
             <button onclick="generateConfig()" id="verify-btn"
                 class="w-full bg-gradient-to-r from-[#5f259f] to-[#7c3aed] text-white font-extrabold py-3.5 rounded-xl transition shadow-lg shadow-purple-200 text-xs uppercase tracking-wider cursor-pointer">
-                Save & Generate Test Terminal QR
+                Save UPI & Generate Test Terminal QR
             </button>
         </div>
     </div>
@@ -76,26 +112,109 @@
             UPayToast.show({
                 message: text,
                 variant: isError ? 'error' : 'success',
-                duration: 3000,
+                duration: 3500,
                 position: "top-center"
             });
         }
 
+        function convertToPngDataUri(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onerror = () => reject(new Error('Read failed'));
+                reader.onload = () => {
+                    const img = new Image();
+                    img.onerror = () => reject(new Error('Invalid image'));
+                    img.onload = () => {
+                        const maxDim = 1200;
+                        let w = img.naturalWidth || img.width;
+                        let h = img.naturalHeight || img.height;
+                        if (w > maxDim || h > maxDim) {
+                            const scale = Math.min(maxDim / w, maxDim / h);
+                            w = Math.round(w * scale);
+                            h = Math.round(h * scale);
+                        }
+                        const c = document.createElement('canvas');
+                        c.width = w;
+                        c.height = h;
+                        const ctx = c.getContext('2d');
+                        ctx.fillStyle = '#ffffff';
+                        ctx.fillRect(0, 0, w, h);
+                        ctx.drawImage(img, 0, 0, w, h);
+                        resolve(c.toDataURL('image/png'));
+                    };
+                    img.src = reader.result;
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        async function handleQrUpload(e) {
+            const file = e.target?.files?.[0];
+            if (!file) return;
+            const msgEl = document.getElementById('qrExtractMsg');
+            msgEl.className = 'text-[11px] font-bold text-[#5f259f] mt-2';
+            msgEl.textContent = 'Scanning QR code...';
+            try {
+                const pngDataUri = await convertToPngDataUri(file);
+                const res = await fetch('/user/dashboard/paytm/extract-qr', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ qrImage: pngDataUri })
+                });
+                const data = await res.json();
+                if (data.status && data.upiId) {
+                    document.getElementById('upiId').value = data.upiId;
+                    if (data.payeeName) document.getElementById('payeeName').value = data.payeeName;
+                    msgEl.className = 'text-[11px] font-bold text-emerald-700 mt-2';
+                    msgEl.textContent = `Extracted: ${data.upiId}`;
+                    tst(data.message);
+                } else {
+                    msgEl.className = 'text-[11px] font-bold text-rose-600 mt-2';
+                    msgEl.textContent = data.message || 'Could not detect UPI ID';
+                    tst(data.message || 'QR extraction failed', true);
+                }
+            } catch {
+                msgEl.className = 'text-[11px] font-bold text-rose-600 mt-2';
+                msgEl.textContent = 'Could not read QR image';
+                tst('Could not read QR image', true);
+            } finally {
+                e.target.value = '';
+            }
+        }
+
+        async function disconnectGmail() {
+            try {
+                const res = await fetch('/user/dashboard/paytm/gmail/disconnect', { method: 'POST' });
+                const data = await res.json();
+                if (data.status) {
+                    tst(data.message);
+                    document.getElementById('gmailBadge').textContent = 'NOT LINKED';
+                    document.getElementById('gmailBadge').className = 'px-2 py-0.5 rounded-full text-[9px] font-extrabold bg-amber-100 text-amber-700';
+                    document.getElementById('gmailInfo').textContent = 'Grant read-only Gmail permission to detect incoming Paytm payment alerts.';
+                    document.getElementById('disconnectBtn')?.remove();
+                } else {
+                    tst(data.message || 'Disconnect failed', true);
+                }
+            } catch {
+                tst('Network error', true);
+            }
+        }
+
         async function generateConfig() {
-            const upi = document.getElementById('upiId').value;
-            const mid = document.getElementById('mid').value;
-            if (!upi || !mid) return tst("Please enter both UPI ID and MID", true);
+            const upi = document.getElementById('upiId').value.trim();
+            const payeeName = document.getElementById('payeeName').value.trim();
+            if (!upi) return tst("Please enter your UPI ID or upload a Paytm QR code", true);
 
             try {
                 const response = await fetch("/user/dashboard/paytm", {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ MID: mid, UPI: upi })
+                    body: JSON.stringify({ UPI: upi, payeeName })
                 });
                 const data = await response.json();
                 if (data.status) {
                     document.getElementById('qr-code').src = data.qrDataUrl || '';
-                    document.getElementById('qrInfo').innerText = `UPI: ${upi}`;
+                    document.getElementById('qrInfo').innerText = `UPI: ${data.paytm?.UPI || upi}`;
                     document.getElementById('qrOverlay').classList.remove('hidden');
                     document.getElementById('qrOverlay').classList.add('flex');
                     tst(data.message);
@@ -111,6 +230,18 @@
             document.getElementById('qrOverlay').classList.add('hidden');
             document.getElementById('qrOverlay').classList.remove('flex');
         }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            const qs = new URLSearchParams(window.location.search);
+            const gmail = qs.get('gmail');
+            if (gmail === 'connected') {
+                tst('Paytm-registered Gmail connected!');
+                window.history.replaceState({}, document.title, window.location.pathname);
+            } else if (gmail === 'error') {
+                tst(qs.get('msg') || 'Gmail connection failed', true);
+                window.history.replaceState({}, document.title, window.location.pathname);
+            }
+        });
     </script>
 </body>
 </html>
