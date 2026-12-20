@@ -1370,7 +1370,12 @@
                 this.renderWithdrawals();
             },
 
-            nav(viewId) {
+            nav(viewId, updateHash = true) {
+                const validViews = ['overview', 'history', 'themes', 'links', 'coupons', 'settlements', 'customers', 'disputes', 'developer', 'profile'];
+                if (!validViews.includes(viewId)) viewId = 'overview';
+                if (updateHash && window.location.hash !== `#${viewId}` && !(viewId === 'profile' && window.location.hash.startsWith('#profile/'))) {
+                    window.location.hash = `#${viewId}`;
+                }
                 document.getElementById('view-scroller').scrollTo({ top: 0, behavior: 'smooth' });
                 document.querySelectorAll('.tab-pane').forEach(el => el.classList.remove('active'));
                 const target = document.getElementById(`view-${viewId}`);
@@ -1405,7 +1410,13 @@
                 if (viewId === 'developer') this.load2FAStatus();
             },
 
-            subProfile(subId) {
+            subProfile(subId, updateHash = true) {
+                const validSubs = ['identity', 'banking', 'paytm'];
+                if (!validSubs.includes(subId)) subId = 'identity';
+                if (updateHash) {
+                    const desired = `#profile/${subId}`;
+                    if (window.location.hash !== desired) window.location.hash = desired;
+                }
                 document.querySelectorAll('.sub-pane').forEach(el => el.classList.add('hidden'));
                 const targetSub = document.getElementById(`sub-view-${subId}`);
                 if (targetSub) targetSub.classList.remove('hidden');
@@ -2860,8 +2871,23 @@
             }
         }
 
+        Terminal.restoreFromHash = () => {
+            const rawHash = (window.location.hash || '').replace(/^#/, '').trim();
+            if (!rawHash) return;
+            const [mainTab, subTab] = rawHash.split('/');
+            if (mainTab) {
+                Terminal.nav(mainTab, false);
+                if (mainTab === 'profile' && subTab) {
+                    Terminal.subProfile(subTab, false);
+                }
+            }
+        };
+
+        window.addEventListener('hashchange', () => Terminal.restoreFromHash());
+
         window.onload = () => {
             Terminal.init();
+            Terminal.restoreFromHash();
             const qs = new URLSearchParams(window.location.search);
             const gmailState = qs.get('gmail');
             if (gmailState) {

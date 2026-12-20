@@ -19,7 +19,7 @@
       --rzp-border: #E5E9F0;
       --rzp-text: #0A1128;
       --rzp-muted: #5B677B;
-      --rzp-green: #18A957;
+      --rzp-green: #16A34A;
       --rzp-green-bg: #EAF8F0;
       --rzp-danger: #DC2626;
     }
@@ -51,7 +51,7 @@
     .checkout-shell {
       width: 100%;
       max-width: 420px;
-      min-height: 680px;
+      min-height: 700px;
       background: var(--rzp-blue);
       border-radius: 18px;
       box-shadow: 0 24px 60px rgba(10, 17, 40, 0.16), 0 4px 16px rgba(7, 96, 240, 0.12);
@@ -109,13 +109,9 @@
       transition: background 0.15s;
     }
 
-    .rzp-back-btn:hover {
-      background: rgba(255, 255, 255, 0.14);
-    }
+    .rzp-back-btn:hover { background: rgba(255, 255, 255, 0.14); }
 
-    .rzp-brand-block {
-      min-width: 0;
-    }
+    .rzp-brand-block { min-width: 0; }
 
     .rzp-merchant-row {
       display: flex;
@@ -188,9 +184,7 @@
       transition: background 0.15s;
     }
 
-    .rzp-user-btn:hover {
-      background: rgba(255, 255, 255, 0.32);
-    }
+    .rzp-user-btn:hover { background: rgba(255, 255, 255, 0.32); }
 
     /* ===== White Rounded Sheet ===== */
     .rzp-sheet {
@@ -198,7 +192,7 @@
       background: var(--rzp-surface);
       border-top-left-radius: 20px;
       border-top-right-radius: 20px;
-      padding: 22px 18px 96px;
+      padding: 20px 16px 96px;
       display: flex;
       flex-direction: column;
     }
@@ -208,7 +202,7 @@
       font-weight: 700;
       color: var(--rzp-text);
       letter-spacing: -0.02em;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
     }
 
     .rzp-section-label {
@@ -225,7 +219,7 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      font-size: 11.5px;
+      font-size: 11px;
       font-weight: 600;
       color: var(--rzp-blue);
       background: #EDF4FF;
@@ -246,54 +240,118 @@
       50% { opacity: 0.4; transform: scale(0.8); }
     }
 
-    /* ===== Single UPI QR Payment Option Card ===== */
-    .rzp-option-card {
-      border: 1.5px solid #D7E3F8;
+    /* ===== Razorpay Grouped Payment Options Container ===== */
+    .rzp-options-list {
+      border: 1px solid #DDE4EE;
       border-radius: 14px;
       background: #FFFFFF;
       overflow: hidden;
-      box-shadow: 0 2px 10px rgba(7, 96, 240, 0.05);
+      box-shadow: 0 2px 10px rgba(10, 17, 40, 0.04);
+    }
+
+    .rzp-option-item {
+      border-bottom: 1px solid #EAEFF6;
+    }
+
+    .rzp-option-item:last-child {
+      border-bottom: none;
     }
 
     .rzp-option-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 14px 16px;
-      background: #FAFCFF;
-      border-bottom: 1px solid var(--rzp-border);
+      gap: 10px;
+      padding: 13px 14px;
+      background: #FFFFFF;
+      width: 100%;
+      border: none;
+      text-align: left;
+      font-family: inherit;
+    }
+
+    .rzp-option-row.active-option {
+      background: #F6F9FF;
+      border-bottom: 1px solid #E2EBFA;
+      cursor: default;
+    }
+
+    .rzp-option-row.disabled-option {
+      opacity: 0.56;
+      background: #FAFBFD;
+      cursor: not-allowed;
     }
 
     .rzp-option-left {
       display: flex;
       align-items: center;
       gap: 11px;
+      min-width: 0;
     }
 
-    .rzp-upi-mark {
-      width: 30px;
-      height: 30px;
-      border-radius: 8px;
+    .rzp-method-ico {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
       background: #EDF4FF;
       color: var(--rzp-blue);
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      font-size: 15px;
+      font-size: 14px;
       flex-shrink: 0;
     }
 
+    .disabled-option .rzp-method-ico {
+      background: #F1F5F9;
+      color: #64748B;
+    }
+
     .rzp-option-title {
-      font-size: 15px;
+      font-size: 14.5px;
       font-weight: 700;
       color: var(--rzp-text);
       line-height: 1.2;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
     }
 
     .rzp-option-sub {
-      font-size: 11.5px;
+      font-size: 11px;
       color: var(--rzp-muted);
       margin-top: 2px;
+    }
+
+    .rzp-pill-active {
+      font-size: 9.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: #DCFCE7;
+      color: #15803D;
+    }
+
+    .rzp-pill-soon {
+      font-size: 9.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: #F1F5F9;
+      color: #64748B;
+      border: 1px solid #E2E8F0;
+    }
+
+    .rzp-row-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
     }
 
     .rzp-mini-logos {
@@ -302,47 +360,66 @@
     }
 
     .rzp-mini-logo {
-      width: 24px;
-      height: 24px;
+      width: 23px;
+      height: 23px;
       border-radius: 50%;
       background: #FFFFFF;
-      border: 1px solid #E5E9F0;
+      border: 1px solid #E2E8F0;
       padding: 2px;
       object-fit: contain;
-      margin-left: -5px;
+      margin-left: -4px;
       box-shadow: 0 1px 2px rgba(10, 17, 40, 0.08);
     }
 
-    .rzp-mini-logo:first-child {
-      margin-left: 0;
+    .rzp-mini-logo:first-child { margin-left: 0; }
+
+    .rzp-card-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 20px;
+      padding: 0 5px;
+      border-radius: 4px;
+      border: 1px solid #DCE3EE;
+      background: #FFFFFF;
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-left: 3px;
     }
 
-    /* ===== QR Body ===== */
+    .rzp-chevron {
+      font-size: 11px;
+      color: #64748B;
+    }
+
+    /* ===== QR Body inside UPI QR Option ===== */
     .rzp-qr-body {
-      padding: 18px 16px 16px;
+      padding: 16px 14px 14px;
       display: flex;
       flex-direction: column;
       align-items: center;
       text-align: center;
+      background: #FFFFFF;
     }
 
     .rzp-qr-frame {
       position: relative;
-      padding: 12px;
+      padding: 10px;
       background: #FFFFFF;
       border: 1.5px solid #DCE5F2;
-      border-radius: 14px;
-      box-shadow: 0 4px 16px rgba(10, 17, 40, 0.05);
-      width: 218px;
-      height: 218px;
+      border-radius: 12px;
+      box-shadow: 0 4px 14px rgba(10, 17, 40, 0.05);
+      width: 204px;
+      height: 204px;
       display: flex;
       align-items: center;
       justify-content: center;
     }
 
     .rzp-qr-frame img {
-      width: 192px;
-      height: 192px;
+      width: 182px;
+      height: 182px;
       object-fit: contain;
       display: block;
       border-radius: 6px;
@@ -353,29 +430,27 @@
       inset: 0;
       background: rgba(255, 255, 255, 0.94);
       backdrop-filter: blur(3px);
-      border-radius: 12px;
+      border-radius: 11px;
       display: none;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       gap: 10px;
-      padding: 16px;
+      padding: 14px;
     }
 
-    .rzp-qr-expired-overlay.show {
-      display: flex;
-    }
+    .rzp-qr-expired-overlay.show { display: flex; }
 
     .rzp-timer-row {
-      margin-top: 12px;
+      margin-top: 10px;
       display: inline-flex;
       align-items: center;
-      gap: 7px;
-      font-size: 12.5px;
+      gap: 6px;
+      font-size: 12px;
       font-weight: 600;
       color: var(--rzp-muted);
       background: #F4F7FB;
-      padding: 5px 12px;
+      padding: 4px 11px;
       border-radius: 999px;
       border: 1px solid #E5E9F0;
     }
@@ -387,19 +462,19 @@
     }
 
     .rzp-apps-strip {
-      margin-top: 14px;
+      margin-top: 12px;
       width: 100%;
-      padding-top: 12px;
+      padding-top: 10px;
       border-top: 1px dashed #E5E9F0;
     }
 
     .rzp-apps-label {
-      font-size: 11px;
+      font-size: 10.5px;
       font-weight: 600;
       color: var(--rzp-muted);
       text-transform: uppercase;
       letter-spacing: 0.05em;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
     }
 
     .rzp-apps-grid {
@@ -407,20 +482,20 @@
       align-items: center;
       justify-content: center;
       flex-wrap: wrap;
-      gap: 10px;
+      gap: 8px;
     }
 
     .rzp-app-chip {
-      width: 38px;
-      height: 38px;
-      border-radius: 10px;
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
       border: 1px solid #E5E9F0;
       background: #FFFFFF;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      padding: 5px;
-      box-shadow: 0 1px 3px rgba(10, 17, 40, 0.04);
+      padding: 4px;
+      box-shadow: 0 1px 2px rgba(10, 17, 40, 0.04);
     }
 
     .rzp-app-chip img {
@@ -430,7 +505,7 @@
     }
 
     .rzp-qr-actions {
-      margin-top: 14px;
+      margin-top: 12px;
       width: 100%;
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -441,10 +516,10 @@
       border: 1px solid #D7DFE9;
       background: #FFFFFF;
       color: var(--rzp-text);
-      font-size: 12.5px;
+      font-size: 12px;
       font-weight: 600;
-      padding: 9px 10px;
-      border-radius: 9px;
+      padding: 8px 10px;
+      border-radius: 8px;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
@@ -459,23 +534,23 @@
     }
 
     .rzp-upi-badge-bar {
-      margin-top: 14px;
+      margin-top: 10px;
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 8px;
-      font-size: 11.5px;
+      gap: 7px;
+      font-size: 11px;
       color: var(--rzp-muted);
     }
 
     .rzp-upi-badge-bar img {
-      height: 18px;
+      height: 16px;
       width: auto;
       object-fit: contain;
     }
 
     .rzp-help-links {
-      margin-top: 14px;
+      margin-top: 12px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -487,7 +562,7 @@
       border: none;
       background: none;
       color: var(--rzp-blue);
-      font-size: 12.5px;
+      font-size: 12px;
       font-weight: 600;
       cursor: pointer;
       display: inline-flex;
@@ -496,13 +571,11 @@
       padding: 4px 0;
     }
 
-    .rzp-link-btn:hover {
-      text-decoration: underline;
-    }
+    .rzp-link-btn:hover { text-decoration: underline; }
 
     .rzp-promo-banner {
-      margin-top: 12px;
-      padding: 10px 12px;
+      margin-top: 10px;
+      padding: 9px 12px;
       border-radius: 10px;
       background: #F4F8FF;
       border: 1px solid #D8E6FE;
@@ -513,9 +586,7 @@
       color: var(--rzp-text);
     }
 
-    .rzp-promo-banner strong {
-      color: var(--rzp-blue);
-    }
+    .rzp-promo-banner strong { color: var(--rzp-blue); }
 
     /* ===== Sticky Razorpay Bottom Bar ===== */
     .rzp-bottom-bar {
@@ -535,9 +606,7 @@
     }
 
     @media (max-width: 480px) {
-      .rzp-bottom-bar {
-        position: fixed;
-      }
+      .rzp-bottom-bar { position: fixed; }
     }
 
     .rzp-price-col {
@@ -581,20 +650,11 @@
       transition: background 0.15s, transform 0.1s;
     }
 
-    .rzp-continue-btn:hover {
-      background: var(--rzp-navy-hover);
-    }
+    .rzp-continue-btn:hover { background: var(--rzp-navy-hover); }
+    .rzp-continue-btn:active { transform: scale(0.99); }
+    .rzp-continue-btn:disabled { opacity: 0.65; cursor: not-allowed; }
 
-    .rzp-continue-btn:active {
-      transform: scale(0.99);
-    }
-
-    .rzp-continue-btn:disabled {
-      opacity: 0.65;
-      cursor: not-allowed;
-    }
-
-    /* ===== Bottom Sheet & Modals ===== */
+    /* ===== Modals ===== */
     .rzp-modal-backdrop {
       position: fixed;
       inset: 0;
@@ -607,15 +667,10 @@
       padding: 0;
     }
 
-    .rzp-modal-backdrop.open {
-      display: flex;
-    }
+    .rzp-modal-backdrop.open { display: flex; }
 
     @media (min-width: 481px) {
-      .rzp-modal-backdrop {
-        align-items: center;
-        padding: 16px;
-      }
+      .rzp-modal-backdrop { align-items: center; padding: 16px; }
     }
 
     .rzp-modal-card {
@@ -631,9 +686,7 @@
     }
 
     @media (min-width: 481px) {
-      .rzp-modal-card {
-        border-radius: 16px;
-      }
+      .rzp-modal-card { border-radius: 16px; }
     }
 
     .rzp-modal-head {
@@ -645,11 +698,7 @@
       margin-bottom: 14px;
     }
 
-    .rzp-modal-title {
-      font-size: 16px;
-      font-weight: 700;
-      color: var(--rzp-text);
-    }
+    .rzp-modal-title { font-size: 16px; font-weight: 700; color: var(--rzp-text); }
 
     .rzp-close-btn {
       width: 30px;
@@ -682,9 +731,7 @@
       color: var(--rzp-text);
     }
 
-    .rzp-field-group {
-      margin-top: 14px;
-    }
+    .rzp-field-group { margin-top: 14px; }
 
     .rzp-field-label {
       display: block;
@@ -694,10 +741,7 @@
       margin-bottom: 6px;
     }
 
-    .rzp-input-row {
-      display: flex;
-      gap: 8px;
-    }
+    .rzp-input-row { display: flex; gap: 8px; }
 
     .rzp-input {
       width: 100%;
@@ -727,15 +771,9 @@
       white-space: nowrap;
     }
 
-    .rzp-btn-blue:hover {
-      background: var(--rzp-blue-dark);
-    }
+    .rzp-btn-blue:hover { background: var(--rzp-blue-dark); }
 
-    .rzp-chip-row {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
+    .rzp-chip-row { display: flex; gap: 8px; flex-wrap: wrap; }
 
     .rzp-chip {
       border: 1px solid #D5DEEC;
@@ -770,57 +808,124 @@
       opacity: 0;
       pointer-events: none;
       transition: all 0.2s ease;
-      z-index: 100;
+      z-index: 120;
       max-width: 90vw;
       text-align: center;
     }
 
-    .rzp-toast.show {
-      opacity: 1;
-      transform: translateX(-50%) translateY(0);
-    }
-
+    .rzp-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
     .rzp-toast.success { background: #15803D; }
     .rzp-toast.error { background: #B91C1C; }
 
-    /* ===== Success Overlay ===== */
-    .rzp-success-overlay {
+    /* ===== Full-Screen Coin & Money Payment Success Celebration ===== */
+    .money-success-screen {
       position: fixed;
       inset: 0;
-      background: rgba(10, 17, 40, 0.72);
-      backdrop-filter: blur(4px);
+      z-index: 110;
+      background: radial-gradient(circle at 50% 38%, #0C6CF2 0%, #073B9E 52%, #061539 100%);
       display: none;
       align-items: center;
       justify-content: center;
-      z-index: 90;
-      padding: 18px;
+      overflow: hidden;
+      padding: 20px;
     }
 
-    .rzp-success-overlay.open {
+    .money-success-screen.open {
       display: flex;
+      animation: fadeInScreen 0.35s ease forwards;
     }
 
-    .rzp-success-card {
+    @keyframes fadeInScreen {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    #money-rain-canvas {
+      position: absolute;
+      inset: 0;
       width: 100%;
-      max-width: 370px;
-      background: #FFFFFF;
-      border-radius: 18px;
-      padding: 28px 22px;
-      text-align: center;
-      box-shadow: 0 24px 60px rgba(10, 17, 40, 0.3);
+      height: 100%;
+      pointer-events: none;
     }
 
-    .rzp-success-icon {
-      width: 64px;
-      height: 64px;
-      border-radius: 50%;
-      background: var(--rzp-green-bg);
-      color: var(--rzp-green);
-      font-size: 30px;
-      display: inline-flex;
+    .money-success-card {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 375px;
+      background: rgba(255, 255, 255, 0.97);
+      border-radius: 22px;
+      padding: 32px 24px 24px;
+      text-align: center;
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.38);
+      animation: popCard 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes popCard {
+      0% { opacity: 0; transform: scale(0.78) translateY(24px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .check-burst-wrap {
+      position: relative;
+      width: 84px;
+      height: 84px;
+      margin: 0 auto 16px;
+      display: flex;
       align-items: center;
       justify-content: center;
-      margin-bottom: 14px;
+    }
+
+    .check-ring {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      border: 3px solid #22C55E;
+      opacity: 0;
+      animation: ringExpand 1.6s ease-out infinite;
+    }
+
+    .check-ring.delay { animation-delay: 0.55s; }
+
+    @keyframes ringExpand {
+      0% { transform: scale(0.8); opacity: 0.85; }
+      100% { transform: scale(1.65); opacity: 0; }
+    }
+
+    .check-circle {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #22C55E 0%, #15803D 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 12px 28px rgba(22, 163, 74, 0.42);
+      position: relative;
+      z-index: 2;
+    }
+
+    .check-svg path {
+      stroke: #FFFFFF;
+      stroke-width: 4;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      fill: none;
+      stroke-dasharray: 48;
+      stroke-dashoffset: 48;
+      animation: drawCheck 0.55s 0.2s ease forwards;
+    }
+
+    @keyframes drawCheck {
+      to { stroke-dashoffset: 0; }
+    }
+
+    .success-amount-hero {
+      font-size: 36px;
+      font-weight: 800;
+      color: #0A1128;
+      letter-spacing: -0.03em;
+      margin: 8px 0 4px;
     }
 
     .hidden { display: none !important; }
@@ -867,72 +972,179 @@
           </span>
         </div>
 
-        <!-- Single Option: UPI QR (No Cards / Netbanking / EMI / Wallet / Pay Later) -->
-        <div class="rzp-option-card">
-          <div class="rzp-option-row">
-            <div class="rzp-option-left">
-              <div class="rzp-upi-mark">
-                <i class="fa-solid fa-qrcode"></i>
-              </div>
-              <div>
-                <div class="rzp-option-title">UPI QR</div>
-                <div class="rzp-option-sub">Scan with any UPI app to pay instantly</div>
-              </div>
-            </div>
-            <div class="rzp-mini-logos" aria-hidden="true">
-              <img src="/assets/logos/gpay.png" alt="GPay" class="rzp-mini-logo" />
-              <img src="/assets/logos/phonepe.png" alt="PhonePe" class="rzp-mini-logo" />
-              <img src="/assets/logos/paytm-upi.jpg" alt="Paytm" class="rzp-mini-logo" />
-            </div>
-          </div>
+        <!-- Razorpay-Style Payment Options List: ONLY UPI QR Enabled, Rest Disabled -->
+        <div class="rzp-options-list">
 
-          <div class="rzp-qr-body">
-            <div class="rzp-qr-frame">
-              <img id="qr-image" src="<%= obj %>" alt="UPI Payment QR Code" />
-              <div id="qr-expired-overlay" class="rzp-qr-expired-overlay <%= isExpired || isDisabled ? 'show' : '' %>">
-                <i class="fa-solid fa-clock-rotate-left" style="font-size:28px;color:#DC2626;"></i>
-                <div style="font-size:13.5px;font-weight:700;color:#0A1128;">QR Session Expired</div>
-                <button type="button" class="rzp-btn-blue" onclick="CheckoutApp.refreshQr()">
-                  <i class="fa-solid fa-rotate-right"></i> Generate Fresh QR
+          <!-- 1. UPI QR (ENABLED & ACTIVE) -->
+          <div class="rzp-option-item">
+            <div class="rzp-option-row active-option">
+              <div class="rzp-option-left">
+                <div class="rzp-method-ico"><i class="fa-solid fa-qrcode"></i></div>
+                <div>
+                  <div class="rzp-option-title">
+                    <span>UPI QR</span>
+                    <span class="rzp-pill-active">Active</span>
+                  </div>
+                  <div class="rzp-option-sub">Scan with any UPI app to pay instantly</div>
+                </div>
+              </div>
+              <div class="rzp-row-right">
+                <div class="rzp-mini-logos" aria-hidden="true">
+                  <img src="/assets/logos/gpay.png" alt="GPay" class="rzp-mini-logo" />
+                  <img src="/assets/logos/phonepe.png" alt="PhonePe" class="rzp-mini-logo" />
+                  <img src="/assets/logos/paytm-upi.jpg" alt="Paytm" class="rzp-mini-logo" />
+                </div>
+                <i class="fa-solid fa-chevron-up rzp-chevron" style="color:#0760F0;"></i>
+              </div>
+            </div>
+
+            <div class="rzp-qr-body">
+              <div class="rzp-qr-frame">
+                <img id="qr-image" src="<%= obj %>" alt="UPI Payment QR Code" />
+                <div id="qr-expired-overlay" class="rzp-qr-expired-overlay <%= isExpired || isDisabled ? 'show' : '' %>">
+                  <i class="fa-solid fa-clock-rotate-left" style="font-size:26px;color:#DC2626;"></i>
+                  <div style="font-size:13px;font-weight:700;color:#0A1128;">QR Session Expired</div>
+                  <button type="button" class="rzp-btn-blue" onclick="CheckoutApp.refreshQr()">
+                    <i class="fa-solid fa-rotate-right"></i> Generate Fresh QR
+                  </button>
+                </div>
+              </div>
+
+              <div class="rzp-timer-row">
+                <i class="fa-regular fa-clock"></i>
+                <span>QR valid for</span>
+                <span id="qr-timer" class="rzp-timer-val">05:00</span>
+              </div>
+
+              <!-- Future UPI Intent Pay Buttons Slot -->
+              <div id="upi-intent-future-slot" class="hidden" data-intent-uri="<%= intent %>" data-intent-ready="true"></div>
+
+              <div class="rzp-qr-actions">
+                <button type="button" class="rzp-ghost-btn" onclick="CheckoutApp.copyUpi()">
+                  <i class="fa-regular fa-copy"></i> Copy UPI ID
+                </button>
+                <button type="button" class="rzp-ghost-btn" onclick="CheckoutApp.downloadQr()">
+                  <i class="fa-solid fa-download"></i> Save QR
                 </button>
               </div>
-            </div>
 
-            <div class="rzp-timer-row">
-              <i class="fa-regular fa-clock"></i>
-              <span>QR valid for</span>
-              <span id="qr-timer" class="rzp-timer-val">05:00</span>
-            </div>
+              <div class="rzp-apps-strip">
+                <div class="rzp-apps-label">Pay using any supported UPI app</div>
+                <div class="rzp-apps-grid">
+                  <div class="rzp-app-chip" title="Google Pay"><img src="/assets/logos/gpay.png" alt="Google Pay" /></div>
+                  <div class="rzp-app-chip" title="PhonePe"><img src="/assets/logos/phonepe.png" alt="PhonePe" /></div>
+                  <div class="rzp-app-chip" title="Paytm UPI"><img src="/assets/logos/paytm-upi.jpg" alt="Paytm UPI" /></div>
+                  <div class="rzp-app-chip" title="BHIM UPI"><img src="/assets/logos/bhim-upi.png" alt="BHIM UPI" /></div>
+                  <div class="rzp-app-chip" title="Amazon Pay"><img src="/assets/logos/amazonpay.png" alt="Amazon Pay" /></div>
+                  <div class="rzp-app-chip" title="Navi UPI"><img src="/assets/logos/navi.png" alt="Navi UPI" /></div>
+                </div>
+              </div>
 
-            <!-- Future UPI Intent Pay Buttons Slot (ready for future release) -->
-            <div id="upi-intent-future-slot" class="hidden" data-intent-uri="<%= intent %>" data-intent-ready="true"></div>
-
-            <div class="rzp-qr-actions">
-              <button type="button" class="rzp-ghost-btn" onclick="CheckoutApp.copyUpi()">
-                <i class="fa-regular fa-copy"></i> Copy UPI ID
-              </button>
-              <button type="button" class="rzp-ghost-btn" onclick="CheckoutApp.downloadQr()">
-                <i class="fa-solid fa-download"></i> Save QR
-              </button>
-            </div>
-
-            <div class="rzp-apps-strip">
-              <div class="rzp-apps-label">Pay using any supported UPI app</div>
-              <div class="rzp-apps-grid">
-                <div class="rzp-app-chip" title="Google Pay"><img src="/assets/logos/gpay.png" alt="Google Pay" /></div>
-                <div class="rzp-app-chip" title="PhonePe"><img src="/assets/logos/phonepe.png" alt="PhonePe" /></div>
-                <div class="rzp-app-chip" title="Paytm UPI"><img src="/assets/logos/paytm-upi.jpg" alt="Paytm UPI" /></div>
-                <div class="rzp-app-chip" title="BHIM UPI"><img src="/assets/logos/bhim-upi.png" alt="BHIM UPI" /></div>
-                <div class="rzp-app-chip" title="Amazon Pay"><img src="/assets/logos/amazonpay.png" alt="Amazon Pay" /></div>
-                <div class="rzp-app-chip" title="Navi UPI"><img src="/assets/logos/navi.png" alt="Navi UPI" /></div>
+              <div class="rzp-upi-badge-bar">
+                <span>Secured by</span>
+                <img src="/assets/logos/upi.png" alt="UPI" />
               </div>
             </div>
-
-            <div class="rzp-upi-badge-bar">
-              <span>Secured by</span>
-              <img src="/assets/logos/upi.png" alt="UPI" />
-            </div>
           </div>
+
+          <!-- 2. UPI Apps / Intent (DISABLED) -->
+          <div class="rzp-option-item">
+            <button type="button" class="rzp-option-row disabled-option" aria-disabled="true" onclick="CheckoutApp.disabledNotice('UPI Apps')">
+              <div class="rzp-option-left">
+                <div class="rzp-method-ico"><i class="fa-solid fa-angles-right"></i></div>
+                <div>
+                  <div class="rzp-option-title">
+                    <span>UPI</span>
+                    <span class="rzp-pill-soon">Disabled</span>
+                  </div>
+                  <div class="rzp-option-sub">Pay via UPI ID or direct app intent</div>
+                </div>
+              </div>
+              <div class="rzp-row-right">
+                <div class="rzp-mini-logos" aria-hidden="true">
+                  <img src="/assets/logos/gpay.png" alt="GPay" class="rzp-mini-logo" />
+                  <img src="/assets/logos/phonepe.png" alt="PhonePe" class="rzp-mini-logo" />
+                  <img src="/assets/logos/paytm-upi.jpg" alt="Paytm" class="rzp-mini-logo" />
+                  <img src="/assets/logos/bhim-upi.png" alt="BHIM" class="rzp-mini-logo" />
+                </div>
+                <i class="fa-solid fa-lock rzp-chevron"></i>
+              </div>
+            </button>
+          </div>
+
+          <!-- 3. Debit Card (DISABLED) -->
+          <div class="rzp-option-item">
+            <button type="button" class="rzp-option-row disabled-option" aria-disabled="true" onclick="CheckoutApp.disabledNotice('Debit Card')">
+              <div class="rzp-option-left">
+                <div class="rzp-method-ico"><i class="fa-regular fa-credit-card"></i></div>
+                <div>
+                  <div class="rzp-option-title">
+                    <span>Debit Card</span>
+                    <span class="rzp-pill-soon">Disabled</span>
+                  </div>
+                  <div class="rzp-option-sub">Visa, Mastercard &amp; RuPay Debit Cards</div>
+                </div>
+              </div>
+              <div class="rzp-row-right">
+                <div style="display:flex;align-items:center;">
+                  <span class="rzp-card-badge" style="color:#1A1F71;">VISA</span>
+                  <span class="rzp-card-badge" style="color:#EB001B;">MC</span>
+                  <span class="rzp-card-badge" style="color:#097939;">RuPay</span>
+                </div>
+                <i class="fa-solid fa-lock rzp-chevron"></i>
+              </div>
+            </button>
+          </div>
+
+          <!-- 4. Netbanking with real bank.json logos (DISABLED) -->
+          <div class="rzp-option-item">
+            <button type="button" class="rzp-option-row disabled-option" aria-disabled="true" onclick="CheckoutApp.disabledNotice('Netbanking')">
+              <div class="rzp-option-left">
+                <div class="rzp-method-ico"><i class="fa-solid fa-building-columns"></i></div>
+                <div>
+                  <div class="rzp-option-title">
+                    <span>Netbanking</span>
+                    <span class="rzp-pill-soon">Disabled</span>
+                  </div>
+                  <div class="rzp-option-sub">All Indian banks supported</div>
+                </div>
+              </div>
+              <div class="rzp-row-right">
+                <div class="rzp-mini-logos" aria-hidden="true">
+                  <img src="https://cdn.jsdelivr.net/npm/banks-in-india@0.2.0/icons/public_sector_banks/bi_sbi.png" alt="SBI" class="rzp-mini-logo" />
+                  <img src="https://cdn.jsdelivr.net/npm/banks-in-india@0.2.0/icons/private_sector_banks/bi_icicibank.png" alt="ICICI" class="rzp-mini-logo" />
+                  <img src="https://cdn.jsdelivr.net/npm/banks-in-india@0.2.0/icons/private_sector_banks/bi_hdfcbank.png" alt="HDFC" class="rzp-mini-logo" />
+                  <img src="https://cdn.jsdelivr.net/npm/banks-in-india@0.2.0/icons/private_sector_banks/bi_axisbank.png" alt="Axis" class="rzp-mini-logo" />
+                </div>
+                <i class="fa-solid fa-lock rzp-chevron"></i>
+              </div>
+            </button>
+          </div>
+
+          <!-- 5. Wallet (DISABLED) -->
+          <div class="rzp-option-item">
+            <button type="button" class="rzp-option-row disabled-option" aria-disabled="true" onclick="CheckoutApp.disabledNotice('Wallet')">
+              <div class="rzp-option-left">
+                <div class="rzp-method-ico"><i class="fa-solid fa-wallet"></i></div>
+                <div>
+                  <div class="rzp-option-title">
+                    <span>Wallet</span>
+                    <span class="rzp-pill-soon">Disabled</span>
+                  </div>
+                  <div class="rzp-option-sub">PhonePe, Paytm &amp; Amazon Pay</div>
+                </div>
+              </div>
+              <div class="rzp-row-right">
+                <div class="rzp-mini-logos" aria-hidden="true">
+                  <img src="/assets/logos/phonepe.png" alt="PhonePe" class="rzp-mini-logo" />
+                  <img src="/assets/logos/paytm-upi.jpg" alt="Paytm" class="rzp-mini-logo" />
+                  <img src="/assets/logos/amazonpay.png" alt="Amazon Pay" class="rzp-mini-logo" />
+                </div>
+                <i class="fa-solid fa-lock rzp-chevron"></i>
+              </div>
+            </button>
+          </div>
+
         </div>
 
         <% if (checkoutConfig && checkoutConfig.enableCoupons) { %>
@@ -1098,22 +1310,171 @@
     </div>
   </div>
 
-  <!-- Success Overlay -->
-  <div id="success-overlay" class="rzp-success-overlay">
-    <div class="rzp-success-card">
-      <div class="rzp-success-icon"><i class="fa-solid fa-check"></i></div>
-      <h3 style="font-size:20px;font-weight:800;color:#0A1128;margin-bottom:6px;">Payment Successful!</h3>
-      <p style="font-size:13.5px;color:#5B677B;margin-bottom:14px;">
-        ₹<span id="success-amount"><%= amount %></span> paid to <strong><%= company %></strong>
+  <!-- Full-Screen Coin & Money Payment Success Animation -->
+  <div id="success-overlay" class="money-success-screen">
+    <canvas id="money-rain-canvas"></canvas>
+    <div class="money-success-card">
+      <div class="check-burst-wrap">
+        <span class="check-ring"></span>
+        <span class="check-ring delay"></span>
+        <div class="check-circle">
+          <svg class="check-svg" width="38" height="38" viewBox="0 0 38 38">
+            <path d="M9 20 L16 27 L30 12" />
+          </svg>
+        </div>
+      </div>
+      <div style="display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:#ECFDF5;color:#15803D;font-size:11px;font-weight:700;margin-bottom:6px;">
+        <i class="fa-solid fa-shield-halved"></i> UPay Verified Payment
+      </div>
+      <h3 style="font-size:21px;font-weight:800;color:#0A1128;">Payment Successful!</h3>
+      <div class="success-amount-hero">₹<span id="success-amount"><%= Number(amount).toLocaleString('en-IN') %></span></div>
+      <p style="font-size:13px;color:#5B677B;margin-bottom:14px;">
+        Paid to <strong style="color:#0A1128;"><%= company %></strong>
       </p>
-      <div id="success-utr-box" style="font-size:12px;background:#F4F7FC;border:1px solid #E5E9F0;border-radius:8px;padding:8px 10px;color:#0A1128;font-family:monospace;margin-bottom:16px;"></div>
+      <div id="success-utr-box" style="font-size:12px;background:#F4F7FC;border:1px solid #E2E8F0;border-radius:9px;padding:9px 12px;color:#0A1128;font-family:monospace;margin-bottom:16px;"></div>
       <button type="button" class="rzp-continue-btn" style="width:100%;" onclick="window.location.href = '<%= redirect %>'">
-        Return to Merchant
+        Continue to Receipt
       </button>
+      <p style="font-size:11px;color:#64748B;margin-top:10px;">Redirecting automatically...</p>
     </div>
   </div>
 
   <script>
+    const MoneyCelebration = {
+      running: false,
+      start(canvasId = "money-rain-canvas") {
+        if (this.running) return;
+        const canvas = document.getElementById(canvasId);
+        if (!canvas) return;
+        this.running = true;
+        const ctx = canvas.getContext("2d");
+        const resize = () => {
+          canvas.width = window.innerWidth * Math.min(window.devicePixelRatio || 1, 2);
+          canvas.height = window.innerHeight * Math.min(window.devicePixelRatio || 1, 2);
+          ctx.setTransform(Math.min(window.devicePixelRatio || 1, 2), 0, 0, Math.min(window.devicePixelRatio || 1, 2), 0, 0);
+        };
+        resize();
+        window.addEventListener("resize", resize);
+
+        const W = () => window.innerWidth;
+        const H = () => window.innerHeight;
+
+        const particles = [];
+        const total = 88;
+        const confettiColors = ["#FACC15", "#22C55E", "#38BDF8", "#F97316", "#FFFFFF"];
+
+        for (let i = 0; i < total; i++) {
+          const r = Math.random();
+          const kind = r < 0.48 ? "coin" : r < 0.80 ? "note" : "confetti";
+          particles.push({
+            kind,
+            x: Math.random() * W(),
+            y: -40 - Math.random() * H() * 0.9,
+            vx: (Math.random() - 0.5) * 2.2,
+            vy: kind === "coin" ? 3.2 + Math.random() * 3.2 : kind === "note" ? 1.8 + Math.random() * 2.0 : 2.5 + Math.random() * 2.8,
+            size: kind === "coin" ? 15 + Math.random() * 11 : kind === "note" ? 26 + Math.random() * 14 : 6 + Math.random() * 6,
+            rot: Math.random() * Math.PI * 2,
+            vRot: (Math.random() - 0.5) * 0.14,
+            spin: Math.random() * Math.PI * 2,
+            vSpin: 0.08 + Math.random() * 0.12,
+            sway: Math.random() * Math.PI * 2,
+            color: confettiColors[i % confettiColors.length]
+          });
+        }
+
+        const drawCoin = (p) => {
+          const scaleX = Math.max(0.18, Math.abs(Math.cos(p.spin)));
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot * 0.35);
+          ctx.scale(scaleX, 1);
+
+          const grad = ctx.createRadialGradient(-p.size * 0.25, -p.size * 0.25, 2, 0, 0, p.size);
+          grad.addColorStop(0, "#FEF08A");
+          grad.addColorStop(0.55, "#F59E0B");
+          grad.addColorStop(1, "#B45309");
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(0, 0, p.size, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = "#FDE047";
+          ctx.stroke();
+
+          ctx.fillStyle = "#78350F";
+          ctx.font = `800 ${Math.round(p.size * 1.05)}px Inter, sans-serif`;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText("₹", 0, 1);
+          ctx.restore();
+        };
+
+        const drawNote = (p) => {
+          const w = p.size * 1.9;
+          const h = p.size * 0.92;
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.scale(1, Math.max(0.35, Math.abs(Math.cos(p.spin * 0.7))));
+
+          const grad = ctx.createLinearGradient(-w / 2, -h / 2, w / 2, h / 2);
+          grad.addColorStop(0, "#22C55E");
+          grad.addColorStop(0.5, "#16A34A");
+          grad.addColorStop(1, "#15803D");
+          ctx.fillStyle = grad;
+          ctx.strokeStyle = "#BBF7D0";
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.roundRect(-w / 2, -h / 2, w, h, 5);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = "rgba(255,255,255,0.22)";
+          ctx.beginPath();
+          ctx.arc(0, 0, h * 0.34, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = "#FFFFFF";
+          ctx.font = `800 ${Math.round(h * 0.56)}px Inter, sans-serif`;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText("₹", 0, 1);
+          ctx.restore();
+        };
+
+        const tick = () => {
+          if (!this.running) return;
+          ctx.clearRect(0, 0, W(), H());
+          for (const p of particles) {
+            p.sway += 0.05;
+            p.x += p.vx + Math.sin(p.sway) * (p.kind === "note" ? 1.4 : 0.5);
+            p.y += p.vy;
+            p.rot += p.vRot;
+            p.spin += p.vSpin;
+
+            if (p.y > H() + 50) {
+              p.y = -40;
+              p.x = Math.random() * W();
+            }
+
+            if (p.kind === "coin") drawCoin(p);
+            else if (p.kind === "note") drawNote(p);
+            else {
+              ctx.save();
+              ctx.translate(p.x, p.y);
+              ctx.rotate(p.rot);
+              ctx.fillStyle = p.color;
+              ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+              ctx.restore();
+            }
+          }
+          requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      }
+    };
+
     const CheckoutApp = {
       tid: <%- JSON.stringify(tid) %>,
       upi: <%- JSON.stringify(upi) %>,
@@ -1131,6 +1492,10 @@
           this.startCountdown();
           this.startPolling();
         }
+      },
+
+      disabledNotice(methodName) {
+        this.toast(`${methodName} is currently disabled — please scan & pay using UPI QR above.`);
       },
 
       toast(msg, type = "") {
@@ -1214,9 +1579,10 @@
             clearInterval(this.pollTimer);
             clearInterval(this.countdownTimer);
             document.getElementById("success-amount").textContent = Number(data.amount || this.amount).toLocaleString("en-IN");
-            document.getElementById("success-utr-box").textContent = `Ref / UTR: ${data.utr || "VERIFIED"}`;
+            document.getElementById("success-utr-box").textContent = `Order: ${this.tid} • Ref: ${data.utr || "VERIFIED"}`;
             document.getElementById("success-overlay").classList.add("open");
-            setTimeout(() => { window.location.href = this.redirect; }, 2200);
+            MoneyCelebration.start("money-rain-canvas");
+            setTimeout(() => { window.location.href = this.redirect; }, 3400);
             return;
           }
           if (data.state === "EXPIRED" || data.isDisabled) {
