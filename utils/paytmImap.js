@@ -97,7 +97,6 @@ class SimpleImapClient {
     if (!this.pending) return;
     const { tag, resolve, reject, timer } = this.pending;
     const str = this.buffer.toString("latin1");
-    // Look for tagged completion line at start or after \r\n: "<tag> OK|NO|BAD ..."
     const tagRegex = new RegExp(`(?:^|\\r\\n)${tag} (OK|NO|BAD)[^\\r\\n]*\\r\\n`);
     const match = tagRegex.exec(str);
     if (!match) return;
@@ -163,7 +162,6 @@ class SimpleImapClient {
     const dateMatch = rawStr.match(/INTERNALDATE "([^"]+)"/i);
     const internalDateMs = dateMatch ? Date.parse(dateMatch[1]) || 0 : 0;
 
-    // Extract IMAP literal {byteCount}\r\n<exact bytes>
     const litMatch = /BODY\[\]\s*\{(\d+)\}\r\n/i.exec(rawStr);
     if (!litMatch) {
       return { internalDateMs, rawEmail: "" };
@@ -282,22 +280,14 @@ export const parseRawRfc822Email = (rawEmail) => {
     from: headers["from"] || "",
     subject: headers["subject"] || "",
     messageId: headers["message-id"] || "",
-    deliveredTo: headers["delivered-to"] || "",
-    xForwardedFor: headers["x-forwarded-for"] || "",
     html: bodies.html,
     text: bodies.text
   };
 };
 
 // ==========================================
-// Public Helpers
+// Public Helpers (16-Digit App Password IMAP Only)
 // ==========================================
-
-export const getCentralForwardConfig = () => {
-  const email = (process.env.PAYTM_FORWARD_EMAIL || process.env.EMAIL || "").trim();
-  const appPassword = (process.env.PAYTM_FORWARD_APP_PASSWORD || process.env.GOOGLE_APP_PASSWORD || "").trim();
-  return { email, appPassword, isConfigured: Boolean(email && appPassword) };
-};
 
 export const testImapConnection = async ({ email, appPassword }) => {
   const cleanEmail = String(email || "").trim();
@@ -316,10 +306,6 @@ export const testImapConnection = async ({ email, appPassword }) => {
   }
 };
 
-/**
- * Verifies a Paytm payment email via Gmail IMAP (works for both Merchant App-Password IMAP
- * and UPay Central Auto-Forwarding Inbox).
- */
 const formatImapDate = (dateObj) => {
   const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   const d = String(dateObj.getUTCDate()).padStart(2, "0");
@@ -328,36 +314,29 @@ const formatImapDate = (dateObj) => {
   return `${d}-${m}-${y}`;
 };
 
-const searchRecentCandidateUids = async (client, { orderId = "", onlyPaytm = false } = {}) => {
+const searchRecentPaytmUids = async (client, { orderId = "" } = {}) => {
   const escapedOrder = escapeImapStr(orderId);
   let uids = [];
 
-  // Tier 1: Gmail native X-GM-RAW instant search
   if (orderId) {
     try {
-      const rawQuery = onlyPaytm ? `from:no-reply@paytm.com ${escapedOrder}` : escapedOrder;
+      const rawQuery = `from:no-reply@paytm.com ${escapedOrder}`;
       uids = await client.uidSearch(`X-GM-RAW "${escapeImapStr(rawQuery)}"`);
     } catch {
       uids = [];
     }
   }
 
-  // Tier 2: Standard IMAP FROM + SINCE (yesterday UTC to cover IST/UTC boundary — zero body-index lag!)
   if (!uids.length) {
     const sinceDate = formatImapDate(new Date(Date.now() - 24 * 60 * 60 * 1000));
     try {
-      if (onlyPaytm) {
-        uids = await client.uidSearch(`FROM "no-reply@paytm.com" SINCE ${sinceDate}`);
-      } else {
-        uids = await client.uidSearch(`SINCE ${sinceDate}`);
-      }
+      uids = await client.uidSearch(`FROM "no-reply@paytm.com" SINCE ${sinceDate}`);
     } catch {
       uids = [];
     }
   }
 
-  // Tier 3: If still empty and not filtering by order, grab any FROM no-reply@paytm.com
-  if (!uids.length && onlyPaytm) {
+  if (!uids.length) {
     try {
       uids = await client.uidSearch(`FROM "no-reply@paytm.com"`);
     } catch {
@@ -373,8 +352,7 @@ export const verifyPaytmPaymentViaImap = async ({
   appPassword,
   orderId,
   expectedAmount,
-  createdAtMs,
-  allowForwardedFrom = ""
+  createdAtMs
 }) => {
   const cleanEmail = String(email || "").trim();
   const cleanPass = String(appPassword || "").replace(/\s+/g, "");
@@ -390,9 +368,7 @@ export const verifyPaytmPaymentViaImap = async ({
     const targetAmount = Number(expectedAmount);
     const targetOrderUpper = String(orderId).trim().toUpperCase();
     const createdMs = Number(createdAtMs || Date.now() - 10 * 60 * 1000);
-    const allowedFwdLower = String(allowForwardedFrom || "").trim().toLowerCase();
 
-    // Check INBOX first, then [Gmail]/All Mail (covers filters that Skip Inbox / Archive)
     const mailboxes = ["INBOX", "[Gmail]/All Mail"];
     let sawAnyEmail = false;
 
@@ -403,15 +379,10 @@ export const verifyPaytmPaymentViaImap = async ({
         continue;
       }
 
-      const uids = await searchRecentCandidateUids(client, {
-        orderId,
-        onlyPaytm: !allowForwardedFrom
-      });
-
+      const uids = await searchRecentPaytmUids(client, { orderId });
       if (!uids.length) continue;
       sawAnyEmail = true;
 
-      // Scan latest 10 candidate emails (newest first)
       const recentUids = uids.slice(-10).reverse();
       for (const uid of recentUids) {
         const { internalDateMs, rawEmail } = await client.uidFetchRaw(uid);
@@ -427,22 +398,15 @@ export const verifyPaytmPaymentViaImap = async ({
           messageId: `IMAP${uid}`
         });
 
-        const isDirectPaytmSender = parsed.isValidSender;
-        const isTrustedForward =
-          Boolean(allowedFwdLower) &&
-          parsed.senderEmail === allowedFwdLower &&
-          /no-reply@paytm\.com|paytm/i.test(`${mime.html} ${mime.text}`);
-
-        const senderOk = isDirectPaytmSender || isTrustedForward;
         const isOrderMatch = parsed.orderId.toUpperCase() === targetOrderUpper;
         const isAmountMatch = Number.isFinite(parsed.amount) && Math.abs(parsed.amount - targetAmount) < 0.01;
         const isTimeValid = !internalDateMs || internalDateMs >= createdMs - 10 * 60 * 1000;
 
-        if (senderOk && parsed.isPaymentReceived && isOrderMatch && isAmountMatch && isTimeValid) {
+        if (parsed.isValidSender && parsed.isPaymentReceived && isOrderMatch && isAmountMatch && isTimeValid) {
           return {
             verified: true,
             ...parsed,
-            via: allowForwardedFrom ? "AUTO_FORWARD" : "IMAP_APP_PASSWORD"
+            via: "IMAP_APP_PASSWORD"
           };
         }
       }
@@ -454,7 +418,7 @@ export const verifyPaytmPaymentViaImap = async ({
   }
 };
 
-export const fetchLatestPaytmEmailViaImap = async ({ email, appPassword, allowForwardedFrom = "" }) => {
+export const fetchLatestPaytmEmailViaImap = async ({ email, appPassword }) => {
   const cleanEmail = String(email || "").trim();
   const cleanPass = String(appPassword || "").replace(/\s+/g, "");
   if (!cleanEmail || !cleanPass) {
@@ -472,7 +436,7 @@ export const fetchLatestPaytmEmailViaImap = async ({ email, appPassword, allowFo
       } catch {
         continue;
       }
-      const uids = await searchRecentCandidateUids(client, { onlyPaytm: !allowForwardedFrom });
+      const uids = await searchRecentPaytmUids(client, {});
       if (!uids.length) continue;
 
       const recentUids = uids.slice(-5).reverse();
@@ -488,64 +452,13 @@ export const fetchLatestPaytmEmailViaImap = async ({ email, appPassword, allowFo
           internalDateMs,
           messageId: `IMAP${uid}`
         });
-        if (parsed.isValidSender || /no-reply@paytm\.com|paytm/i.test(`${mime.html} ${mime.text}`)) {
+        if (parsed.isValidSender) {
           return { found: true, mailbox: box, subject: mime.subject, ...parsed };
         }
       }
     }
 
     return { found: false, message: "No recent Paytm payment email found in INBOX or All Mail." };
-  } finally {
-    await client.logout();
-  }
-};
-
-/**
- * Looks up Google's Gmail Forwarding Confirmation email in UPay's central inbox
- * so the merchant can copy the 9-digit confirmation code right from the UPay Dashboard.
- */
-export const fetchGmailForwardingConfirmation = async ({ merchantEmail }) => {
-  const cfg = getCentralForwardConfig();
-  if (!cfg.isConfigured) {
-    throw new Error("Central forwarding inbox is not configured on the server (EMAIL / GOOGLE_APP_PASSWORD).");
-  }
-  const cleanMerchant = String(merchantEmail || "").trim().toLowerCase();
-  if (!cleanMerchant || !cleanMerchant.includes("@")) {
-    throw new Error("Please enter your Paytm-registered Gmail address first.");
-  }
-
-  const client = new SimpleImapClient({ timeoutMs: 10000 });
-  try {
-    await client.connect();
-    await client.login(cfg.email, cfg.appPassword);
-    await client.examine("INBOX");
-
-    const uids = await client.uidSearch(
-      `FROM "forwarding-noreply@google.com" TEXT "${escapeImapStr(cleanMerchant)}"`
-    );
-    if (!uids.length) {
-      return {
-        found: false,
-        message: `No Gmail forwarding confirmation email found yet for ${cleanMerchant}. Add ${cfg.email} in Gmail Settings → Forwarding first, then click again.`
-      };
-    }
-
-    const latestUid = uids[uids.length - 1];
-    const { rawEmail } = await client.uidFetchRaw(latestUid);
-    const mime = parseRawRfc822Email(rawEmail);
-    const combined = `${mime.text}\n${mime.html}`;
-
-    const codeMatch = combined.match(/Confirmation\s+code\s*[:#-]?\s*(\d{6,12})/i) || combined.match(/\b(\d{9})\b/);
-    const linkMatch = combined.match(/https:\/\/mail-settings\.google\.com\/mail\/vf-[^\s"'<>]+/i);
-
-    return {
-      found: true,
-      code: codeMatch ? codeMatch[1] : "",
-      confirmLink: linkMatch ? linkMatch[0] : "",
-      message: codeMatch
-        ? `Gmail Forwarding Confirmation Code found: ${codeMatch[1]}`
-        : "Forwarding confirmation email found! Open the link below to approve forwarding."
-    };
   } finally {
     await client.logout();
   }

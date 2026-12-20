@@ -2,10 +2,8 @@ import crypto from "node:crypto";
 import QRCode from "qrcode";
 import paymentModel from "../schema/payment.model.js";
 import { isPaytmEmailVerificationReady } from "../utils/paytmGmail.js";
-import {
-  allocateUniqueBharatPeAmount,
-  BHARATPE_QR_TTL_MS
-} from "../utils/bharatpeOrderHelper.js";
+
+const ORDER_QR_TTL_MS = 5 * 60 * 1000;
 
 const createOrder = async (req, res) => {
   try {
@@ -15,8 +13,6 @@ const createOrder = async (req, res) => {
       redirect,
       pic,
       paytm,
-      bharatpe,
-      activeProvider,
       callback,
       checkoutConfig,
       securityConfig
@@ -29,41 +25,23 @@ const createOrder = async (req, res) => {
       });
     }
 
-    const requestedProvider = String(req.body.provider || activeProvider || "PAYTM").toUpperCase();
-    const provider = requestedProvider === "BHARATPE" ? "BHARATPE" : "PAYTM";
-
+    const provider = "PAYTM";
     const paytmdata = {
       MID: paytm?.MID ? paytm.MID : process.env.mid,
       UPI: paytm?.UPI ? paytm.UPI : process.env.upi
     };
 
-    const bharatpeData = {
-      merchantId: bharatpe?.merchantId || "",
-      UPI: bharatpe?.UPI || ""
-    };
-
-    if (provider === "BHARATPE") {
-      if (!bharatpe?.isConnected || !bharatpe?.session || !bharatpeData.merchantId || !bharatpeData.UPI) {
-        return res.json({
-          status: false,
-          message: "BharatPe Business is not connected or missing Merchant ID / UPI ID. Please configure it in Dashboard."
-        });
-      }
+    if (!paytmdata.UPI) {
+      return res.json({
+        status: false,
+        message: "Paytm UPI ID is not configured. Please enter your UPI ID or upload your Paytm QR in Dashboard."
+      });
     }
-
-    if (provider === "PAYTM") {
-      if (!paytmdata.UPI) {
-        return res.json({
-          status: false,
-          message: "Paytm UPI ID is not configured. Please enter your UPI ID or upload your Paytm QR in Dashboard."
-        });
-      }
-      if (!isPaytmEmailVerificationReady(paytm)) {
-        return res.json({
-          status: false,
-          message: "Paytm Gmail verification is not connected. Please set up Auto-Forward, IMAP App Password, or Gmail OAuth in Dashboard."
-        });
-      }
+    if (!isPaytmEmailVerificationReady(paytm)) {
+      return res.json({
+        status: false,
+        message: "Paytm Gmail App Password (IMAP) verification is not connected. Please set up your 16-digit App Password in Dashboard."
+      });
     }
 
     const rawAmount = parseFloat(req.amount || req.body.amount || 0);
@@ -84,23 +62,10 @@ const createOrder = async (req, res) => {
     if (checkoutConfig?.passFeeToCustomer && checkoutConfig?.convenienceFeePercent > 0) {
       feeAmount = Number(((rawAmount * checkoutConfig.convenienceFeePercent) / 100).toFixed(2));
     }
-    const computedAmount = Number((rawAmount + feeAmount).toFixed(2));
+    const finalAmount = Number((rawAmount + feeAmount).toFixed(2));
+    const expiresAt = new Date(Date.now() + ORDER_QR_TTL_MS);
+    const mode = req.body.mode || req.mode || "UPI DEPOSIT";
 
-    let finalAmount = computedAmount;
-    let uniqueAmountOffset = 0;
-    const expiresAt = new Date(Date.now() + BHARATPE_QR_TTL_MS);
-
-    if (provider === "BHARATPE") {
-      const allocated = await allocateUniqueBharatPeAmount(MID, computedAmount);
-      finalAmount = allocated.amount;
-      uniqueAmountOffset = allocated.offset;
-    }
-
-    const mode = req.body.mode || req.mode || (provider === "BHARATPE" ? "BHARATPE UPI" : "UPI DEPOSIT");
-
-    // Redirect logic:
-    // - If created via external API (req.mode === "PORTAL"), redirect user to merchant's configured redirect URL.
-    // - If created manually by Admin in Dashboard / Payment Link, ALWAYS redirect to "/pay/thanks".
     const isApiOrder = req.mode === "PORTAL";
     const resolvedRedirect = isApiOrder
       ? (req.body.redirect || redirect || "/pay/thanks")
@@ -119,7 +84,7 @@ const createOrder = async (req, res) => {
     const upaytr = buff.toString("hex");
     const logo = pic
       ? pic
-      : `https://ui-avatars.com/api/?background=5f259f&color=fff&size=128&name=${encodeURIComponent(company)}`;
+      : `https://ui-avatars.com/api/?background=0760F0&color=fff&size=128&name=${encodeURIComponent(company)}`;
     const order = `ORDER${Date.now()}${Math.floor(Math.random() * 1000)}`;
 
     const pay = new paymentModel({
@@ -127,7 +92,7 @@ const createOrder = async (req, res) => {
       logo,
       baseAmount: rawAmount,
       amount: finalAmount,
-      uniqueAmountOffset,
+      uniqueAmountOffset: 0,
       feeAmount,
       MID,
       mode,
@@ -142,13 +107,12 @@ const createOrder = async (req, res) => {
       upaytr,
       expiresAt,
       isDisabled: false,
-      paytm: provider === "PAYTM" ? paytmdata : undefined,
-      bharatpe: provider === "BHARATPE" ? bharatpeData : undefined,
-      selectedTheme: checkoutConfig?.defaultTheme || "upay2"
+      paytm: paytmdata,
+      selectedTheme: checkoutConfig?.defaultTheme || "razorpay"
     });
     await pay.save();
 
-    const upi = provider === "BHARATPE" ? bharatpeData.UPI : (paytmdata.UPI || "merchant@paytm");
+    const upi = paytmdata.UPI || "merchant@paytm";
     const commonParams = `pa=${encodeURIComponent(upi)}&tr=${encodeURIComponent(order)}&am=${finalAmount.toFixed(2)}&pn=${encodeURIComponent(company)}&tn=${encodeURIComponent("Payment for order " + order)}`;
     const intent = `upi://pay?${commonParams}`;
     const qrDataUrl = await QRCode.toDataURL(intent, { width: 280, margin: 2 });
@@ -162,7 +126,7 @@ const createOrder = async (req, res) => {
       upaytr,
       amount: finalAmount,
       baseAmount: rawAmount,
-      uniqueAmountOffset,
+      uniqueAmountOffset: 0,
       feeAmount,
       expiresAt,
       redirect: resolvedRedirect,

@@ -17,93 +17,117 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
 
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
 
         :root {
-            --pp-primary: #5f259f;
-            --pp-primary-dark: #461878;
-            --pp-accent: #7c3aed;
-            --pp-bg: #f6f4fb;
-            --pp-surface: #ffffff;
-            --pp-border: #ece7f6;
-            --pp-green: #00b970;
+            --pp-primary: #2B5AE2;
+            --pp-primary-dark: #0760F0;
+            --pp-accent: #0760F0;
+            --rzp-sidebar: #1B223C;
+            --rzp-sidebar-active: #0E1325;
+            --pp-bg: #F4F6FA;
+            --pp-surface: #FFFFFF;
+            --pp-border: #E2E8F0;
+            --pp-green: #16A34A;
         }
 
         body {
-            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
             background-color: var(--pp-bg);
-            color: #0f172a;
+            color: #0F172A;
             -webkit-font-smoothing: antialiased;
         }
 
         .mono { font-family: 'JetBrains Mono', monospace; }
 
+        /* Razorpay Sidebar Styling */
+        .rzp-sidebar {
+            background: var(--rzp-sidebar);
+            color: #CBD5E1;
+            border-right: 1px solid #14192E;
+        }
+        .rzp-sidebar .nav-link {
+            color: #A6B2C8 !important;
+            border-radius: 6px;
+            border-left: 3px solid transparent;
+            font-weight: 500;
+        }
+        .rzp-sidebar .nav-link:hover {
+            background: rgba(255, 255, 255, 0.06) !important;
+            color: #FFFFFF !important;
+        }
+        .rzp-sidebar .nav-link svg {
+            color: #8290AA !important;
+        }
+        .rzp-sidebar .nav-link.active {
+            background: var(--rzp-sidebar-active) !important;
+            color: #FFFFFF !important;
+            border-left: 3px solid #2B5AE2;
+            box-shadow: none !important;
+            font-weight: 700;
+        }
+        .rzp-sidebar .nav-link.active svg {
+            color: #FFFFFF !important;
+        }
+
+        /* Razorpay Crisp Bordered Cards */
         .pp-card {
             background: var(--pp-surface);
             border: 1px solid var(--pp-border);
-            border-radius: 1.35rem;
-            box-shadow: 0 8px 26px -12px rgba(95, 37, 159, 0.08);
-            transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+            border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+            transition: border-color 0.18s ease, box-shadow 0.18s ease;
         }
         .pp-card:hover {
-            border-color: #d8c8f5;
-            box-shadow: 0 12px 32px -12px rgba(95, 37, 159, 0.14);
+            border-color: #93B4FA;
+            box-shadow: 0 4px 14px rgba(43, 90, 226, 0.08);
         }
 
         .pp-hero-banner {
-            background: linear-gradient(135deg, #431675 0%, #5f259f 52%, #7c3aed 100%);
-            box-shadow: 0 20px 45px -15px rgba(95, 37, 159, 0.42);
+            background: linear-gradient(125deg, #1B223C 0%, #2446B8 58%, #0760F0 100%);
+            border-radius: 8px;
+            box-shadow: 0 8px 24px -10px rgba(7, 96, 240, 0.35);
         }
 
         .pp-input {
             width: 100%;
-            padding: 0.75rem 1rem;
-            border-radius: 0.875rem;
-            border: 1.5px solid #e2dcf0;
-            background: #ffffff;
-            font-size: 0.85rem;
-            font-weight: 600;
-            color: #0f172a;
-            transition: all 0.2s ease;
+            padding: 0.65rem 0.9rem;
+            border-radius: 6px;
+            border: 1px solid #CBD5E1;
+            background: #FFFFFF;
+            font-size: 0.84rem;
+            font-weight: 500;
+            color: #0F172A;
+            transition: all 0.15s ease;
         }
         .pp-input:focus {
-            border-color: var(--pp-primary);
-            box-shadow: 0 0 0 4px rgba(95, 37, 159, 0.12);
+            border-color: #2B5AE2;
+            box-shadow: 0 0 0 3px rgba(43, 90, 226, 0.14);
             outline: none;
         }
 
         .pp-btn-primary {
-            background: linear-gradient(135deg, #5f259f 0%, #7c3aed 100%);
-            color: #ffffff;
-            font-weight: 700;
-            border-radius: 0.875rem;
-            box-shadow: 0 8px 20px -6px rgba(95, 37, 159, 0.45);
-            transition: all 0.2s ease;
+            background: #2B5AE2;
+            color: #FFFFFF;
+            font-weight: 600;
+            border-radius: 6px;
+            box-shadow: 0 2px 8px rgba(43, 90, 226, 0.28);
+            transition: all 0.15s ease;
             cursor: pointer;
         }
         .pp-btn-primary:hover {
-            opacity: 0.96;
-            transform: translateY(-1px);
+            background: #1D4ED8;
         }
         .pp-btn-primary:active {
-            transform: scale(0.98);
+            transform: scale(0.99);
         }
 
-        .tab-pane { display: none; opacity: 0; transform: translateY(6px); }
+        .tab-pane { display: none; opacity: 0; transform: translateY(4px); }
         .tab-pane.active {
             display: block;
             opacity: 1;
             transform: translateY(0);
-            transition: opacity 0.28s ease, transform 0.28s ease;
-        }
-
-        .nav-link.active {
-            background: linear-gradient(135deg, #5f259f 0%, #7c3aed 100%);
-            color: #ffffff !important;
-            box-shadow: 0 8px 20px -6px rgba(95, 37, 159, 0.4);
-        }
-        .nav-link.active svg {
-            color: #ffffff !important;
+            transition: opacity 0.22s ease, transform 0.22s ease;
         }
 
         .refresh-spin { animation: spin 0.75s cubic-bezier(0.4, 0, 0.2, 1); }
@@ -111,13 +135,35 @@
 
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* Floating Razorpay Help Pill */
+        .rzp-help-fab {
+            position: fixed;
+            right: 22px;
+            bottom: 22px;
+            z-index: 45;
+            background: #1B223C;
+            color: #FFFFFF;
+            border: 1px solid rgba(255,255,255,0.12);
+            border-radius: 999px;
+            padding: 9px 16px;
+            font-size: 12.5px;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            box-shadow: 0 8px 22px rgba(15, 23, 42, 0.28);
+            cursor: pointer;
+        }
+        .rzp-help-fab:hover { background: #0E1325; }
+        @media (max-width: 1023px) { .rzp-help-fab { bottom: 76px; right: 14px; } }
     </style>
 </head>
 <body class="overflow-hidden select-none">
 
     <%
       const cfg = user.checkoutConfig || {};
-      const customTheme = cfg.customTheme || { primary: '#5f259f', secondary: '#7c3aed', surface: '#ffffff', background: '#f5f0ff', text: '#0f172a', radius: '24px' };
+      const customTheme = cfg.customTheme || { primary: '#2B5AE2', secondary: '#0760F0', surface: '#ffffff', background: '#f5f0ff', text: '#0f172a', radius: '24px' };
       const sec = user.securityConfig || { maintenanceMode: false, ipWhitelist: '', minOrderAmount: 1, maxOrderAmount: 100000, autoSettleEnabled: false, autoSettleThreshold: 5000 };
       const twofa = user.twoFactor || { enabled: false, appEnabled: false, passkeys: [], trustedDevices: [] };
       const curDefaultTheme = (cfg.defaultTheme === 'phonepe' || !cfg.defaultTheme) ? 'upay2' : cfg.defaultTheme;
@@ -125,84 +171,88 @@
 
     <div class="flex h-screen w-full">
 
-        <!-- UPay 2.0 Desktop Sidebar -->
-        <aside class="hidden lg:flex w-72 flex-col bg-white border-r border-purple-100 p-5 shrink-0">
-            <!-- UPay 2.0 Brand Header -->
-            <div class="flex items-center justify-between px-3 py-2 mb-6 rounded-2xl bg-purple-50/70 border border-purple-100">
-                <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-2xl bg-[#5f259f] flex items-center justify-center text-white font-black text-xl shadow-md shadow-purple-200 overflow-hidden">
-                        <img id="sidebar-brand-logo" src="<%=(user.pic)?user.pic:`https://ui-avatars.com/api/?name=${encodeURIComponent(user.company || user.firstname)}&background=5f259f&color=fff&bold=true`%>" alt="Logo" class="w-full h-full object-cover">
+        <!-- Razorpay-Style Dark Navy Desktop Sidebar -->
+        <aside class="rzp-sidebar hidden lg:flex w-64 flex-col shrink-0">
+            <!-- White Brand Wordmark Header -->
+            <div class="px-5 py-4 flex items-center gap-2.5 border-b border-white/10">
+                <div class="w-8 h-8 rounded-md bg-[#2B5AE2] flex items-center justify-center text-white font-black text-sm overflow-hidden shrink-0">
+                    <img id="sidebar-brand-logo" src="<%=(user.pic)?user.pic:`https://ui-avatars.com/api/?name=${encodeURIComponent(user.company || user.firstname)}&background=2B5AE2&color=fff&bold=true`%>" alt="Logo" class="w-full h-full object-cover">
+                </div>
+                <div class="min-w-0">
+                    <div class="flex items-center gap-1.5">
+                        <span class="text-lg font-extrabold tracking-tight text-white italic">UPay</span>
+                        <span class="text-[9px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-[#2B5AE2] text-white">PAY</span>
                     </div>
-                    <div>
-                        <div class="flex items-center gap-1.5">
-                            <span class="text-base font-extrabold tracking-tight text-slate-900">UPay</span>
-                            <span class="text-[9px] uppercase font-extrabold tracking-wider px-1.5 py-0.5 rounded-full bg-[#5f259f] text-white">2.0</span>
-                        </div>
-                        <p class="text-[11px] font-semibold text-purple-700 truncate max-w-[140px]"><%=user.company || 'Merchant Hub'%></p>
-                    </div>
+                    <p class="text-[10.5px] text-slate-400 truncate max-w-[140px]"><%=user.company || 'Merchant Hub'%></p>
                 </div>
             </div>
 
+            <!-- Razorpay Blue Banner ("Settlements Enabled / Personalise your Account ->") -->
+            <button type="button" onclick="Terminal.nav('profile')" class="w-full bg-[#2B5AE2] hover:bg-[#234ECA] px-5 py-3 text-left flex items-center justify-between transition cursor-pointer">
+                <div>
+                    <div class="text-xs font-bold text-white leading-tight">Settlements Enabled</div>
+                    <div class="text-[10.5px] text-blue-100 mt-0.5">Personalise your Account</div>
+                </div>
+                <svg class="w-4 h-4 text-white shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M5 12h14M13 5l7 7-7 7"></path></svg>
+            </button>
+
             <!-- Navigation Links -->
-            <nav class="flex-1 space-y-1 overflow-y-auto no-scrollbar pr-1">
-                <p class="px-3 text-[10px] font-extrabold uppercase tracking-widest text-slate-400 mb-1.5">Core Payments</p>
-                <button onclick="Terminal.nav('overview')" data-nav="overview" class="nav-link active w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-600 hover:bg-purple-50/70 font-bold text-xs transition-all cursor-pointer">
-                    <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"></rect><rect x="14" y="3" width="7" height="7" rx="2"></rect><rect x="14" y="14" width="7" height="7" rx="2"></rect><rect x="3" y="14" width="7" height="7" rx="2"></rect></svg>
-                    <span>Home & Analytics</span>
+            <nav class="flex-1 px-2.5 py-3 space-y-0.5 overflow-y-auto no-scrollbar">
+                <button onclick="Terminal.nav('overview')" data-nav="overview" class="nav-link active w-full flex items-center gap-3 px-3 py-2.5 text-xs transition-all cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect></svg>
+                    <span>Home</span>
                 </button>
-                <button onclick="Terminal.nav('history')" data-nav="history" class="nav-link w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-slate-600 hover:bg-purple-50/70 font-bold text-xs transition-all cursor-pointer">
+                <button onclick="Terminal.nav('history')" data-nav="history" class="nav-link w-full flex items-center justify-between px-3 py-2.5 text-xs transition-all cursor-pointer">
                     <span class="flex items-center gap-3">
-                        <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-                        <span>Smart Ledger</span>
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4"></path></svg>
+                        <span>Transactions</span>
                     </span>
-                    <span class="text-[10px] px-1.5 py-0.5 rounded-md bg-purple-100 text-[#5f259f] font-extrabold">Live</span>
+                    <span class="text-[9px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold">Live</span>
                 </button>
-                <button onclick="Terminal.nav('links')" data-nav="links" class="nav-link w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-600 hover:bg-purple-50/70 font-bold text-xs transition-all cursor-pointer">
-                    <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path></svg>
-                    <span>Payment Links & Details</span>
+                <button onclick="Terminal.nav('settlements')" data-nav="settlements" class="nav-link w-full flex items-center gap-3 px-3 py-2.5 text-xs transition-all cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"></path></svg>
+                    <span>Settlements</span>
                 </button>
-                <button onclick="Terminal.nav('settlements')" data-nav="settlements" class="nav-link w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-600 hover:bg-purple-50/70 font-bold text-xs transition-all cursor-pointer">
-                    <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"></path></svg>
-                    <span>Settlements & Bank</span>
+                <button onclick="Terminal.nav('disputes')" data-nav="disputes" class="nav-link w-full flex items-center gap-3 px-3 py-2.5 text-xs transition-all cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                    <span>Reports &amp; Disputes</span>
+                </button>
+                <button onclick="Terminal.nav('profile')" data-nav="profile" class="nav-link w-full flex items-center gap-3 px-3 py-2.5 text-xs transition-all cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"></path></svg>
+                    <span>Account &amp; Settings</span>
                 </button>
 
-                <p class="px-3 pt-4 text-[10px] font-extrabold uppercase tracking-widest text-slate-400 mb-1.5">Growth & Checkout</p>
-                <button onclick="Terminal.nav('themes')" data-nav="themes" class="nav-link w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-slate-600 hover:bg-purple-50/70 font-bold text-xs transition-all cursor-pointer">
-                    <span class="flex items-center gap-3">
-                        <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01"></path></svg>
-                        <span>Theme Studio</span>
-                    </span>
-                    <span class="text-[9px] px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 font-extrabold">7+ Themes</span>
+                <p class="px-3 pt-4 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">Payment Products</p>
+                <button onclick="Terminal.nav('links')" data-nav="links" class="nav-link w-full flex items-center gap-3 px-3 py-2.5 text-xs transition-all cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path></svg>
+                    <span>Payment Links</span>
                 </button>
-                <button onclick="Terminal.nav('coupons')" data-nav="coupons" class="nav-link w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-600 hover:bg-purple-50/70 font-bold text-xs transition-all cursor-pointer">
-                    <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"></path></svg>
-                    <span>Offers & Coupons</span>
-                </button>
-                <button onclick="Terminal.nav('customers')" data-nav="customers" class="nav-link w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-600 hover:bg-purple-50/70 font-bold text-xs transition-all cursor-pointer">
-                    <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
-                    <span>Customers & Ratings</span>
-                </button>
-                <button onclick="Terminal.nav('disputes')" data-nav="disputes" class="nav-link w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-600 hover:bg-purple-50/70 font-bold text-xs transition-all cursor-pointer">
-                    <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path></svg>
-                    <span>Disputes & Screenshots</span>
+                <button onclick="Terminal.nav('themes')" data-nav="themes" class="nav-link w-full flex items-center gap-3 px-3 py-2.5 text-xs transition-all cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01"></path></svg>
+                    <span>Checkout Studio</span>
                 </button>
 
-                <p class="px-3 pt-4 text-[10px] font-extrabold uppercase tracking-widest text-slate-400 mb-1.5">Developer & Brand</p>
-                <button onclick="Terminal.nav('developer')" data-nav="developer" class="nav-link w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-600 hover:bg-purple-50/70 font-bold text-xs transition-all cursor-pointer">
-                    <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>
-                    <span>API, Webhooks & Security</span>
+                <div class="my-2.5 border-t border-white/10"></div>
+
+                <button onclick="Terminal.nav('customers')" data-nav="customers" class="nav-link w-full flex items-center gap-3 px-3 py-2.5 text-xs transition-all cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                    <span>Customers</span>
                 </button>
-                <button onclick="Terminal.nav('profile')" data-nav="profile" class="nav-link w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-600 hover:bg-purple-50/70 font-bold text-xs transition-all cursor-pointer">
-                    <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"></path></svg>
-                    <span>Logo, Profile & UPI Rails</span>
+                <button onclick="Terminal.nav('coupons')" data-nav="coupons" class="nav-link w-full flex items-center gap-3 px-3 py-2.5 text-xs transition-all cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"></path></svg>
+                    <span>Offers</span>
+                </button>
+                <button onclick="Terminal.nav('developer')" data-nav="developer" class="nav-link w-full flex items-center gap-3 px-3 py-2.5 text-xs transition-all cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>
+                    <span>API Keys &amp; Developers</span>
                 </button>
             </nav>
 
             <!-- Quick Collect Action Button -->
-            <div class="mt-4 pt-4 border-t border-purple-100">
-                <button onclick="openpop()" class="w-full pp-btn-primary py-3 px-4 flex items-center justify-center gap-2 text-xs">
+            <div class="p-3.5 border-t border-white/10">
+                <button onclick="openpop()" class="w-full pp-btn-primary py-2.5 px-3 flex items-center justify-center gap-2 text-xs">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-                    <span>Instant Collect QR</span>
+                    <span>Create Payment QR</span>
                 </button>
             </div>
         </aside>
@@ -210,35 +260,38 @@
         <!-- Main Workspace Scroller -->
         <main id="view-scroller" class="flex-1 overflow-y-auto no-scrollbar relative pb-28 lg:pb-12">
 
-            <!-- Sticky UPay 2.0 Top Bar -->
-            <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md px-5 lg:px-10 py-3.5 flex items-center justify-between border-b border-purple-100">
+            <!-- Sticky Razorpay-Style Top Bar -->
+            <header class="sticky top-0 z-40 bg-white px-5 lg:px-8 py-3 flex items-center justify-between border-b border-slate-200">
                 <div class="flex items-center gap-3">
-                    <div class="lg:hidden w-9 h-9 rounded-xl bg-[#5f259f] text-white flex items-center justify-center font-black">
+                    <div class="lg:hidden w-8 h-8 rounded-md bg-[#1B223C] text-white flex items-center justify-center font-black text-sm">
                         &#8377;
                     </div>
                     <div>
-                        <h1 id="view-title" class="text-base font-extrabold text-slate-900 tracking-tight">Home & Analytics</h1>
+                        <h1 id="view-title" class="text-sm sm:text-base font-bold text-slate-900 tracking-tight">Home</h1>
                         <div class="flex items-center gap-2">
-                            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                            <span class="text-[11px] text-slate-500 font-semibold">UPay 2.0 • MID: <span class="mono font-bold text-[#5f259f]"><%=user.MID%></span></span>
+                            <span class="text-[11px] text-slate-500 font-medium">MID: <span class="mono font-semibold text-[#2B5AE2]"><%=user.MID%></span></span>
                         </div>
                     </div>
                 </div>
 
-                <div class="flex items-center gap-2.5">
-                    <button onclick="openpop()" class="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-purple-50 hover:bg-purple-100 text-[#5f259f] font-extrabold text-xs transition cursor-pointer">
+                <div class="flex items-center gap-2.5 sm:gap-3.5">
+                    <div class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                        <span>Live Mode</span>
+                    </div>
+                    <button onclick="openpop()" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#2B5AE2] hover:bg-[#1D4ED8] text-white font-semibold text-xs transition cursor-pointer">
                         <span>+ Quick Collect</span>
                     </button>
-                    <button onclick="Terminal.nav('profile')" class="hidden md:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-purple-200 text-slate-700 hover:border-[#5f259f] font-bold text-xs transition cursor-pointer">
-                        <span>🖼️ Change Logo</span>
+                    <button onclick="Terminal.nav('profile'); setTimeout(() => Terminal.subProfile('paytm'), 50)" class="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-slate-200 text-slate-700 hover:border-[#2B5AE2] hover:text-[#2B5AE2] font-semibold text-xs transition cursor-pointer">
+                        <span>Paytm IMAP Setup</span>
                     </button>
-                    <button onclick="Terminal.refreshAll(this)" title="Sync Dashboard Data" class="p-2.5 rounded-xl bg-white border border-purple-100 text-slate-600 hover:text-[#5f259f] transition cursor-pointer">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                    <button onclick="Terminal.refreshAll(this)" title="Sync Dashboard Data" class="p-2 rounded-md bg-white border border-slate-200 text-slate-600 hover:text-[#2B5AE2] hover:border-[#2B5AE2] transition cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
                     </button>
 
                     <div class="relative cursor-pointer">
-                        <img src="<%=(user.pic)?user.pic:`https://ui-avatars.com/api/?name=${user.firstname}+${user.lastname}&background=5f259f&color=fff&bold=true`%>" alt="Merchant Avatar" class="w-9 h-9 rounded-xl border-2 border-purple-200 object-cover" id="prfl">
-                        <div class="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-emerald-500 border-2 border-white rounded-full"></div>
+                        <img src="<%=(user.pic)?user.pic:`https://ui-avatars.com/api/?name=${user.firstname}+${user.lastname}&background=1B223C&color=fff&bold=true`%>" alt="Merchant Avatar" class="w-8 h-8 rounded-full border border-slate-300 object-cover" id="prfl">
+                        <div class="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-emerald-500 border-2 border-white rounded-full"></div>
                         <div id="menuc"></div>
                     </div>
                 </div>
@@ -282,7 +335,7 @@
 
                             <!-- Compact Quick Actions Bar -->
                             <div class="flex flex-wrap items-center gap-2">
-                                <button onclick="openpop()" class="px-3.5 py-2 rounded-xl bg-white text-[#5f259f] hover:bg-purple-50 font-extrabold text-xs shadow-sm transition cursor-pointer">+ Collect</button>
+                                <button onclick="openpop()" class="px-3.5 py-2 rounded-xl bg-white text-[#2B5AE2] hover:bg-blue-50 font-extrabold text-xs shadow-sm transition cursor-pointer">+ Collect</button>
                                 <button onclick="Terminal.nav('settlements')" class="px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/20 font-bold text-xs transition cursor-pointer">Payout</button>
                                 <button onclick="Terminal.nav('links')" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs transition cursor-pointer">Links</button>
                                 <button onclick="Terminal.nav('themes')" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs transition cursor-pointer">Themes</button>
@@ -318,13 +371,13 @@
                             <div onclick="Terminal.nav('links')" class="cursor-pointer">
                                 <p class="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">Links</p>
                                 <p id="kpi-links-count" class="text-lg font-black text-slate-900 mt-0.5"><%=(user.paymentLinks || []).length%></p>
-                                <p class="text-[10px] text-[#5f259f] font-bold">View &rarr;</p>
+                                <p class="text-[10px] text-[#2B5AE2] font-bold">View &rarr;</p>
                             </div>
-                            <div class="h-8 w-px bg-purple-100"></div>
+                            <div class="h-8 w-px bg-blue-100"></div>
                             <div onclick="Terminal.nav('coupons')" class="cursor-pointer text-right">
                                 <p class="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">Coupons</p>
-                                <p id="kpi-coupons-count" class="text-lg font-black text-[#5f259f] mt-0.5"><%=(user.coupons || []).length%></p>
-                                <p class="text-[10px] text-[#5f259f] font-bold">Manage &rarr;</p>
+                                <p id="kpi-coupons-count" class="text-lg font-black text-[#2B5AE2] mt-0.5"><%=(user.coupons || []).length%></p>
+                                <p class="text-[10px] text-[#2B5AE2] font-bold">Manage &rarr;</p>
                             </div>
                         </div>
                     </div>
@@ -336,13 +389,13 @@
                                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
                                 Live DB Analytics
                             </span>
-                            <div class="flex items-center gap-1 bg-purple-50 p-1 rounded-xl border border-purple-100">
-                                <button onclick="Terminal.setChartRange('7D', this)" data-range="7D" class="range-btn px-2.5 py-1 rounded-lg text-[11px] font-extrabold text-slate-600 hover:text-[#5f259f] cursor-pointer">7D</button>
-                                <button onclick="Terminal.setChartRange('14D', this)" data-range="14D" class="range-btn px-2.5 py-1 rounded-lg text-[11px] font-extrabold text-slate-600 hover:text-[#5f259f] cursor-pointer">14D</button>
-                                <button onclick="Terminal.setChartRange('30D', this)" data-range="30D" class="range-btn px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-[#5f259f] text-white cursor-pointer">30D</button>
-                                <button onclick="Terminal.setChartRange('90D', this)" data-range="90D" class="range-btn px-2.5 py-1 rounded-lg text-[11px] font-extrabold text-slate-600 hover:text-[#5f259f] cursor-pointer">90D</button>
-                                <button onclick="Terminal.setChartRange('12M', this)" data-range="12M" class="range-btn px-2.5 py-1 rounded-lg text-[11px] font-extrabold text-slate-600 hover:text-[#5f259f] cursor-pointer">12M</button>
-                                <button onclick="Terminal.setChartRange('ALL', this)" data-range="ALL" class="range-btn px-2.5 py-1 rounded-lg text-[11px] font-extrabold text-slate-600 hover:text-[#5f259f] cursor-pointer">ALL</button>
+                            <div class="flex items-center gap-1 bg-blue-50 p-1 rounded-xl border border-slate-200">
+                                <button onclick="Terminal.setChartRange('7D', this)" data-range="7D" class="range-btn px-2.5 py-1 rounded-lg text-[11px] font-extrabold text-slate-600 hover:text-[#2B5AE2] cursor-pointer">7D</button>
+                                <button onclick="Terminal.setChartRange('14D', this)" data-range="14D" class="range-btn px-2.5 py-1 rounded-lg text-[11px] font-extrabold text-slate-600 hover:text-[#2B5AE2] cursor-pointer">14D</button>
+                                <button onclick="Terminal.setChartRange('30D', this)" data-range="30D" class="range-btn px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-[#2B5AE2] text-white cursor-pointer">30D</button>
+                                <button onclick="Terminal.setChartRange('90D', this)" data-range="90D" class="range-btn px-2.5 py-1 rounded-lg text-[11px] font-extrabold text-slate-600 hover:text-[#2B5AE2] cursor-pointer">90D</button>
+                                <button onclick="Terminal.setChartRange('12M', this)" data-range="12M" class="range-btn px-2.5 py-1 rounded-lg text-[11px] font-extrabold text-slate-600 hover:text-[#2B5AE2] cursor-pointer">12M</button>
+                                <button onclick="Terminal.setChartRange('ALL', this)" data-range="ALL" class="range-btn px-2.5 py-1 rounded-lg text-[11px] font-extrabold text-slate-600 hover:text-[#2B5AE2] cursor-pointer">ALL</button>
                             </div>
                         </div>
 
@@ -373,7 +426,7 @@
                                     <h3 class="text-sm font-extrabold text-slate-900">Daily Statistics — Volume & Order Flow</h3>
                                     <p class="text-[11px] text-slate-400">Day-by-day paid collection (&#8377;) and transaction outcomes</p>
                                 </div>
-                                <span id="daily-chart-badge" class="px-2.5 py-1 rounded-full bg-purple-50 text-[#5f259f] text-[10px] font-extrabold">30D Window</span>
+                                <span id="daily-chart-badge" class="px-2.5 py-1 rounded-full bg-blue-50 text-[#2B5AE2] text-[10px] font-extrabold">30D Window</span>
                             </div>
                             <div id="chart-daily" class="min-h-[290px]"></div>
                         </div>
@@ -458,7 +511,7 @@
                                     <input type="text" id="ledger-search" oninput="Terminal.filterLedgerLocal()" placeholder="Search UTR, Order, Name..." class="pp-input !py-2 !pl-8 text-xs w-48 sm:w-56">
                                     <svg class="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
                                 </div>
-                                <button onclick="Terminal.exportLedgerCSV()" class="px-3.5 py-2 rounded-xl bg-purple-50 text-[#5f259f] hover:bg-purple-100 font-extrabold text-xs transition cursor-pointer">
+                                <button onclick="Terminal.exportLedgerCSV()" class="px-3.5 py-2 rounded-xl bg-blue-50 text-[#2B5AE2] hover:bg-blue-100 font-extrabold text-xs transition cursor-pointer">
                                     Export CSV
                                 </button>
                                 <button onclick="Terminal.refreshHistory(this)" class="p-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl cursor-pointer">
@@ -476,9 +529,9 @@
                 <!-- ========================================================= -->
                 <section id="view-themes" class="tab-pane space-y-6">
                     <div class="pp-card p-6 sm:p-8">
-                        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-purple-100">
+                        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-slate-200">
                             <div>
-                                <span class="px-2.5 py-1 rounded-full bg-purple-100 text-[#5f259f] text-[10px] font-extrabold uppercase tracking-wider">UPay 2.0 Checkout Engine</span>
+                                <span class="px-2.5 py-1 rounded-full bg-blue-100 text-[#2B5AE2] text-[10px] font-extrabold uppercase tracking-wider">UPay 2.0 Checkout Engine</span>
                                 <h3 class="text-xl font-extrabold text-slate-900 mt-2">Payment Page Theme Studio</h3>
                                 <p class="text-xs text-slate-500 mt-0.5">Choose from 7 curated checkout themes or design your own custom brand theme. Changes apply immediately without page reload.</p>
                             </div>
@@ -493,7 +546,7 @@
                             <div class="grid grid-cols-2 sm:grid-cols-4 gap-3.5" id="admin-theme-grid">
                                 <%
                                   const themePresets = [
-                                    { id: 'upay2', name: 'UPay 2.0 Royal', colors: ['#5f259f', '#7c3aed', '#f5f0ff'], desc: 'Signature UPay 2.0 Purple' },
+                                    { id: 'upay2', name: 'UPay 2.0 Royal', colors: ['#2B5AE2', '#0760F0', '#f5f0ff'], desc: 'Signature UPay 2.0 Purple' },
                                     { id: 'midnight', name: 'Midnight Dark', colors: ['#0f172a', '#6366f1', '#1e293b'], desc: 'Obsidian Neo-Bank Dark' },
                                     { id: 'emerald', name: 'Emerald Mint', colors: ['#059669', '#10b981', '#ecfdf5'], desc: 'Fresh Fintech Green' },
                                     { id: 'gold', name: 'Royal Gold', colors: ['#b45309', '#f59e0b', '#fffbeb'], desc: 'Warm Luxury Amber' },
@@ -505,7 +558,7 @@
                                 %>
                                 <% themePresets.forEach(tp => { %>
                                 <div onclick="Terminal.selectAdminTheme('<%=tp.id%>')" data-theme-card="<%=tp.id%>"
-                                    class="theme-card-option p-4 rounded-2xl border-2 cursor-pointer transition-all <%=curDefaultTheme === tp.id ? 'border-[#5f259f] bg-purple-50/50 shadow-md' : 'border-slate-200 hover:border-purple-300 bg-white'%>">
+                                    class="theme-card-option p-4 rounded-2xl border-2 cursor-pointer transition-all <%=curDefaultTheme === tp.id ? 'border-[#2B5AE2] bg-blue-50/50 shadow-md' : 'border-slate-200 hover:border-purple-300 bg-white'%>">
                                     <div class="flex items-center gap-1.5 mb-2.5">
                                         <span class="w-5 h-5 rounded-full shadow-xs border border-black/10" style="background:<%=tp.colors[0]%>"></span>
                                         <span class="w-5 h-5 rounded-full shadow-xs border border-black/10" style="background:<%=tp.colors[1]%>"></span>
@@ -520,23 +573,23 @@
                         </div>
 
                         <!-- Custom Theme Builder Controls -->
-                        <div class="mt-8 p-5 rounded-2xl bg-purple-50/50 border border-purple-100 space-y-4">
+                        <div class="mt-8 p-5 rounded-2xl bg-blue-50/50 border border-slate-200 space-y-4">
                             <div class="flex items-center justify-between">
                                 <div>
                                     <h4 class="text-sm font-extrabold text-slate-900">2. Custom Brand Theme Palette Builder</h4>
                                     <p class="text-xs text-slate-500">Used when "Custom Brand" is active or when customers open the Customizer on the payment page</p>
                                 </div>
-                                <span class="text-[11px] font-mono font-bold text-[#5f259f]">Live CSS Variables</span>
+                                <span class="text-[11px] font-mono font-bold text-[#2B5AE2]">Live CSS Variables</span>
                             </div>
 
                             <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
                                 <div>
                                     <label class="text-[10px] font-bold text-slate-500 uppercase">Primary Brand</label>
-                                    <input type="color" id="cust-primary" value="<%=customTheme.primary || '#5f259f'%>" class="w-full h-10 rounded-xl border border-slate-200 cursor-pointer mt-1">
+                                    <input type="color" id="cust-primary" value="<%=customTheme.primary || '#2B5AE2'%>" class="w-full h-10 rounded-xl border border-slate-200 cursor-pointer mt-1">
                                 </div>
                                 <div>
                                     <label class="text-[10px] font-bold text-slate-500 uppercase">Accent Gradient</label>
-                                    <input type="color" id="cust-secondary" value="<%=customTheme.secondary || '#7c3aed'%>" class="w-full h-10 rounded-xl border border-slate-200 cursor-pointer mt-1">
+                                    <input type="color" id="cust-secondary" value="<%=customTheme.secondary || '#0760F0'%>" class="w-full h-10 rounded-xl border border-slate-200 cursor-pointer mt-1">
                                 </div>
                                 <div>
                                     <label class="text-[10px] font-bold text-slate-500 uppercase">Page Backdrop</label>
@@ -572,23 +625,23 @@
                                 <div class="space-y-2.5 pt-2">
                                     <label class="flex items-center justify-between p-3 rounded-xl border border-slate-200 cursor-pointer">
                                         <span class="text-xs font-bold text-slate-700">Allow Customers to Switch Themes (7+ Themes)</span>
-                                        <input type="checkbox" id="cfg-allow-theme" <%=cfg.allowCustomerThemeChange !== false ? 'checked' : ''%> class="accent-[#5f259f] w-4 h-4">
+                                        <input type="checkbox" id="cfg-allow-theme" <%=cfg.allowCustomerThemeChange !== false ? 'checked' : ''%> class="accent-[#2B5AE2] w-4 h-4">
                                     </label>
                                     <label class="flex items-center justify-between p-3 rounded-xl border border-slate-200 cursor-pointer">
                                         <span class="text-xs font-bold text-slate-700">Allow Customer Custom Theme Builder</span>
-                                        <input type="checkbox" id="cfg-allow-custom" <%=cfg.allowCustomTheme !== false ? 'checked' : ''%> class="accent-[#5f259f] w-4 h-4">
+                                        <input type="checkbox" id="cfg-allow-custom" <%=cfg.allowCustomTheme !== false ? 'checked' : ''%> class="accent-[#2B5AE2] w-4 h-4">
                                     </label>
                                     <label class="flex items-center justify-between p-3 rounded-xl border border-slate-200 cursor-pointer">
                                         <span class="text-xs font-bold text-slate-700">Enable Promo Code / Discount Box on Checkout</span>
-                                        <input type="checkbox" id="cfg-enable-coupons" <%=cfg.enableCoupons !== false ? 'checked' : ''%> class="accent-[#5f259f] w-4 h-4">
+                                        <input type="checkbox" id="cfg-enable-coupons" <%=cfg.enableCoupons !== false ? 'checked' : ''%> class="accent-[#2B5AE2] w-4 h-4">
                                     </label>
                                     <label class="flex items-center justify-between p-3 rounded-xl border border-slate-200 cursor-pointer">
                                         <span class="text-xs font-bold text-slate-700">Enable Customer Tip / Gratuity Selector</span>
-                                        <input type="checkbox" id="cfg-enable-tips" <%=cfg.enableTips !== false ? 'checked' : ''%> class="accent-[#5f259f] w-4 h-4">
+                                        <input type="checkbox" id="cfg-enable-tips" <%=cfg.enableTips !== false ? 'checked' : ''%> class="accent-[#2B5AE2] w-4 h-4">
                                     </label>
                                     <label class="flex items-center justify-between p-3 rounded-xl border border-slate-200 cursor-pointer">
                                         <span class="text-xs font-bold text-slate-700">Enable Split Bill Calculator on Checkout</span>
-                                        <input type="checkbox" id="cfg-enable-split" <%=cfg.enableSplitBill !== false ? 'checked' : ''%> class="accent-[#5f259f] w-4 h-4">
+                                        <input type="checkbox" id="cfg-enable-split" <%=cfg.enableSplitBill !== false ? 'checked' : ''%> class="accent-[#2B5AE2] w-4 h-4">
                                     </label>
                                 </div>
                             </div>
@@ -601,7 +654,7 @@
                                             <p class="text-xs font-extrabold text-slate-800">Pass Convenience Fee to Customer</p>
                                             <p class="text-[11px] text-slate-500">Automatically adds a % processing surcharge to order total</p>
                                         </div>
-                                        <input type="checkbox" id="cfg-pass-fee" <%=cfg.passFeeToCustomer ? 'checked' : ''%> class="accent-[#5f259f] w-4 h-4">
+                                        <input type="checkbox" id="cfg-pass-fee" <%=cfg.passFeeToCustomer ? 'checked' : ''%> class="accent-[#2B5AE2] w-4 h-4">
                                     </label>
                                     <div>
                                         <label class="text-[10px] font-bold text-slate-500 uppercase">Convenience Fee Percentage (%)</label>
@@ -628,9 +681,9 @@
                 <section id="view-links" class="tab-pane space-y-6">
                     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
                         <div class="lg:col-span-4 pp-card p-6 space-y-4 h-fit">
-                            <span class="px-2.5 py-1 rounded-full bg-purple-100 text-[#5f259f] text-[10px] font-extrabold uppercase">Manual Payment Link</span>
+                            <span class="px-2.5 py-1 rounded-full bg-blue-100 text-[#2B5AE2] text-[10px] font-extrabold uppercase">Manual Payment Link</span>
                             <h3 class="text-lg font-extrabold text-slate-900">Create Payment Link</h3>
-                            <p class="text-xs text-slate-500">Manual payment links automatically redirect customers to <code class="mono font-bold text-[#5f259f]">/pay/thanks</code> after verification (API orders redirect to your configured webhook/redirect URL).</p>
+                            <p class="text-xs text-slate-500">Manual payment links automatically redirect customers to <code class="mono font-bold text-[#2B5AE2]">/pay/thanks</code> after verification (API orders redirect to your configured webhook/redirect URL).</p>
 
                             <form onsubmit="Terminal.createPaymentLink(event)" class="space-y-3.5 pt-2">
                                 <div>
@@ -657,7 +710,7 @@
                                     <h3 class="text-base font-extrabold text-slate-900">Payment Links & Complete Order Details</h3>
                                     <p class="text-xs text-slate-500">Displays live Payment Status, UTR, Payer details, Timestamps, and Redirect route for each link</p>
                                 </div>
-                                <button onclick="Terminal.loadPaymentLinks()" class="px-3.5 py-2 rounded-xl bg-purple-50 text-[#5f259f] font-extrabold text-xs cursor-pointer">
+                                <button onclick="Terminal.loadPaymentLinks()" class="px-3.5 py-2 rounded-xl bg-blue-50 text-[#2B5AE2] font-extrabold text-xs cursor-pointer">
                                     Refresh Links
                                 </button>
                             </div>
@@ -723,17 +776,17 @@
                 <section id="view-settlements" class="tab-pane space-y-6">
                     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
                         <div class="lg:col-span-5 pp-card p-6 space-y-4 h-fit">
-                            <span class="px-2.5 py-1 rounded-full bg-purple-100 text-[#5f259f] text-[10px] font-extrabold uppercase">Instant Liquidity</span>
+                            <span class="px-2.5 py-1 rounded-full bg-blue-100 text-[#2B5AE2] text-[10px] font-extrabold uppercase">Instant Liquidity</span>
                             <h3 class="text-lg font-extrabold text-slate-900">Withdraw to Settlement Bank</h3>
                             <p class="text-xs text-slate-500">Transfer collected wallet liquidity directly to your linked bank account via IMPS, NEFT, or RTGS.</p>
 
-                            <div class="p-4 rounded-2xl bg-purple-50/70 border border-purple-100 flex items-center justify-between">
+                            <div class="p-4 rounded-2xl bg-blue-50/70 border border-slate-200 flex items-center justify-between">
                                 <div>
                                     <p class="text-[10px] font-bold text-slate-500 uppercase">Destination Bank</p>
                                     <p class="text-sm font-extrabold text-slate-900"><%=user.bank?.bank || 'No Bank Linked'%></p>
                                     <p class="text-xs mono text-slate-500"><%=user.bank?.account ? '•••• ' + user.bank.account.slice(-4) + ' (' + user.bank.ifsc + ')' : 'Configure in Logo, Profile & UPI Rails'%></p>
                                 </div>
-                                <button onclick="Terminal.nav('profile'); Terminal.subProfile('banking')" class="text-xs font-extrabold text-[#5f259f] hover:underline cursor-pointer">Edit</button>
+                                <button onclick="Terminal.nav('profile'); Terminal.subProfile('banking')" class="text-xs font-extrabold text-[#2B5AE2] hover:underline cursor-pointer">Edit</button>
                             </div>
 
                             <form onsubmit="Terminal.requestWithdrawal(event)" class="space-y-3.5">
@@ -772,7 +825,7 @@
                                 <h3 class="text-lg font-extrabold text-slate-900">Customer Directory & Loyalty Insights</h3>
                                 <p class="text-xs text-slate-500">Aggregated payer profiles, total volume, and checkout star ratings</p>
                             </div>
-                            <button onclick="Terminal.loadCustomers()" class="px-4 py-2 rounded-xl bg-purple-50 text-[#5f259f] font-extrabold text-xs cursor-pointer">
+                            <button onclick="Terminal.loadCustomers()" class="px-4 py-2 rounded-xl bg-blue-50 text-[#2B5AE2] font-extrabold text-xs cursor-pointer">
                                 Refresh CRM
                             </button>
                         </div>
@@ -791,7 +844,7 @@
                                 <h3 class="text-lg font-extrabold text-slate-900 mt-1">Disputes, Customer Screenshots & UTR Verification Desk</h3>
                                 <p class="text-xs text-slate-500">Customer disputes with uploaded screenshots and UTRs never resolve automatically — review the screenshot and UTR below to Approve, Refund, or Reject.</p>
                             </div>
-                            <button onclick="Terminal.loadDisputes()" class="px-4 py-2 rounded-xl bg-purple-50 text-[#5f259f] font-extrabold text-xs cursor-pointer">
+                            <button onclick="Terminal.loadDisputes()" class="px-4 py-2 rounded-xl bg-blue-50 text-[#2B5AE2] font-extrabold text-xs cursor-pointer">
                                 Sync Tickets
                             </button>
                         </div>
@@ -811,31 +864,31 @@
                                     <h3 class="text-base font-extrabold text-slate-900">API Credentials & Key Rotation</h3>
                                     <p class="text-xs text-slate-500">Authenticate `/api/create-order` & verify HMAC signatures</p>
                                 </div>
-                                <a href="/documentation.html" target="_blank" class="text-xs font-extrabold text-[#5f259f] hover:underline">API Docs &nearr;</a>
+                                <a href="/documentation.html" target="_blank" class="text-xs font-extrabold text-[#2B5AE2] hover:underline">API Docs &nearr;</a>
                             </div>
 
                             <div class="space-y-3">
                                 <div>
                                     <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Secret API Key</label>
-                                    <div class="mt-1 flex items-center justify-between bg-purple-50/60 border border-purple-100 p-3 rounded-xl mono text-xs text-slate-800">
+                                    <div class="mt-1 flex items-center justify-between bg-blue-50/60 border border-slate-200 p-3 rounded-xl mono text-xs text-slate-800">
                                         <span id="api-key-display" class="truncate mr-2"><%=user.api%></span>
                                         <div class="flex items-center gap-2 shrink-0">
-                                            <button onclick="Terminal.copy(document.getElementById('api-key-display').innerText)" class="text-xs font-extrabold text-[#5f259f] cursor-pointer">Copy</button>
+                                            <button onclick="Terminal.copy(document.getElementById('api-key-display').innerText)" class="text-xs font-extrabold text-[#2B5AE2] cursor-pointer">Copy</button>
                                             <button onclick="Terminal.rotateKey()" class="text-xs font-extrabold text-rose-600 hover:underline cursor-pointer">Rotate Key</button>
                                         </div>
                                     </div>
                                 </div>
                                 <div>
                                     <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Merchant Identifier (MID)</label>
-                                    <div class="mt-1 flex items-center justify-between bg-purple-50/60 border border-purple-100 p-3 rounded-xl mono text-xs text-slate-800">
+                                    <div class="mt-1 flex items-center justify-between bg-blue-50/60 border border-slate-200 p-3 rounded-xl mono text-xs text-slate-800">
                                         <span><%=user.MID%></span>
-                                        <button onclick="Terminal.copy('<%=user.MID%>')" class="text-xs font-extrabold text-[#5f259f] cursor-pointer">Copy</button>
+                                        <button onclick="Terminal.copy('<%=user.MID%>')" class="text-xs font-extrabold text-[#2B5AE2] cursor-pointer">Copy</button>
                                     </div>
                                 </div>
                             </div>
 
                             <!-- Webhook Config & Live HMAC Simulator -->
-                            <div class="pt-4 border-t border-purple-100 space-y-3">
+                            <div class="pt-4 border-t border-slate-200 space-y-3">
                                 <h4 class="text-sm font-extrabold text-slate-900">API Order Webhook & Redirect Endpoints</h4>
                                 <p class="text-[11px] text-slate-500">Orders created via <code class="mono font-bold">/api/create-order</code> redirect users to the URL below. Manual Admin Payment Links always redirect to <code class="mono font-bold">/pay/thanks</code>.</p>
                                 <div>
@@ -889,10 +942,10 @@
                                 <input type="text" id="sec-ips" value="<%=sec.ipWhitelist || ''%>" placeholder="e.g. 103.21.244.0, 192.0.2.1 (Leave blank for all)" class="pp-input mt-1 mono">
                             </div>
 
-                            <div class="p-3.5 rounded-2xl bg-purple-50/50 border border-purple-100 space-y-2.5">
+                            <div class="p-3.5 rounded-2xl bg-blue-50/50 border border-slate-200 space-y-2.5">
                                 <label class="flex items-center justify-between cursor-pointer">
                                     <span class="text-xs font-extrabold text-slate-800">Auto-Settlement Rule</span>
-                                    <input type="checkbox" id="sec-autosettle" <%=sec.autoSettleEnabled ? 'checked' : ''%> class="accent-[#5f259f] w-4 h-4">
+                                    <input type="checkbox" id="sec-autosettle" <%=sec.autoSettleEnabled ? 'checked' : ''%> class="accent-[#2B5AE2] w-4 h-4">
                                 </label>
                                 <div>
                                     <label class="text-[10px] font-bold text-slate-500 uppercase">Auto-Settle When Balance Exceeds (&#8377;)</label>
@@ -918,9 +971,9 @@
                                 </div>
                                 <p class="text-xs text-slate-500 mt-0.5">Off by default. Protect your merchant login with an Authenticator App (TOTP) or Passkey, and skip 2FA on remembered devices.</p>
                             </div>
-                            <label class="flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-purple-50/70 border border-purple-100 cursor-pointer shrink-0">
+                            <label class="flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-blue-50/70 border border-slate-200 cursor-pointer shrink-0">
                                 <span class="text-xs font-extrabold text-slate-800">Require 2FA on Login</span>
-                                <input type="checkbox" id="twofa-master-toggle" <%=twofa.enabled ? 'checked' : ''%> onchange="Terminal.toggle2FA(this.checked)" class="accent-[#5f259f] w-4 h-4 cursor-pointer">
+                                <input type="checkbox" id="twofa-master-toggle" <%=twofa.enabled ? 'checked' : ''%> onchange="Terminal.toggle2FA(this.checked)" class="accent-[#2B5AE2] w-4 h-4 cursor-pointer">
                             </label>
                         </div>
 
@@ -943,15 +996,15 @@
                                     </button>
                                 </div>
 
-                                <div id="twofa-app-setup-box" class="hidden space-y-3 p-4 rounded-2xl bg-white border border-purple-200">
+                                <div id="twofa-app-setup-box" class="hidden space-y-3 p-4 rounded-2xl bg-white border border-blue-200">
                                     <div class="flex flex-col sm:flex-row items-center gap-4">
                                         <img id="twofa-qr-img" src="" alt="2FA QR Code" class="w-36 h-36 rounded-xl border border-slate-200 p-1.5 bg-white shrink-0">
                                         <div class="space-y-2 text-xs">
                                             <p class="font-extrabold text-slate-800">1. Scan QR code in your Authenticator App</p>
                                             <p class="text-[11px] text-slate-500">Or enter this manual setup key:</p>
                                             <div class="flex items-center gap-1.5">
-                                                <code id="twofa-manual-secret" class="px-2.5 py-1 rounded-lg bg-slate-100 text-[#5f259f] font-bold text-[11px] mono break-all"></code>
-                                                <button type="button" onclick="Terminal.copyTotpSecret()" class="px-2 py-1 rounded-lg bg-purple-100 text-[#5f259f] font-extrabold text-[10px] cursor-pointer shrink-0">Copy</button>
+                                                <code id="twofa-manual-secret" class="px-2.5 py-1 rounded-lg bg-slate-100 text-[#2B5AE2] font-bold text-[11px] mono break-all"></code>
+                                                <button type="button" onclick="Terminal.copyTotpSecret()" class="px-2 py-1 rounded-lg bg-blue-100 text-[#2B5AE2] font-extrabold text-[10px] cursor-pointer shrink-0">Copy</button>
                                             </div>
                                         </div>
                                     </div>
@@ -981,14 +1034,14 @@
                                         <p class="text-sm font-extrabold text-slate-900">Passkeys in 2FA (WebAuthn)</p>
                                         <p class="text-[11px] text-slate-500">Use Face ID, Touch ID, Windows Hello, Android Biometrics, or Security Keys</p>
                                     </div>
-                                    <span id="twofa-passkey-count" class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-purple-100 text-[#5f259f]">
+                                    <span id="twofa-passkey-count" class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-blue-100 text-[#2B5AE2]">
                                         <%=(twofa.passkeys || []).length%> Registered
                                     </span>
                                 </div>
 
                                 <div class="flex gap-2">
                                     <input type="text" id="passkey-name-input" placeholder="Passkey label (e.g. MacBook Touch ID)" class="pp-input text-xs">
-                                    <button type="button" id="add-passkey-btn" onclick="Terminal.registerPasskey()" class="px-4 py-2.5 rounded-xl bg-[#5f259f] text-white font-extrabold text-xs hover:opacity-95 transition cursor-pointer shrink-0">
+                                    <button type="button" id="add-passkey-btn" onclick="Terminal.registerPasskey()" class="px-4 py-2.5 rounded-xl bg-[#2B5AE2] text-white font-extrabold text-xs hover:opacity-95 transition cursor-pointer shrink-0">
                                         + Add Passkey
                                     </button>
                                 </div>
@@ -1021,32 +1074,32 @@
                 <!-- TAB 10: MERCHANT LOGO/PIC UPLOAD, PROFILE & UPI RAILS     -->
                 <!-- ========================================================= -->
                 <section id="view-profile" class="tab-pane max-w-3xl mx-auto">
-                    <div class="flex flex-wrap bg-purple-100/70 p-1 rounded-2xl w-fit mb-6 border border-purple-200/50">
-                        <button onclick="Terminal.subProfile('identity')" id="sub-nav-identity" class="sub-trigger px-4 py-2 rounded-xl font-extrabold text-xs bg-white shadow-xs text-[#5f259f] transition-all cursor-pointer">Logo & Merchant Identity</button>
-                        <button onclick="Terminal.subProfile('banking')" id="sub-nav-banking" class="sub-trigger px-4 py-2 rounded-xl font-extrabold text-xs text-slate-600 hover:text-[#5f259f] transition-all cursor-pointer">Settlement Bank</button>
-                        <button onclick="Terminal.subProfile('paytm')" id="sub-nav-paytm" class="sub-trigger px-4 py-2 rounded-xl font-extrabold text-xs text-slate-600 hover:text-[#5f259f] transition-all cursor-pointer">Payment Providers (Paytm & BharatPe)</button>
+                    <div class="flex flex-wrap bg-blue-100/70 p-1 rounded-2xl w-fit mb-6 border border-blue-200/50">
+                        <button onclick="Terminal.subProfile('identity')" id="sub-nav-identity" class="sub-trigger px-4 py-2 rounded-xl font-extrabold text-xs bg-white shadow-xs text-[#2B5AE2] transition-all cursor-pointer">Logo & Merchant Identity</button>
+                        <button onclick="Terminal.subProfile('banking')" id="sub-nav-banking" class="sub-trigger px-4 py-2 rounded-xl font-extrabold text-xs text-slate-600 hover:text-[#2B5AE2] transition-all cursor-pointer">Settlement Bank</button>
+                        <button onclick="Terminal.subProfile('paytm')" id="sub-nav-paytm" class="sub-trigger px-4 py-2 rounded-xl font-extrabold text-xs text-slate-600 hover:text-[#2B5AE2] transition-all cursor-pointer">Paytm UPI & App Password</button>
                     </div>
 
                     <!-- Sub-pane 1: Logo Upload & Identity -->
                     <div id="sub-view-identity" class="sub-pane pp-card p-6 sm:p-8 space-y-6">
                         <!-- Merchant Logo / Profile Picture Uploader -->
-                        <div class="p-5 rounded-2xl bg-purple-50/60 border border-purple-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div class="p-5 rounded-2xl bg-blue-50/60 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                             <div class="flex items-center gap-4">
                                 <div class="relative group">
-                                    <img id="profile-main-avatar" src="<%=(user.pic)?user.pic:`https://ui-avatars.com/api/?name=${user.firstname}+${user.lastname}&background=5f259f&color=fff&bold=true`%>" class="w-20 h-20 rounded-2xl object-cover border-2 border-purple-200 shadow-md bg-white">
-                                    <label for="logo-file-input" class="absolute -bottom-1.5 -right-1.5 w-8 h-8 rounded-xl bg-[#5f259f] text-white flex items-center justify-center shadow cursor-pointer hover:scale-105 transition" title="Upload New Logo">
+                                    <img id="profile-main-avatar" src="<%=(user.pic)?user.pic:`https://ui-avatars.com/api/?name=${user.firstname}+${user.lastname}&background=5f259f&color=fff&bold=true`%>" class="w-20 h-20 rounded-2xl object-cover border-2 border-blue-200 shadow-md bg-white">
+                                    <label for="logo-file-input" class="absolute -bottom-1.5 -right-1.5 w-8 h-8 rounded-xl bg-[#2B5AE2] text-white flex items-center justify-center shadow cursor-pointer hover:scale-105 transition" title="Upload New Logo">
                                         📷
                                     </label>
                                 </div>
                                 <div>
-                                    <span class="px-2 py-0.5 rounded-full bg-purple-100 text-[#5f259f] text-[10px] font-extrabold uppercase">Brand Identity</span>
+                                    <span class="px-2 py-0.5 rounded-full bg-blue-100 text-[#2B5AE2] text-[10px] font-extrabold uppercase">Brand Identity</span>
                                     <h3 class="text-base font-extrabold text-slate-900 mt-1">Merchant Logo & Profile Picture</h3>
                                     <p class="text-xs text-slate-500">Displayed on your Admin Panel and all Customer Payment Pages</p>
                                 </div>
                             </div>
 
                             <div class="flex flex-col gap-2 sm:w-64">
-                                <input type="file" id="logo-file-input" accept="image/*" onchange="Terminal.handleLogoFileSelect(event)" class="text-xs file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-extrabold file:bg-[#5f259f] file:text-white cursor-pointer">
+                                <input type="file" id="logo-file-input" accept="image/*" onchange="Terminal.handleLogoFileSelect(event)" class="text-xs file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-extrabold file:bg-[#2B5AE2] file:text-white cursor-pointer">
                                 <div class="flex gap-1.5">
                                     <input type="url" id="logo-url-input" placeholder="Or paste Logo Image URL..." class="pp-input !py-1.5 !px-2.5 text-xs">
                                     <button type="button" onclick="Terminal.saveLogoFromUrl()" class="px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-extrabold cursor-pointer shrink-0">Save</button>
@@ -1119,138 +1172,71 @@
                         </form>
                     </div>
 
-                    <!-- Sub-pane 3: Embedded UPI & Paytm Gateway Config (No Page Reload!) -->
+                    <!-- Sub-pane 3: Paytm UPI & 16-Digit Gmail App Password Setup -->
                     <div id="sub-view-paytm" class="sub-pane pp-card p-6 sm:p-8 hidden">
                         <div class="flex items-start justify-between gap-3 mb-6">
                             <div>
-                                <span class="px-2.5 py-1 rounded-full bg-purple-100 text-[#5f259f] text-[10px] font-extrabold uppercase">Paytm Business • Gmail Email Verification</span>
-                                <h3 class="text-base font-extrabold text-slate-900 mt-2">Paytm UPI & Gmail Verification Setup</h3>
-                                <p class="text-xs text-slate-500 mt-0.5">Connect your Paytm-registered Gmail (read-only) and enter your UPI ID or upload your Paytm QR code. No Paytm MID or Paytm API polling needed.</p>
+                                <span class="px-2.5 py-1 rounded bg-blue-50 text-[#2B5AE2] text-[10px] font-bold uppercase tracking-wider">Paytm Business • IMAP Verification</span>
+                                <h3 class="text-base font-bold text-slate-900 mt-2">Paytm UPI &amp; 16-Digit Gmail App Password</h3>
+                                <p class="text-xs text-slate-500 mt-0.5">Connect your Paytm-registered Gmail using a 16-digit Google App Password and upload your Paytm QR or enter your UPI ID. Payments auto-verify from Paytm emails with zero Paytm API polling.</p>
                             </div>
-                            <span id="paytm-gmail-badge" class="px-2.5 py-1 rounded-full text-[10px] font-extrabold shrink-0 <%= user.paytm?.gmail?.isConnected ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700' %>">
-                                <%= user.paytm?.gmail?.isConnected ? 'GMAIL CONNECTED' : 'GMAIL NOT LINKED' %>
+                            <span id="paytm-gmail-badge" class="px-2.5 py-1 rounded text-[10px] font-bold shrink-0 <%= user.paytm?.gmail?.isConnected ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-700 border border-amber-200' %>">
+                                <%= user.paytm?.gmail?.isConnected ? 'IMAP CONNECTED' : 'NOT CONNECTED' %>
                             </span>
                         </div>
 
-                        <!-- Step 1: Paytm Email Verification Method (Auto-Forward / IMAP App Password / OAuth) -->
-                        <% const _gmailMethod = user.paytm?.gmail?.method || (user.paytm?.gmail?.appPassword ? 'IMAP_APP_PASSWORD' : user.paytm?.gmail?.refreshToken ? 'OAUTH' : 'AUTO_FORWARD'); %>
-                        <div class="mb-6 p-4 rounded-2xl border <%= user.paytm?.gmail?.isConnected ? 'bg-emerald-50/70 border-emerald-200' : 'bg-purple-50/60 border-purple-200' %> space-y-4">
+                        <!-- Step 1: 16-Digit Google App Password (IMAP Only) -->
+                        <div class="mb-6 p-4 rounded-lg border <%= user.paytm?.gmail?.isConnected ? 'bg-emerald-50/50 border-emerald-200' : 'bg-slate-50 border-slate-200' %> space-y-3.5">
                             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                                 <div>
-                                    <p class="text-xs font-extrabold text-slate-900">Step 1: Paytm Email Verification (Zero Paytm API Hits)</p>
+                                    <p class="text-xs font-bold text-slate-900">Step 1: Connect Gmail with 16-Digit App Password</p>
                                     <p id="paytm-gmail-status-text" class="text-[11px] text-slate-600 mt-0.5">
                                         <% if (user.paytm?.gmail?.isConnected) { %>
-                                            Active (<span class="font-extrabold text-emerald-700"><%= _gmailMethod %></span>): <span class="mono font-bold text-emerald-700"><%= user.paytm.gmail.email || user.paytm.gmail.forwardFromEmail || 'Connected' %></span>
+                                            Connected Gmail: <span class="mono font-bold text-emerald-700"><%= user.paytm.gmail.email %></span> (Read-only IMAP)
                                         <% } else { %>
-                                            Choose any verification method below — Auto-Forward &amp; App Password work for every Gmail without Google OAuth verification.
+                                            Create a 16-digit App Password at <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener" class="text-[#2B5AE2] font-semibold underline">myaccount.google.com/apppasswords</a> (requires 2-Step Verification). Stored AES-256 encrypted.
                                         <% } %>
                                     </p>
                                 </div>
                                 <div class="flex items-center gap-2 self-start sm:self-auto shrink-0">
                                     <button type="button" id="paytm-test-mail-btn" onclick="Terminal.testLatestPaytmEmail()"
-                                        class="px-3 py-1.5 rounded-xl bg-white border border-purple-200 text-[#5f259f] text-[11px] font-extrabold hover:bg-purple-50 transition cursor-pointer">
+                                        class="px-3 py-1.5 rounded-md bg-white border border-slate-300 text-[#2B5AE2] text-[11px] font-semibold hover:bg-blue-50 transition cursor-pointer">
                                         Test Latest Mail
                                     </button>
                                     <% if (user.paytm?.gmail?.isConnected) { %>
                                     <button type="button" id="paytm-gmail-disconnect-btn" onclick="Terminal.disconnectPaytmGmail()"
-                                        class="px-3 py-1.5 rounded-xl bg-rose-100 text-rose-700 text-[11px] font-extrabold hover:bg-rose-200 transition cursor-pointer">
+                                        class="px-3 py-1.5 rounded-md bg-rose-50 border border-rose-200 text-rose-700 text-[11px] font-semibold hover:bg-rose-100 transition cursor-pointer">
                                         Disconnect
                                     </button>
                                     <% } %>
                                 </div>
                             </div>
 
-                            <!-- 3-Method Tab Switcher -->
-                            <div class="grid grid-cols-3 gap-1.5 bg-white/80 p-1 rounded-xl border border-slate-200">
-                                <button type="button" id="ptm-tab-forward" onclick="Terminal.switchPaytmMethod('forward')"
-                                    class="px-2 py-2 rounded-lg text-[11px] font-extrabold transition cursor-pointer <%= _gmailMethod === 'AUTO_FORWARD' || _gmailMethod === 'NONE' ? 'bg-[#5f259f] text-white' : 'text-slate-600 hover:text-[#5f259f]' %>">
-                                    Auto-Forward
-                                </button>
-                                <button type="button" id="ptm-tab-imap" onclick="Terminal.switchPaytmMethod('imap')"
-                                    class="px-2 py-2 rounded-lg text-[11px] font-extrabold transition cursor-pointer <%= _gmailMethod === 'IMAP_APP_PASSWORD' ? 'bg-[#5f259f] text-white' : 'text-slate-600 hover:text-[#5f259f]' %>">
-                                    App Password
-                                </button>
-                                <button type="button" id="ptm-tab-oauth" onclick="Terminal.switchPaytmMethod('oauth')"
-                                    class="px-2 py-2 rounded-lg text-[11px] font-extrabold transition cursor-pointer <%= _gmailMethod === 'OAUTH' ? 'bg-[#5f259f] text-white' : 'text-slate-600 hover:text-[#5f259f]' %>">
-                                    Gmail OAuth
-                                </button>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                <input type="email" id="paytm-imap-email" value="<%= user.paytm?.gmail?.email || '' %>"
+                                    placeholder="Paytm-registered Gmail (e.g. merchant@gmail.com)" class="pp-input mono text-xs">
+                                <input type="password" id="paytm-imap-pass" placeholder="16-digit Google App Password (xxxx xxxx xxxx xxxx)" class="pp-input mono text-xs">
                             </div>
-
-                            <!-- Panel A: Gmail Auto-Forwarding -->
-                            <div id="ptm-panel-forward" class="space-y-3 <%= (_gmailMethod === 'AUTO_FORWARD' || _gmailMethod === 'NONE') ? '' : 'hidden' %>">
-                                <div class="p-3 rounded-xl bg-white border border-purple-100 space-y-2">
-                                    <div class="flex items-center justify-between gap-2">
-                                        <span class="text-[10px] font-extrabold text-slate-500 uppercase">UPay Forwarding Inbox</span>
-                                        <button type="button" onclick="Terminal.copyText('<%= centralForwardEmail || '' %>', 'Forwarding email copied!')"
-                                            class="px-2.5 py-1 rounded-lg bg-purple-50 text-[#5f259f] text-[10px] font-extrabold hover:bg-purple-100 cursor-pointer">
-                                            Copy Email
-                                        </button>
-                                    </div>
-                                    <p class="mono text-xs font-bold text-slate-900 break-all"><%= centralForwardEmail || 'Set EMAIL & GOOGLE_APP_PASSWORD in .env' %></p>
-                                    <ol class="text-[11px] text-slate-600 space-y-1 list-decimal list-inside pt-1">
-                                        <li>Gmail Settings &rarr; <b>Forwarding and POP/IMAP</b> &rarr; Add forwarding address above.</li>
-                                        <li>Enter your Paytm Gmail below &amp; click <b>Fetch Code</b> to get Google&apos;s verification code.</li>
-                                        <li>Create a Gmail filter: <b>From:</b> <span class="mono">no-reply@paytm.com</span> &rarr; <b>Forward to</b> UPay email.</li>
-                                    </ol>
-                                </div>
-                                <div class="flex flex-col sm:flex-row gap-2">
-                                    <input type="email" id="paytm-fwd-email" value="<%= user.paytm?.gmail?.forwardFromEmail || user.paytm?.gmail?.email || '' %>"
-                                        placeholder="Your Paytm-registered Gmail (e.g. merchant@gmail.com)" class="pp-input mono text-xs flex-1">
-                                    <button type="button" onclick="Terminal.fetchPaytmForwardCode()"
-                                        class="px-3.5 py-2.5 rounded-xl bg-white border border-purple-200 text-[#5f259f] text-xs font-extrabold hover:bg-purple-50 transition cursor-pointer shrink-0">
-                                        Fetch Code
-                                    </button>
-                                    <button type="button" onclick="Terminal.savePaytmForward()"
-                                        class="px-4 py-2.5 rounded-xl bg-[#5f259f] text-white text-xs font-extrabold hover:bg-purple-800 transition cursor-pointer shrink-0">
-                                        Save Auto-Forward
-                                    </button>
-                                </div>
-                                <div id="paytm-fwd-code-box" class="hidden p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 font-semibold"></div>
-                            </div>
-
-                            <!-- Panel B: Gmail App Password (IMAP) -->
-                            <div id="ptm-panel-imap" class="space-y-3 <%= _gmailMethod === 'IMAP_APP_PASSWORD' ? '' : 'hidden' %>">
-                                <p class="text-[11px] text-slate-600">
-                                    Generate a 16-digit App Password at <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener" class="text-[#5f259f] font-bold underline">myaccount.google.com/apppasswords</a> (requires 2-Step Verification). Stored AES-256 encrypted; read-only IMAP check.
-                                </p>
-                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                                    <input type="email" id="paytm-imap-email" value="<%= user.paytm?.gmail?.email || '' %>"
-                                        placeholder="Paytm-registered Gmail" class="pp-input mono text-xs">
-                                    <input type="password" id="paytm-imap-pass" placeholder="16-digit Google App Password" class="pp-input mono text-xs">
-                                </div>
-                                <button type="button" id="paytm-imap-save-btn" onclick="Terminal.savePaytmImap()"
-                                    class="w-full py-2.5 rounded-xl bg-slate-900 text-white text-xs font-extrabold hover:bg-slate-800 transition cursor-pointer">
-                                    Test &amp; Connect Gmail IMAP
-                                </button>
-                            </div>
-
-                            <!-- Panel C: Google OAuth (Test Users / Verified App) -->
-                            <div id="ptm-panel-oauth" class="space-y-2.5 <%= _gmailMethod === 'OAUTH' ? '' : 'hidden' %>">
-                                <p class="text-[11px] text-slate-600">
-                                    Connect via Google OAuth (<span class="mono">gmail.readonly</span>). Requires your Gmail to be added as a Test User in Google Cloud Console unless the app is Google-verified.
-                                </p>
-                                <a href="/user/dashboard/paytm/gmail/auth?returnTo=dashboard"
-                                    class="w-full py-2.5 px-4 rounded-xl bg-slate-900 text-white text-xs font-extrabold hover:bg-slate-800 transition inline-flex items-center justify-center gap-2">
-                                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
-                                    <span><%= user.paytm?.gmail?.isConnected && _gmailMethod === 'OAUTH' ? 'Reconnect Gmail via OAuth' : 'Connect Paytm Gmail via OAuth' %></span>
-                                </a>
-                            </div>
+                            <button type="button" id="paytm-imap-save-btn" onclick="Terminal.savePaytmImap()"
+                                class="w-full py-2.5 rounded-md bg-[#1B223C] text-white text-xs font-semibold hover:bg-[#0E1325] transition cursor-pointer">
+                                Test &amp; Connect 16-Digit App Password
+                            </button>
                         </div>
 
                         <!-- Step 2: UPI ID or Upload Paytm QR -->
                         <form onsubmit="Terminal.savePaytmRails(event)" class="space-y-4">
-                            <div class="p-4 rounded-2xl border border-dashed border-purple-300 bg-purple-50/40">
+                            <div class="p-4 rounded-lg border border-dashed border-blue-300 bg-blue-50/40">
                                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                                     <div>
-                                        <p class="text-xs font-extrabold text-slate-900">Step 2: Upload Paytm QR Code (Auto-Extract UPI ID)</p>
+                                        <p class="text-xs font-bold text-slate-900">Step 2: Upload Paytm QR Code (Auto-Extract UPI ID)</p>
                                         <p class="text-[11px] text-slate-500 mt-0.5">Upload your Paytm Business QR image (PNG/JPG/WebP) to extract your UPI ID automatically, or type it below.</p>
                                     </div>
-                                    <label class="px-4 py-2 rounded-xl bg-white border border-purple-200 text-[#5f259f] text-xs font-extrabold hover:bg-purple-50 transition cursor-pointer shrink-0 text-center">
+                                    <label class="px-4 py-2 rounded-md bg-white border border-blue-200 text-[#2B5AE2] text-xs font-semibold hover:bg-blue-50 transition cursor-pointer shrink-0 text-center">
                                         Upload Paytm QR
                                         <input type="file" id="paytm-qr-upload-input" accept="image/*" onchange="Terminal.handlePaytmQrUpload(event)" class="hidden">
                                     </label>
                                 </div>
-                                <p id="paytm-qr-extract-status" class="hidden text-[11px] font-bold text-emerald-700 mt-2"></p>
+                                <p id="paytm-qr-extract-status" class="hidden text-[11px] font-semibold text-emerald-700 mt-2"></p>
                             </div>
 
                             <div>
@@ -1262,100 +1248,18 @@
                                 <label class="text-[10px] font-bold text-slate-500 uppercase">Secondary Fallback UPI ID (Optional)</label>
                                 <input type="text" id="paytm-fallback-input" value="<%=user.paytm?.fallbackUPI || ''%>" placeholder="backupmerchant@ybl" class="pp-input mt-1 mono">
                             </div>
-                            <label class="flex items-center justify-between p-3 rounded-xl border border-slate-200 cursor-pointer">
-                                <span class="text-xs font-bold text-slate-700">Enable Automatic UPI Rail Failover</span>
-                                <input type="checkbox" id="paytm-failover-input" <%=user.paytm?.autoFailover !== false ? 'checked' : ''%> class="accent-[#5f259f] w-4 h-4">
+                            <label class="flex items-center justify-between p-3 rounded-md border border-slate-200 cursor-pointer">
+                                <span class="text-xs font-semibold text-slate-700">Enable Automatic UPI Rail Failover</span>
+                                <input type="checkbox" id="paytm-failover-input" <%=user.paytm?.autoFailover !== false ? 'checked' : ''%> class="accent-[#2B5AE2] w-4 h-4">
                             </label>
-                            <button type="submit" class="w-full pp-btn-primary py-3.5 text-xs">
-                                Save Paytm UPI & Generate Test QR
+                            <button type="submit" class="w-full pp-btn-primary py-3 text-xs">
+                                Save Paytm UPI &amp; Generate Test QR
                             </button>
                         </form>
 
-                        <div id="paytm-qr-preview-box" class="hidden mt-6 p-5 rounded-2xl bg-purple-50 border border-purple-100 text-center">
-                            <p class="text-xs font-extrabold text-[#5f259f] mb-2">Live Merchant Terminal QR Ready</p>
-                            <img id="paytm-test-qr" src="" alt="Test QR" class="w-40 h-40 mx-auto rounded-xl bg-white p-2 border border-purple-200">
-                        </div>
-
-                        <!-- Active Provider Selector -->
-                        <div class="mt-8 pt-6 border-t border-slate-200">
-                            <span class="px-2.5 py-1 rounded-full bg-indigo-100 text-indigo-700 text-[10px] font-extrabold uppercase">Active Gateway Routing</span>
-                            <h4 class="text-sm font-extrabold text-slate-900 mt-2">Select Active Payment Provider</h4>
-                            <p class="text-xs text-slate-500 mb-3">Choose which merchant gateway processes new orders & payment links.</p>
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                <button type="button" id="provider-btn-PAYTM" onclick="Terminal.switchProvider('PAYTM')"
-                                    class="p-3.5 rounded-2xl border text-left transition cursor-pointer <%= (user.activeProvider || 'PAYTM') === 'PAYTM' ? 'border-[#5f259f] bg-purple-50 ring-2 ring-[#5f259f]/20' : 'border-slate-200 hover:border-purple-300' %>">
-                                    <div class="flex items-center justify-between">
-                                        <span class="text-xs font-extrabold text-slate-900">Paytm Business</span>
-                                        <span class="provider-badge px-2 py-0.5 rounded-full text-[9px] font-extrabold <%= (user.activeProvider || 'PAYTM') === 'PAYTM' ? 'bg-[#5f259f] text-white' : 'bg-slate-100 text-slate-500' %>"><%= (user.activeProvider || 'PAYTM') === 'PAYTM' ? 'ACTIVE' : 'SELECT' %></span>
-                                    </div>
-                                    <p class="text-[11px] text-slate-500 mt-1">Gmail email verification (Zero Paytm polling)</p>
-                                </button>
-                                <button type="button" id="provider-btn-BHARATPE" onclick="Terminal.switchProvider('BHARATPE')"
-                                    class="p-3.5 rounded-2xl border text-left transition cursor-pointer <%= user.activeProvider === 'BHARATPE' ? 'border-emerald-600 bg-emerald-50 ring-2 ring-emerald-500/20' : 'border-slate-200 hover:border-emerald-300' %>">
-                                    <div class="flex items-center justify-between">
-                                        <span class="text-xs font-extrabold text-slate-900">BharatPe Business</span>
-                                        <span class="provider-badge px-2 py-0.5 rounded-full text-[9px] font-extrabold <%= user.activeProvider === 'BHARATPE' ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-500' %>"><%= user.activeProvider === 'BHARATPE' ? 'ACTIVE' : 'SELECT' %></span>
-                                    </div>
-                                    <p class="text-[11px] text-slate-500 mt-1">Unique ₹0.01 amount & 5-min QR</p>
-                                </button>
-                            </div>
-                        </div>
-
-                        <!-- BharatPe Business Integration Section -->
-                        <div class="mt-8 pt-6 border-t border-slate-200">
-                            <div class="flex items-center justify-between gap-3 mb-4">
-                                <div>
-                                    <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-extrabold uppercase">BharatPe Business</span>
-                                    <h4 class="text-base font-extrabold text-slate-900 mt-2">BharatPe Merchant Login & UPI Setup</h4>
-                                    <p class="text-xs text-slate-500">Login via OTP + Captcha to link your BharatPe Business account.</p>
-                                </div>
-                                <span id="bp-status-badge" class="px-2.5 py-1 rounded-full text-[10px] font-extrabold <%= user.bharatpe?.isConnected ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700' %>">
-                                    <%= user.bharatpe?.isConnected ? 'CONNECTED' : 'NOT CONNECTED' %>
-                                </span>
-                            </div>
-
-                            <div id="bp-connected-card" class="<%= user.bharatpe?.isConnected ? '' : 'hidden' %> mb-5 p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200 space-y-2">
-                                <div class="flex items-center justify-between">
-                                    <div>
-                                        <p class="text-xs font-extrabold text-slate-900" id="bp-business-name"><%= user.bharatpe?.businessName || 'BharatPe Merchant' %></p>
-                                        <p class="text-[11px] text-slate-600">Beneficiary: <span id="bp-beneficiary-name" class="font-semibold"><%= user.bharatpe?.beneficiaryName || '-' %></span> • A/C: <span id="bp-masked-ac" class="mono font-semibold"><%= user.bharatpe?.maskedAccountNumber || '-' %></span></p>
-                                        <p class="text-[11px] text-slate-600">Merchant ID: <span id="bp-merchant-id-text" class="mono font-bold"><%= user.bharatpe?.merchantId || '-' %></span></p>
-                                    </div>
-                                    <button type="button" onclick="Terminal.bpDisconnect()" class="px-3 py-1.5 rounded-xl bg-rose-100 text-rose-700 text-[11px] font-extrabold hover:bg-rose-200 cursor-pointer">Disconnect</button>
-                                </div>
-                                <div class="pt-2 border-t border-emerald-200/70 flex flex-col sm:flex-row gap-2">
-                                    <input type="text" id="bp-upi-connected-input" value="<%= user.bharatpe?.UPI || '' %>" placeholder="yourbharatpe@bharatpe" class="pp-input mono text-xs flex-1">
-                                    <button type="button" onclick="Terminal.bpSaveUpi()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold cursor-pointer shrink-0">Update UPI</button>
-                                </div>
-                            </div>
-
-                            <div class="space-y-3">
-                                <div class="flex flex-col sm:flex-row gap-2">
-                                    <input type="tel" id="bp-mobile-input" value="<%= user.bharatpe?.mobile || '' %>" placeholder="BharatPe Registered 10-digit Mobile" class="pp-input mono flex-1">
-                                    <button type="button" onclick="Terminal.bpSendOtp()" class="px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-extrabold cursor-pointer shrink-0">Send OTP</button>
-                                </div>
-
-                                <div id="bp-verify-box" class="hidden p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
-                                    <input type="hidden" id="bp-session-uuid">
-                                    <div class="flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl bg-white border border-slate-200">
-                                        <div class="flex items-center gap-3">
-                                            <img id="bp-captcha-img" src="" alt="Captcha" class="h-16 min-w-[150px] max-w-[240px] w-auto object-contain rounded-lg border border-slate-200 bg-slate-50 p-1">
-                                        </div>
-                                        <button type="button" onclick="Terminal.bpRefreshCaptcha()" class="px-3.5 py-2 rounded-xl bg-slate-100 border border-slate-200 text-xs font-extrabold text-slate-700 hover:bg-slate-200 transition cursor-pointer shrink-0">↻ Refresh Captcha</button>
-                                    </div>
-                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                        <input type="text" id="bp-otp-input" placeholder="Enter OTP" class="pp-input mono">
-                                        <input type="text" id="bp-captcha-input" placeholder="Enter Captcha Text" class="pp-input mono">
-                                    </div>
-                                    <div>
-                                        <label class="text-[10px] font-bold text-slate-500 uppercase">BharatPe Merchant UPI ID (Optional — auto-fetched from QR if blank)</label>
-                                        <input type="text" id="bp-upi-input" value="<%= user.bharatpe?.UPI || '' %>" placeholder="bharatpe.xxxx@fbpe" class="pp-input mt-1 mono">
-                                    </div>
-                                    <button type="button" onclick="Terminal.bpVerifyOtp()" class="w-full py-3 rounded-xl bg-emerald-600 text-white text-xs font-extrabold cursor-pointer">
-                                        Verify OTP & Connect BharatPe
-                                    </button>
-                                </div>
-                            </div>
+                        <div id="paytm-qr-preview-box" class="hidden mt-6 p-5 rounded-lg bg-blue-50/50 border border-blue-100 text-center">
+                            <p class="text-xs font-bold text-[#2B5AE2] mb-2">Live Merchant Terminal QR Ready</p>
+                            <img id="paytm-test-qr" src="" alt="Test QR" class="w-40 h-40 mx-auto rounded-lg bg-white p-2 border border-blue-200">
                         </div>
                     </div>
                 </section>
@@ -1364,8 +1268,8 @@
         </main>
 
         <!-- UPay 2.0 Mobile Bottom Navigation Bar -->
-        <nav class="lg:hidden fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-md border-t border-purple-100 h-16 flex justify-around items-center px-2 z-50">
-            <button onclick="Terminal.nav('overview')" data-mob="overview" class="mob-link text-[#5f259f] flex flex-col items-center gap-0.5 cursor-pointer">
+        <nav class="lg:hidden fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-md border-t border-slate-200 h-16 flex justify-around items-center px-2 z-50">
+            <button onclick="Terminal.nav('overview')" data-mob="overview" class="mob-link text-[#2B5AE2] flex flex-col items-center gap-0.5 cursor-pointer">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"></rect><rect x="14" y="3" width="7" height="7" rx="2"></rect><rect x="14" y="14" width="7" height="7" rx="2"></rect><rect x="3" y="14" width="7" height="7" rx="2"></rect></svg>
                 <span class="text-[10px] font-extrabold">Home</span>
             </button>
@@ -1392,17 +1296,17 @@
     <!-- IN-APP SLIDE-OVER TRANSACTION TELEMETRY DRAWER                    -->
     <!-- ================================================================= -->
     <div id="audit-drawer-overlay" class="fixed inset-0 z-[90] bg-slate-950/50 backdrop-blur-xs hidden justify-end">
-        <div class="w-full max-w-lg bg-white h-full shadow-2xl border-l border-purple-100 flex flex-col justify-between overflow-y-auto p-6">
+        <div class="w-full max-w-lg bg-white h-full shadow-2xl border-l border-slate-200 flex flex-col justify-between overflow-y-auto p-6">
             <div>
-                <div class="flex items-center justify-between pb-4 border-b border-purple-100">
+                <div class="flex items-center justify-between pb-4 border-b border-slate-200">
                     <div>
-                        <span class="px-2.5 py-0.5 rounded-full bg-purple-100 text-[#5f259f] text-[10px] font-extrabold uppercase">UPay 2.0 Transaction Telemetry</span>
+                        <span class="px-2.5 py-0.5 rounded-full bg-blue-100 text-[#2B5AE2] text-[10px] font-extrabold uppercase">UPay 2.0 Transaction Telemetry</span>
                         <h3 id="drawer-order-id" class="text-base font-extrabold text-slate-900 mono mt-1">#ORDER</h3>
                     </div>
                     <button onclick="Terminal.closeAuditDrawer()" class="p-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 cursor-pointer">&times;</button>
                 </div>
 
-                <div class="my-5 p-5 rounded-2xl bg-gradient-to-r from-[#5f259f] to-[#7c3aed] text-white">
+                <div class="my-5 p-5 rounded-2xl bg-gradient-to-r from-[#2B5AE2] to-[#0760F0] text-white">
                     <p class="text-[11px] uppercase tracking-wider text-purple-200 font-bold">Order Amount</p>
                     <p id="drawer-amount" class="text-3xl font-black mt-1">&#8377;0.00</p>
                     <div class="flex items-center justify-between text-xs text-purple-100 mt-3 pt-3 border-t border-white/15">
@@ -1414,8 +1318,8 @@
                 <div id="drawer-details-grid" class="space-y-3 text-xs"></div>
             </div>
 
-            <div class="pt-4 border-t border-purple-100 flex gap-2.5 mt-6">
-                <a id="drawer-full-audit-link" href="#" target="_blank" class="flex-1 py-3 rounded-xl bg-purple-50 text-[#5f259f] font-extrabold text-xs text-center hover:bg-purple-100 transition">
+            <div class="pt-4 border-t border-slate-200 flex gap-2.5 mt-6">
+                <a id="drawer-full-audit-link" href="#" target="_blank" class="flex-1 py-3 rounded-xl bg-blue-50 text-[#2B5AE2] font-extrabold text-xs text-center hover:bg-blue-100 transition">
                     Open Full Audit Page &nearr;
                 </a>
                 <button onclick="Terminal.closeAuditDrawer()" class="px-5 py-3 rounded-xl bg-slate-900 text-white font-extrabold text-xs cursor-pointer">
@@ -1490,9 +1394,9 @@
                 const activeNav = document.querySelector(`[data-nav="${viewId}"]`);
                 if (activeNav) activeNav.classList.add('active');
 
-                document.querySelectorAll('.mob-link').forEach(el => el.classList.replace('text-[#5f259f]', 'text-slate-400'));
+                document.querySelectorAll('.mob-link').forEach(el => el.classList.replace('text-[#2B5AE2]', 'text-slate-400'));
                 const activeMob = document.querySelector(`[data-mob="${viewId}"]`);
-                if (activeMob) activeMob.classList.replace('text-slate-400', 'text-[#5f259f]');
+                if (activeMob) activeMob.classList.replace('text-slate-400', 'text-[#2B5AE2]');
 
                 if (viewId === 'overview') this.loadAnalytics();
                 if (viewId === 'links') this.loadPaymentLinks();
@@ -1507,13 +1411,13 @@
                 if (targetSub) targetSub.classList.remove('hidden');
 
                 document.querySelectorAll('.sub-trigger').forEach(el => {
-                    el.classList.remove('bg-white', 'shadow-xs', 'text-[#5f259f]');
+                    el.classList.remove('bg-white', 'shadow-xs', 'text-[#2B5AE2]');
                     el.classList.add('text-slate-600');
                 });
                 const activeSubNav = document.getElementById(`sub-nav-${subId}`);
                 if (activeSubNav) {
                     activeSubNav.classList.remove('text-slate-600');
-                    activeSubNav.classList.add('bg-white', 'shadow-xs', 'text-[#5f259f]');
+                    activeSubNav.classList.add('bg-white', 'shadow-xs', 'text-[#2B5AE2]');
                 }
             },
 
@@ -1556,7 +1460,7 @@
                 document.getElementById('cfg-default-theme').value = themeId;
                 document.querySelectorAll('.theme-card-option').forEach(el => {
                     if (el.getAttribute('data-theme-card') === themeId) {
-                        el.className = 'theme-card-option p-4 rounded-2xl border-2 cursor-pointer transition-all border-[#5f259f] bg-purple-50/50 shadow-md';
+                        el.className = 'theme-card-option p-4 rounded-2xl border-2 cursor-pointer transition-all border-[#2B5AE2] bg-blue-50/50 shadow-md';
                     } else {
                         el.className = 'theme-card-option p-4 rounded-2xl border-2 cursor-pointer transition-all border-slate-200 hover:border-purple-300 bg-white';
                     }
@@ -1645,17 +1549,17 @@
                     return;
                 }
                 box.innerHTML = this.state.coupons.map(c => `
-                    <div class="p-4 rounded-2xl border border-purple-100 bg-purple-50/30 flex items-center justify-between gap-3">
+                    <div class="p-4 rounded-2xl border border-slate-200 bg-blue-50/30 flex items-center justify-between gap-3">
                         <div>
                             <div class="flex items-center gap-2">
-                                <span class="px-2.5 py-1 rounded-lg bg-[#5f259f] text-white mono text-xs font-extrabold">${c.code}</span>
+                                <span class="px-2.5 py-1 rounded-lg bg-[#2B5AE2] text-white mono text-xs font-extrabold">${c.code}</span>
                                 <span class="text-xs font-extrabold text-slate-800">${c.type === 'PERCENT' ? c.value + '% OFF' : '₹' + c.value + ' FLAT OFF'}</span>
                                 <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${c.active ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'}">${c.active ? 'ACTIVE' : 'PAUSED'}</span>
                             </div>
                             <p class="text-[11px] text-slate-500 mt-1">Min Order: ₹${c.minOrder || 0} • Max Discount: ₹${c.maxDiscount || 500}</p>
                         </div>
                         <div class="flex items-center gap-2">
-                            <button onclick="Terminal.toggleCoupon('${c.code}', 'TOGGLE')" class="px-3 py-1.5 rounded-lg border border-purple-200 text-xs font-bold text-[#5f259f] cursor-pointer">${c.active ? 'Pause' : 'Activate'}</button>
+                            <button onclick="Terminal.toggleCoupon('${c.code}', 'TOGGLE')" class="px-3 py-1.5 rounded-lg border border-blue-200 text-xs font-bold text-[#2B5AE2] cursor-pointer">${c.active ? 'Pause' : 'Activate'}</button>
                             <button onclick="Terminal.toggleCoupon('${c.code}', 'DELETE')" class="px-3 py-1.5 rounded-lg bg-rose-50 text-xs font-bold text-rose-600 cursor-pointer">Delete</button>
                         </div>
                     </div>
@@ -1720,13 +1624,13 @@
                     return;
                 }
                 box.innerHTML = this.state.paymentLinks.map(l => `
-                    <div class="p-4 rounded-2xl border border-purple-100 bg-white space-y-3">
+                    <div class="p-4 rounded-2xl border border-slate-200 bg-white space-y-3">
                         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                             <div>
                                 <div class="flex flex-wrap items-center gap-2">
-                                    <span class="px-2 py-0.5 rounded-md bg-purple-100 text-[#5f259f] mono text-[10px] font-extrabold">${l.linkId}</span>
+                                    <span class="px-2 py-0.5 rounded-md bg-blue-100 text-[#2B5AE2] mono text-[10px] font-extrabold">${l.linkId}</span>
                                     <span class="text-sm font-extrabold text-slate-900">${l.title}</span>
-                                    <span class="mono text-sm font-black text-[#5f259f]">₹${Number(l.finalAmount || l.amount).toLocaleString('en-IN', {minimumFractionDigits: 2})}</span>
+                                    <span class="mono text-sm font-black text-[#2B5AE2]">₹${Number(l.finalAmount || l.amount).toLocaleString('en-IN', {minimumFractionDigits: 2})}</span>
                                     <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${l.isPaid ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}">
                                         ${l.isPaid ? '✓ PAID' : '⏳ PENDING'}
                                     </span>
@@ -1735,8 +1639,8 @@
                             </div>
                             <div class="flex flex-wrap items-center gap-1.5">
                                 ${l.upaytr ? `<button onclick="Terminal.openAuditDrawer('${l.upaytr}')" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold text-xs cursor-pointer">Full Details</button>` : ''}
-                                <button onclick="Terminal.copy('${window.location.origin}${l.url}')" class="px-3 py-1.5 rounded-xl bg-purple-50 text-[#5f259f] font-extrabold text-xs cursor-pointer">Copy Link</button>
-                                <a href="${l.url}" target="_blank" class="px-3 py-1.5 rounded-xl bg-[#5f259f] text-white font-extrabold text-xs">Open &nearr;</a>
+                                <button onclick="Terminal.copy('${window.location.origin}${l.url}')" class="px-3 py-1.5 rounded-xl bg-blue-50 text-[#2B5AE2] font-extrabold text-xs cursor-pointer">Copy Link</button>
+                                <a href="${l.url}" target="_blank" class="px-3 py-1.5 rounded-xl bg-[#2B5AE2] text-white font-extrabold text-xs">Open &nearr;</a>
                                 <button onclick="Terminal.deletePaymentLink('${l.linkId}')" class="px-2.5 py-1.5 rounded-xl bg-rose-50 text-rose-600 font-bold text-xs cursor-pointer">&times;</button>
                             </div>
                         </div>
@@ -1753,7 +1657,7 @@
                             </div>
                             <div class="bg-slate-50 p-2 rounded-xl">
                                 <span class="text-[9px] font-bold uppercase text-slate-400 block">Redirect Route</span>
-                                <span class="mono font-bold text-[#5f259f]">${l.redirect || '/pay/thanks'}</span>
+                                <span class="mono font-bold text-[#2B5AE2]">${l.redirect || '/pay/thanks'}</span>
                             </div>
                             <div class="bg-slate-50 p-2 rounded-xl">
                                 <span class="text-[9px] font-bold uppercase text-slate-400 block">${l.isPaid ? 'Paid Timestamp' : 'Created Timestamp'}</span>
@@ -1819,7 +1723,7 @@
                 box.innerHTML = list.map(c => `
                     <div class="py-3.5 flex items-center justify-between gap-4">
                         <div class="flex items-center gap-3">
-                            <div class="w-9 h-9 rounded-xl bg-purple-100 text-[#5f259f] font-extrabold text-xs flex items-center justify-center uppercase">
+                            <div class="w-9 h-9 rounded-xl bg-blue-100 text-[#2B5AE2] font-extrabold text-xs flex items-center justify-center uppercase">
                                 ${(c.name || 'G').slice(0, 2)}
                             </div>
                             <div>
@@ -1861,10 +1765,10 @@
                     const shot = item.dispute?.screenshot || '';
                     const dispUtr = item.dispute?.utr || item.submittedUtr || item.utr || 'N/A';
                     return `
-                    <div class="p-5 rounded-2xl border border-purple-100 bg-white flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                    <div class="p-5 rounded-2xl border border-slate-200 bg-white flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                         <div class="flex flex-col sm:flex-row items-start sm:items-center gap-4">
                             ${shot ? `
-                                <div onclick="Terminal.previewScreenshotModal('${shot}')" class="w-20 h-20 rounded-xl border-2 border-purple-200 overflow-hidden shrink-0 cursor-pointer relative group bg-slate-100" title="Click to enlarge screenshot">
+                                <div onclick="Terminal.previewScreenshotModal('${shot}')" class="w-20 h-20 rounded-xl border-2 border-blue-200 overflow-hidden shrink-0 cursor-pointer relative group bg-slate-100" title="Click to enlarge screenshot">
                                     <img src="${shot}" alt="Payment Proof" class="w-full h-full object-cover">
                                     <span class="absolute inset-0 bg-black/40 text-white text-[9px] font-extrabold flex items-center justify-center opacity-0 group-hover:opacity-100 transition">Zoom 🔍</span>
                                 </div>
@@ -1875,7 +1779,7 @@
                             `}
                             <div>
                                 <div class="flex flex-wrap items-center gap-2">
-                                    <span class="mono text-xs font-extrabold text-[#5f259f]">#${item.order}</span>
+                                    <span class="mono text-xs font-extrabold text-[#2B5AE2]">#${item.order}</span>
                                     <span class="text-sm font-black text-slate-900">₹${item.amount}</span>
                                     <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">${item.dispute?.status || item.status}</span>
                                 </div>
@@ -1884,7 +1788,7 @@
                             </div>
                         </div>
                         <div class="flex flex-wrap items-center gap-2 shrink-0">
-                            ${shot ? `<button onclick="Terminal.previewScreenshotModal('${shot}')" class="px-3 py-2 rounded-xl bg-purple-50 text-[#5f259f] text-xs font-extrabold cursor-pointer">View Proof</button>` : ''}
+                            ${shot ? `<button onclick="Terminal.previewScreenshotModal('${shot}')" class="px-3 py-2 rounded-xl bg-blue-50 text-[#2B5AE2] text-xs font-extrabold cursor-pointer">View Proof</button>` : ''}
                             <button onclick="Terminal.resolveDispute('${item.order}', 'RESOLVE')" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold cursor-pointer">Approve & Verify UTR</button>
                             <button onclick="Terminal.resolveDispute('${item.order}', 'REFUND')" class="px-3.5 py-2 rounded-xl bg-amber-500 text-white text-xs font-extrabold cursor-pointer">Issue Refund</button>
                             <button onclick="Terminal.resolveDispute('${item.order}', 'REJECT')" class="px-3.5 py-2 rounded-xl bg-rose-50 text-rose-600 text-xs font-extrabold cursor-pointer">Reject</button>
@@ -2275,7 +2179,7 @@
                 const file = e.target?.files?.[0];
                 if (!file) return;
                 const statusEl = document.getElementById('paytm-qr-extract-status');
-                statusEl.className = 'text-[11px] font-bold text-[#5f259f] mt-2';
+                statusEl.className = 'text-[11px] font-bold text-[#2B5AE2] mt-2';
                 statusEl.textContent = 'Scanning Paytm QR code...';
                 try {
                     const pngDataUri = await this.convertImageFileToPngDataUri(file);
@@ -2306,73 +2210,9 @@
                 }
             },
 
-            switchPaytmMethod(tab) {
-                ['forward', 'imap', 'oauth'].forEach((t) => {
-                    const btn = document.getElementById(`ptm-tab-${t}`);
-                    const panel = document.getElementById(`ptm-panel-${t}`);
-                    if (btn) {
-                        btn.className = `px-2 py-2 rounded-lg text-[11px] font-extrabold transition cursor-pointer ${t === tab ? 'bg-[#5f259f] text-white' : 'text-slate-600 hover:text-[#5f259f]'}`;
-                    }
-                    if (panel) panel.classList.toggle('hidden', t !== tab);
-                });
-            },
-
             copyText(txt, msg) {
                 if (!txt) return this.notify('Nothing to copy', 'warn');
                 navigator.clipboard?.writeText(txt).then(() => this.notify(msg || 'Copied!')).catch(() => this.notify('Copy failed', 'warn'));
-            },
-
-            async savePaytmForward() {
-                const forwardFromEmail = document.getElementById('paytm-fwd-email')?.value.trim();
-                if (!forwardFromEmail) return this.notify('Enter your Paytm-registered Gmail address', 'warn');
-                const res = await fetch('/user/dashboard/paytm/gmail/save-forward', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ forwardFromEmail })
-                });
-                const data = await res.json();
-                if (data.status) {
-                    const badge = document.getElementById('paytm-gmail-badge');
-                    if (badge) {
-                        badge.textContent = 'GMAIL CONNECTED';
-                        badge.className = 'px-2.5 py-1 rounded-full text-[10px] font-extrabold shrink-0 bg-emerald-100 text-emerald-700';
-                    }
-                    const statusTxt = document.getElementById('paytm-gmail-status-text');
-                    if (statusTxt) statusTxt.innerHTML = `Active (<span class="font-extrabold text-emerald-700">AUTO_FORWARD</span>): <span class="mono font-bold text-emerald-700">${forwardFromEmail}</span>`;
-                    this.notify(data.message);
-                } else {
-                    this.notify(data.message || 'Could not save Auto-Forward', 'warn');
-                }
-            },
-
-            async fetchPaytmForwardCode() {
-                const merchantEmail = document.getElementById('paytm-fwd-email')?.value.trim();
-                if (!merchantEmail) return this.notify('Enter your Paytm-registered Gmail address first', 'warn');
-                const box = document.getElementById('paytm-fwd-code-box');
-                if (box) {
-                    box.classList.remove('hidden');
-                    box.textContent = 'Checking UPay inbox for Google forwarding confirmation email...';
-                }
-                try {
-                    const res = await fetch('/user/dashboard/paytm/gmail/forward-code', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ merchantEmail })
-                    });
-                    const data = await res.json();
-                    if (data.status) {
-                        if (box) {
-                            box.innerHTML = `${data.code ? `<div>Confirmation Code: <span class="mono font-black text-base">${data.code}</span></div>` : ''}${data.confirmLink ? `<a href="${data.confirmLink}" target="_blank" rel="noopener" class="underline font-bold text-[#5f259f]">Open Google Approval Link</a>` : ''}`;
-                        }
-                        this.notify(data.message);
-                    } else {
-                        if (box) box.textContent = data.message || 'No confirmation email found yet.';
-                        this.notify(data.message || 'Confirmation email not found yet', 'warn');
-                    }
-                } catch {
-                    if (box) box.textContent = 'Error checking forwarding confirmation email.';
-                    this.notify('Network error', 'warn');
-                }
             },
 
             async savePaytmImap() {
@@ -2392,11 +2232,11 @@
                         document.getElementById('paytm-imap-pass').value = '';
                         const badge = document.getElementById('paytm-gmail-badge');
                         if (badge) {
-                            badge.textContent = 'GMAIL CONNECTED';
-                            badge.className = 'px-2.5 py-1 rounded-full text-[10px] font-extrabold shrink-0 bg-emerald-100 text-emerald-700';
+                            badge.textContent = 'IMAP CONNECTED';
+                            badge.className = 'px-2.5 py-1 rounded text-[10px] font-bold shrink-0 bg-emerald-50 text-emerald-700 border border-emerald-200';
                         }
                         const statusTxt = document.getElementById('paytm-gmail-status-text');
-                        if (statusTxt) statusTxt.innerHTML = `Active (<span class="font-extrabold text-emerald-700">IMAP_APP_PASSWORD</span>): <span class="mono font-bold text-emerald-700">${email}</span>`;
+                        if (statusTxt) statusTxt.innerHTML = `Connected Gmail: <span class="mono font-bold text-emerald-700">${email}</span> (Read-only IMAP)`;
                         this.notify(data.message);
                     } else {
                         this.notify(data.message || 'IMAP connection failed', 'warn');
@@ -2404,7 +2244,7 @@
                 } catch {
                     this.notify('Network error testing IMAP', 'warn');
                 } finally {
-                    if (btn) { btn.disabled = false; btn.textContent = 'Test & Connect Gmail IMAP'; }
+                    if (btn) { btn.disabled = false; btn.textContent = 'Test & Connect 16-Digit App Password'; }
                 }
             },
 
@@ -2415,7 +2255,7 @@
                     const res = await fetch('/user/dashboard/paytm/gmail/test-latest', { method: 'POST' });
                     const data = await res.json();
                     if (data.status && data.email) {
-                        this.notify(`Verified (${data.method}): ${data.email.orderId} • ₹${data.email.amount}`);
+                        this.notify(`Verified latest Paytm mail: ${data.email.orderId} • ₹${data.email.amount}`);
                     } else {
                         this.notify(data.message || 'No Paytm email found', 'warn');
                     }
@@ -2434,12 +2274,12 @@
                         this.notify(data.message);
                         const badge = document.getElementById('paytm-gmail-badge');
                         if (badge) {
-                            badge.textContent = 'GMAIL NOT LINKED';
-                            badge.className = 'px-2.5 py-1 rounded-full text-[10px] font-extrabold shrink-0 bg-amber-100 text-amber-700';
+                            badge.textContent = 'NOT CONNECTED';
+                            badge.className = 'px-2.5 py-1 rounded text-[10px] font-bold shrink-0 bg-amber-50 text-amber-700 border border-amber-200';
                         }
                         const statusTxt = document.getElementById('paytm-gmail-status-text');
                         if (statusTxt) {
-                            statusTxt.textContent = 'Sign in with the Gmail that receives Paytm Business payment alerts (no-reply@paytm.com).';
+                            statusTxt.textContent = 'Enter your Paytm-registered Gmail and 16-digit Google App Password to enable automatic email verification.';
                         }
                         const discBtn = document.getElementById('paytm-gmail-disconnect-btn');
                         if (discBtn) discBtn.remove();
@@ -2465,7 +2305,8 @@
                 });
                 const data = await res.json();
                 if (data.status) {
-                    document.getElementById('overview-upi-display').textContent = data.paytm?.UPI || UPI;
+                    const upiDisp = document.getElementById('overview-upi-display');
+                    if (upiDisp) upiDisp.textContent = data.paytm?.UPI || UPI;
                     if (data.qrDataUrl) {
                         document.getElementById('paytm-test-qr').src = data.qrDataUrl;
                         document.getElementById('paytm-qr-preview-box').classList.remove('hidden');
@@ -2476,175 +2317,12 @@
                 }
             },
 
-            async switchProvider(provider) {
-                const res = await fetch('/user/dashboard/provider', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ provider })
-                });
-                const data = await res.json();
-                if (data.status) {
-                    const pBtn = document.getElementById('provider-btn-PAYTM');
-                    const bBtn = document.getElementById('provider-btn-BHARATPE');
-                    if (pBtn && bBtn) {
-                        pBtn.className = `p-3.5 rounded-2xl border text-left transition cursor-pointer ${provider === 'PAYTM' ? 'border-[#5f259f] bg-purple-50 ring-2 ring-[#5f259f]/20' : 'border-slate-200 hover:border-purple-300'}`;
-                        bBtn.className = `p-3.5 rounded-2xl border text-left transition cursor-pointer ${provider === 'BHARATPE' ? 'border-emerald-600 bg-emerald-50 ring-2 ring-emerald-500/20' : 'border-slate-200 hover:border-emerald-300'}`;
-                        pBtn.querySelector('.provider-badge').textContent = provider === 'PAYTM' ? 'ACTIVE' : 'SELECT';
-                        pBtn.querySelector('.provider-badge').className = `provider-badge px-2 py-0.5 rounded-full text-[9px] font-extrabold ${provider === 'PAYTM' ? 'bg-[#5f259f] text-white' : 'bg-slate-100 text-slate-500'}`;
-                        bBtn.querySelector('.provider-badge').textContent = provider === 'BHARATPE' ? 'ACTIVE' : 'SELECT';
-                        bBtn.querySelector('.provider-badge').className = `provider-badge px-2 py-0.5 rounded-full text-[9px] font-extrabold ${provider === 'BHARATPE' ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-500'}`;
-                    }
-                    this.notify(data.message);
-                } else {
-                    this.notify(data.message || 'Could not switch provider', 'warn');
-                }
-            },
-
-            cropCaptchaScreenshot(dataUri) {
-                if (!dataUri || !dataUri.startsWith('data:image/png')) return Promise.resolve(dataUri);
-                return new Promise((resolve) => {
-                    const img = new Image();
-                    img.onload = () => {
-                        try {
-                            const w = img.naturalWidth, h = img.naturalHeight;
-                            if (w < 250 && h < 120) return resolve(dataUri);
-                            const c = document.createElement('canvas');
-                            c.width = w; c.height = h;
-                            const ctx = c.getContext('2d');
-                            ctx.drawImage(img, 0, 0);
-                            const { data } = ctx.getImageData(0, 0, w, h);
-                            const margin = Math.min(20, Math.floor(Math.min(w, h) * 0.05));
-                            const sampleIdx = (margin * w + margin) * 4;
-                            const bgR = data[sampleIdx], bgG = data[sampleIdx + 1], bgB = data[sampleIdx + 2];
-                            let minX = w, minY = h, maxX = -1, maxY = -1;
-                            for (let y = margin; y < h - margin; y++) {
-                                for (let x = margin; x < w - margin; x++) {
-                                    const i = (y * w + x) * 4;
-                                    if (Math.abs(data[i] - bgR) > 20 || Math.abs(data[i + 1] - bgG) > 20 || Math.abs(data[i + 2] - bgB) > 20) {
-                                        if (x < minX) minX = x;
-                                        if (x > maxX) maxX = x;
-                                        if (y < minY) minY = y;
-                                        if (y > maxY) maxY = y;
-                                    }
-                                }
-                            }
-                            if (maxX <= minX || maxY <= minY) return resolve(dataUri);
-                            const pad = 4;
-                            const sx = Math.max(0, minX - pad), sy = Math.max(0, minY - pad);
-                            const sw = Math.min(w - sx, maxX - minX + 1 + pad * 2);
-                            const sh = Math.min(h - sy, maxY - minY + 1 + pad * 2);
-                            const out = document.createElement('canvas');
-                            out.width = sw; out.height = sh;
-                            out.getContext('2d').drawImage(c, sx, sy, sw, sh, 0, 0, sw, sh);
-                            resolve(out.toDataURL('image/png'));
-                        } catch (e) {
-                            resolve(dataUri);
-                        }
-                    };
-                    img.onerror = () => resolve(dataUri);
-                    img.src = dataUri;
-                });
-            },
-
-            async bpSendOtp() {
-                const mobile = document.getElementById('bp-mobile-input').value.trim();
-                if (!mobile) return this.notify('Enter BharatPe mobile number', 'warn');
-                const res = await fetch('/user/dashboard/bharatpe/send-otp', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ mobile })
-                });
-                const data = await res.json();
-                if (data.status) {
-                    document.getElementById('bp-session-uuid').value = data.uuid;
-                    document.getElementById('bp-captcha-img').src = await this.cropCaptchaScreenshot(data.captcha);
-                    document.getElementById('bp-verify-box').classList.remove('hidden');
-                    this.notify(data.message);
-                } else {
-                    this.notify(data.message || 'Failed to send OTP', 'warn');
-                }
-            },
-
-            async bpRefreshCaptcha() {
-                const uuid = document.getElementById('bp-session-uuid').value;
-                if (!uuid) return;
-                const res = await fetch('/user/dashboard/bharatpe/refresh-captcha', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ uuid })
-                });
-                const data = await res.json();
-                if (data.status) {
-                    document.getElementById('bp-session-uuid').value = data.uuid;
-                    document.getElementById('bp-captcha-img').src = await this.cropCaptchaScreenshot(data.captcha);
-                } else {
-                    this.notify(data.message || 'Captcha refresh failed', 'warn');
-                }
-            },
-
-            async bpVerifyOtp() {
-                const uuid = document.getElementById('bp-session-uuid').value;
-                const otp = document.getElementById('bp-otp-input').value.trim();
-                const captcha = document.getElementById('bp-captcha-input').value.trim();
-                const UPI = document.getElementById('bp-upi-input').value.trim();
-                if (!otp || !captcha) return this.notify('Enter OTP and Captcha', 'warn');
-
-                const res = await fetch('/user/dashboard/bharatpe/verify-otp', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ uuid, otp, captcha, UPI })
-                });
-                const data = await res.json();
-                if (data.status) {
-                    const bp = data.bharatpe || {};
-                    document.getElementById('bp-status-badge').textContent = 'CONNECTED';
-                    document.getElementById('bp-status-badge').className = 'px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-700';
-                    document.getElementById('bp-business-name').textContent = bp.businessName || 'BharatPe Merchant';
-                    document.getElementById('bp-beneficiary-name').textContent = bp.beneficiaryName || '-';
-                    document.getElementById('bp-masked-ac').textContent = bp.maskedAccountNumber || '-';
-                    document.getElementById('bp-merchant-id-text').textContent = bp.merchantId || '-';
-                    document.getElementById('bp-upi-connected-input').value = bp.UPI || '';
-                    document.getElementById('bp-connected-card').classList.remove('hidden');
-                    document.getElementById('bp-verify-box').classList.add('hidden');
-                    this.notify(data.message);
-                } else {
-                    this.notify(data.message || 'Verification failed', 'warn');
-                }
-            },
-
-            async bpSaveUpi() {
-                const UPI = document.getElementById('bp-upi-connected-input').value.trim();
-                if (!UPI) return this.notify('Enter BharatPe UPI ID', 'warn');
-                const res = await fetch('/user/dashboard/bharatpe/save-upi', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ UPI })
-                });
-                const data = await res.json();
-                if (data.status) {
-                    this.notify(data.message);
-                } else {
-                    this.notify(data.message || 'Failed to save UPI', 'warn');
-                }
-            },
-
-            async bpDisconnect() {
-                const res = await fetch('/user/dashboard/bharatpe/disconnect', { method: 'POST' });
-                const data = await res.json();
-                if (data.status) {
-                    document.getElementById('bp-status-badge').textContent = 'NOT CONNECTED';
-                    document.getElementById('bp-status-badge').className = 'px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-700';
-                    document.getElementById('bp-connected-card').classList.add('hidden');
-                    this.notify(data.message);
-                }
-            },
-
             setChartRange(range, btn) {
                 this.state.analyticsRange = range;
                 document.querySelectorAll('.range-btn').forEach(b => {
-                    b.className = 'range-btn px-2.5 py-1 rounded-lg text-[11px] font-extrabold text-slate-600 hover:text-[#5f259f] cursor-pointer';
+                    b.className = 'range-btn px-2.5 py-1 rounded-lg text-[11px] font-extrabold text-slate-600 hover:text-[#2B5AE2] cursor-pointer';
                 });
-                if (btn) btn.className = 'range-btn px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-[#5f259f] text-white cursor-pointer';
+                if (btn) btn.className = 'range-btn px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-[#2B5AE2] text-white cursor-pointer';
                 const badge = document.getElementById('daily-chart-badge');
                 if (badge) badge.textContent = `${range} Window`;
                 this.loadAnalytics();
@@ -2655,8 +2333,8 @@
                 document.querySelectorAll('.range-btn').forEach(b => {
                     const is30 = b.getAttribute('data-range') === '30D';
                     b.className = is30
-                        ? 'range-btn px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-[#5f259f] text-white cursor-pointer'
-                        : 'range-btn px-2.5 py-1 rounded-lg text-[11px] font-extrabold text-slate-600 hover:text-[#5f259f] cursor-pointer';
+                        ? 'range-btn px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-[#2B5AE2] text-white cursor-pointer'
+                        : 'range-btn px-2.5 py-1 rounded-lg text-[11px] font-extrabold text-slate-600 hover:text-[#2B5AE2] cursor-pointer';
                 });
                 const st = document.getElementById('chart-filter-status');
                 const md = document.getElementById('chart-filter-mode');
@@ -2787,14 +2465,14 @@
                 }
 
                 container.innerHTML = list.map(tx => `
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between py-3.5 hover:bg-purple-50/40 px-3 rounded-2xl transition-colors gap-2">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between py-3.5 hover:bg-blue-50/40 px-3 rounded-2xl transition-colors gap-2">
                         <div onclick="Terminal.openAuditDrawer('${tx.upaytr}')" class="flex items-center gap-3 cursor-pointer flex-1">
                             <div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${tx.isPaid ? 'bg-emerald-50 text-emerald-600' : 'bg-amber-50 text-amber-600'} font-black text-xs">
                                 ${tx.isPaid ? '✓' : '⏳'}
                             </div>
                             <div>
                                 <div class="flex items-center gap-2">
-                                    <p class="text-xs font-extrabold text-slate-900">${tx.customerName || 'Guest'} • <span class="mono text-[#5f259f]">#${tx.order}</span></p>
+                                    <p class="text-xs font-extrabold text-slate-900">${tx.customerName || 'Guest'} • <span class="mono text-[#2B5AE2]">#${tx.order}</span></p>
                                     <span class="px-2 py-0.5 rounded-full text-[9px] font-extrabold ${tx.isPaid ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}">${tx.isPaid ? 'PAID' : 'PENDING'}</span>
                                 </div>
                                 <p class="mono text-[10px] text-slate-400">UTR: ${tx.utr || tx.submittedUtr || 'Awaiting Scan'} • Mode: ${tx.mode || 'UPI'} • Redirect: ${tx.redirect || '/pay/thanks'}</p>
@@ -2802,7 +2480,7 @@
                         </div>
                         <div class="flex items-center justify-end gap-2.5">
                             ${!tx.isPaid ? `
-                                <a href="/pay/${tx.order}" target="_blank" class="px-2.5 py-1 rounded-lg bg-purple-50 text-[#5f259f] text-[10px] font-extrabold">Checkout &nearr;</a>
+                                <a href="/pay/${tx.order}" target="_blank" class="px-2.5 py-1 rounded-lg bg-blue-50 text-[#2B5AE2] text-[10px] font-extrabold">Checkout &nearr;</a>
                                 <button onclick="Terminal.simulateOrderPaid('${tx.order}')" class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-extrabold cursor-pointer">Simulate Paid</button>
                             ` : ''}
                             <span onclick="Terminal.openAuditDrawer('${tx.upaytr}')" class="mono text-sm font-black ${tx.isPaid ? 'text-emerald-600' : 'text-slate-800'} cursor-pointer">
@@ -3001,7 +2679,7 @@
                         { name: 'Paid Volume (₹)', type: 'area', data: d.volume },
                         { name: 'Paid Orders', type: 'column', data: d.paidCount }
                     ],
-                    colors: ['#5f259f', '#00b970'],
+                    colors: ['#2B5AE2', '#00b970'],
                     stroke: { width: [3, 0], curve: 'smooth' },
                     fill: {
                         type: ['gradient', 'solid'],
@@ -3012,7 +2690,7 @@
                     xaxis: { categories: d.labels, labels: { style: { colors: '#64748b', fontSize: '10px', fontWeight: 600 } } },
                     yaxis: [
                         {
-                            title: { text: 'Volume (₹)', style: { color: '#5f259f', fontSize: '10px', fontWeight: 700 } },
+                            title: { text: 'Volume (₹)', style: { color: '#2B5AE2', fontSize: '10px', fontWeight: 700 } },
                             labels: { formatter: (v) => `₹${Math.round(v).toLocaleString('en-IN')}`, style: { colors: '#64748b', fontSize: '10px' } }
                         },
                         {
@@ -3070,7 +2748,7 @@
                         { name: 'Bank Withdrawals (₹)', data: m.withdrawnVolume },
                         { name: 'Refunds (₹)', data: m.refundedVolume }
                     ],
-                    colors: ['#5f259f', '#00b970', '#ef4444'],
+                    colors: ['#2B5AE2', '#00b970', '#ef4444'],
                     plotOptions: { bar: { borderRadius: 4, columnWidth: '62%' } },
                     dataLabels: { enabled: false },
                     xaxis: { categories: m.labels, labels: { style: { colors: '#64748b', fontSize: '10px', fontWeight: 600 } } },
@@ -3105,7 +2783,7 @@
                     chart: { type: 'donut', height: 250, fontFamily: 'Plus Jakarta Sans, sans-serif' },
                     series: hasData ? md.counts : [],
                     labels: md.labels,
-                    colors: ['#5f259f', '#7c3aed', '#0ea5e9', '#10b981', '#f59e0b'],
+                    colors: ['#2B5AE2', '#0760F0', '#0ea5e9', '#10b981', '#f59e0b'],
                     stroke: { width: 2, colors: ['#ffffff'] },
                     plotOptions: { pie: { donut: { size: '64%' } } },
                     tooltip: {
@@ -3126,7 +2804,7 @@
                 this.mountChart('ticket', 'chart-ticket', {
                     chart: { type: 'bar', height: 250, toolbar: { show: false }, fontFamily: 'Plus Jakarta Sans, sans-serif' },
                     series: [{ name: 'Paid Orders', data: td.counts }],
-                    colors: ['#7c3aed'],
+                    colors: ['#0760F0'],
                     plotOptions: { bar: { borderRadius: 6, columnWidth: '50%' } },
                     dataLabels: { enabled: true, style: { fontSize: '10px', fontWeight: 700 } },
                     xaxis: { categories: td.labels, labels: { style: { colors: '#64748b', fontSize: '10px', fontWeight: 600 } } },
@@ -3208,5 +2886,9 @@
             }
         };
     </script>
+    <button type="button" class="rzp-help-fab" onclick="Terminal.nav('developer')">
+        <span class="w-4 h-4 rounded-full border border-white/70 inline-flex items-center justify-center text-[10px] font-bold">?</span>
+        <span>Help</span>
+    </button>
 </body>
 </html>

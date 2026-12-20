@@ -15,7 +15,6 @@ const paymentSchema = new Schema({
   },
   provider: {
     type: String,
-    enum: ["PAYTM", "BHARATPE"],
     default: "PAYTM"
   },
   company: {
@@ -135,13 +134,9 @@ const paymentSchema = new Schema({
     MID: String,
     UPI: String
   },
-  bharatpe: {
-    merchantId: String,
-    UPI: String
-  },
   selectedTheme: {
     type: String,
-    default: "upay2"
+    default: "razorpay"
   },
   feedback: {
     rating: { type: Number, default: 0 },

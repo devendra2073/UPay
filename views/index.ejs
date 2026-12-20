@@ -1,1310 +1,1391 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
-    <%- include('partials/seo', {
-        pageTitle: `Pay ₹${Number(amount).toLocaleString('en-IN')} to ${company} | UPay 2.0 Secure UPI Checkout`,
-        pageDesc: `Complete your instant UPI payment of ₹${Number(amount).toLocaleString('en-IN')} to ${company} (Order #${tid}) via UPay 2.0 256-bit encrypted QR.`,
-        canonicalUrl: `https://u-pay-seven.vercel.app/pay/${tid}`
-    }) %>
-    <!-- Minimal Animated Money Loader (No Voice Announcement!) -->
-    <script src="/js/money-loader.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
-    <script src="/js/toast.js"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title><%= company %> — UPay Secure Checkout</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <style>
+    :root {
+      --rzp-blue: #0760F0;
+      --rzp-blue-dark: #054EC7;
+      --rzp-navy: #0A1128;
+      --rzp-navy-hover: #131D3D;
+      --rzp-bg: #EEF2F8;
+      --rzp-surface: #FFFFFF;
+      --rzp-border: #E5E9F0;
+      --rzp-text: #0A1128;
+      --rzp-muted: #5B677B;
+      --rzp-green: #18A957;
+      --rzp-green-bg: #EAF8F0;
+      --rzp-danger: #DC2626;
+    }
 
-    <%
-      const cfg = typeof checkoutConfig !== 'undefined' ? checkoutConfig : {};
-      const cTheme = cfg.customTheme || { primary: '#5b21b6', secondary: '#7c3aed', surface: '#ffffff', background: '#f8fafc', text: '#0f172a', radius: '18px' };
-      const rawTheme = typeof selectedTheme !== 'undefined' ? selectedTheme : (cfg.defaultTheme || 'upay2');
-      const initTheme = rawTheme === 'phonepe' ? 'upay2' : rawTheme;
-    %>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
 
-    <style>
-        :root {
-            --theme-primary: #5b21b6;
-            --theme-secondary: #7c3aed;
-            --theme-bg: #f8fafc;
-            --theme-surface: #ffffff;
-            --theme-text: #0f172a;
-            --theme-muted: #64748b;
-            --theme-border: rgba(15, 23, 42, 0.08);
-            --theme-radius: 18px;
-        }
+    html, body {
+      height: 100%;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--rzp-bg);
+      color: var(--rzp-text);
+      -webkit-font-smoothing: antialiased;
+    }
 
-        * {
-            box-sizing: border-box;
-        }
+    .checkout-backdrop {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: linear-gradient(160deg, #E8EFFA 0%, #F4F7FC 55%, #E6EEFA 100%);
+    }
 
-        body {
-            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-            background: var(--theme-bg);
-            color: var(--theme-text);
-            min-height: 100vh;
-            transition: background 0.3s ease, color 0.3s ease;
-        }
+    .checkout-shell {
+      width: 100%;
+      max-width: 420px;
+      min-height: 680px;
+      background: var(--rzp-blue);
+      border-radius: 18px;
+      box-shadow: 0 24px 60px rgba(10, 17, 40, 0.16), 0 4px 16px rgba(7, 96, 240, 0.12);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
 
-        .mono { font-family: 'JetBrains Mono', monospace; }
+    @media (max-width: 480px) {
+      .checkout-backdrop {
+        padding: 0;
+        background: var(--rzp-blue);
+        align-items: stretch;
+      }
+      .checkout-shell {
+        max-width: 100%;
+        min-height: 100dvh;
+        border-radius: 0;
+        box-shadow: none;
+      }
+    }
 
-        .fintech-card {
-            background: var(--theme-surface);
-            color: var(--theme-text);
-            border: 1px solid var(--theme-border);
-            border-radius: var(--theme-radius);
-            box-shadow: 0 16px 40px -18px rgba(15, 23, 42, 0.12), 0 1px 2px rgba(15, 23, 42, 0.04);
-            transition: background 0.3s ease, color 0.3s ease, border-radius 0.25s ease, border-color 0.25s ease;
-        }
+    /* ===== Razorpay Royal Blue Header ===== */
+    .rzp-header {
+      background: var(--rzp-blue);
+      color: #FFFFFF;
+      padding: 18px 18px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
 
-        .fintech-panel {
-            background: color-mix(in srgb, var(--theme-text) 2.5%, transparent);
-            border: 1px solid var(--theme-border);
-            border-radius: calc(var(--theme-radius) - 5px);
-        }
+    .rzp-header-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
 
-        .fintech-accent-btn {
-            background: linear-gradient(135deg, var(--theme-primary) 0%, var(--theme-secondary) 100%);
-            color: #ffffff;
-            box-shadow: 0 8px 20px -8px var(--theme-primary);
-            transition: transform 0.16s ease, opacity 0.16s ease;
-        }
-        .fintech-accent-btn:hover {
-            opacity: 0.96;
-            transform: translateY(-1px);
-        }
-        .fintech-accent-btn:active {
-            transform: scale(0.985);
-        }
+    .rzp-back-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: none;
+      background: transparent;
+      color: #FFFFFF;
+      font-size: 18px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.15s;
+    }
 
-        .qr-shell {
-            background: #ffffff;
-            border: 1px solid rgba(15, 23, 42, 0.08);
-            border-radius: 18px;
-            box-shadow: 0 10px 24px -12px rgba(15, 23, 42, 0.14);
-        }
+    .rzp-back-btn:hover {
+      background: rgba(255, 255, 255, 0.14);
+    }
 
-        .scan-laser {
-            position: absolute;
-            left: 8px;
-            right: 8px;
-            height: 2px;
-            background: linear-gradient(90deg, transparent, var(--theme-primary), #10b981, transparent);
-            box-shadow: 0 0 8px color-mix(in srgb, var(--theme-primary) 65%, transparent);
-            animation: laserSweep 2.8s ease-in-out infinite;
-            pointer-events: none;
-        }
-        @keyframes laserSweep {
-            0%, 100% { top: 8px; opacity: 0.65; }
-            50% { top: calc(100% - 10px); opacity: 1; }
-        }
+    .rzp-brand-block {
+      min-width: 0;
+    }
 
-        /* Fullscreen Overlays (Gesture Gate & Payment Status) */
-        .fullscreen-overlay {
-            transition: opacity 0.35s cubic-bezier(0.22, 1, 0.36, 1), transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.35s ease;
-        }
-        .fullscreen-overlay.dismissed {
-            opacity: 0;
-            transform: scale(1.03) translateY(-6px);
-            visibility: hidden;
-            pointer-events: none;
-        }
+    .rzp-merchant-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
 
-        .popup-in { animation: popIn .3s cubic-bezier(0.16, 1, 0.3, 1) both; }
-        @keyframes popIn {
-            from { opacity: 0; transform: scale(.95) translateY(8px); }
-            to { opacity: 1; transform: none; }
-        }
+    .rzp-merchant-logo {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      object-fit: cover;
+      background: #fff;
+      flex-shrink: 0;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+    }
 
-        .redirect-bar { height: 4px; background: #e2e8f0; border-radius: 99px; overflow: hidden; }
-        .redirect-bar > span { display: block; height: 100%; width: 0; background: #10b981; border-radius: 99px; }
-        .redirect-bar.run > span { animation: fillBar 3.4s linear forwards; }
-        @keyframes fillBar { to { width: 100%; } }
+    .rzp-merchant-name {
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: #FFFFFF;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      line-height: 1.2;
+    }
 
-        .bit {
-            position: absolute; top: 72px; left: 50%; width: 7px; height: 11px; border-radius: 2px; opacity: 0; pointer-events: none;
-            animation: fall var(--t) cubic-bezier(.15, .7, .4, 1) var(--d) forwards;
-        }
-        @keyframes fall {
-            0% { opacity: 1; transform: translate(0, 0) rotate(0); }
-            100% { opacity: 0; transform: translate(var(--x), var(--y)) rotate(var(--r)); }
-        }
-    </style>
+    .rzp-trusted-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 6px;
+      padding: 3px 10px 3px 5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+      font-size: 11.5px;
+      font-weight: 500;
+      color: #FFFFFF;
+      letter-spacing: 0.01em;
+    }
+
+    .rzp-shield {
+      width: 17px;
+      height: 17px;
+      border-radius: 50%;
+      background: #1AD068;
+      color: #FFFFFF;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 9px;
+      flex-shrink: 0;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+    }
+
+    .rzp-user-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      border: none;
+      background: rgba(255, 255, 255, 0.22);
+      color: #FFFFFF;
+      font-size: 15px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.15s;
+    }
+
+    .rzp-user-btn:hover {
+      background: rgba(255, 255, 255, 0.32);
+    }
+
+    /* ===== White Rounded Sheet ===== */
+    .rzp-sheet {
+      flex: 1;
+      background: var(--rzp-surface);
+      border-top-left-radius: 20px;
+      border-top-right-radius: 20px;
+      padding: 22px 18px 96px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .rzp-title {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--rzp-text);
+      letter-spacing: -0.02em;
+      margin-bottom: 14px;
+    }
+
+    .rzp-section-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--rzp-muted);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .rzp-live-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--rzp-blue);
+      background: #EDF4FF;
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+
+    .rzp-live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--rzp-blue);
+      animation: rzpPulse 1.5s infinite;
+    }
+
+    @keyframes rzpPulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.8); }
+    }
+
+    /* ===== Single UPI QR Payment Option Card ===== */
+    .rzp-option-card {
+      border: 1.5px solid #D7E3F8;
+      border-radius: 14px;
+      background: #FFFFFF;
+      overflow: hidden;
+      box-shadow: 0 2px 10px rgba(7, 96, 240, 0.05);
+    }
+
+    .rzp-option-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px;
+      background: #FAFCFF;
+      border-bottom: 1px solid var(--rzp-border);
+    }
+
+    .rzp-option-left {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+    }
+
+    .rzp-upi-mark {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: #EDF4FF;
+      color: var(--rzp-blue);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      flex-shrink: 0;
+    }
+
+    .rzp-option-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--rzp-text);
+      line-height: 1.2;
+    }
+
+    .rzp-option-sub {
+      font-size: 11.5px;
+      color: var(--rzp-muted);
+      margin-top: 2px;
+    }
+
+    .rzp-mini-logos {
+      display: flex;
+      align-items: center;
+    }
+
+    .rzp-mini-logo {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      border: 1px solid #E5E9F0;
+      padding: 2px;
+      object-fit: contain;
+      margin-left: -5px;
+      box-shadow: 0 1px 2px rgba(10, 17, 40, 0.08);
+    }
+
+    .rzp-mini-logo:first-child {
+      margin-left: 0;
+    }
+
+    /* ===== QR Body ===== */
+    .rzp-qr-body {
+      padding: 18px 16px 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+
+    .rzp-qr-frame {
+      position: relative;
+      padding: 12px;
+      background: #FFFFFF;
+      border: 1.5px solid #DCE5F2;
+      border-radius: 14px;
+      box-shadow: 0 4px 16px rgba(10, 17, 40, 0.05);
+      width: 218px;
+      height: 218px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .rzp-qr-frame img {
+      width: 192px;
+      height: 192px;
+      object-fit: contain;
+      display: block;
+      border-radius: 6px;
+    }
+
+    .rzp-qr-expired-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(3px);
+      border-radius: 12px;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 16px;
+    }
+
+    .rzp-qr-expired-overlay.show {
+      display: flex;
+    }
+
+    .rzp-timer-row {
+      margin-top: 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--rzp-muted);
+      background: #F4F7FB;
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 1px solid #E5E9F0;
+    }
+
+    .rzp-timer-val {
+      color: var(--rzp-blue);
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+    }
+
+    .rzp-apps-strip {
+      margin-top: 14px;
+      width: 100%;
+      padding-top: 12px;
+      border-top: 1px dashed #E5E9F0;
+    }
+
+    .rzp-apps-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--rzp-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 10px;
+    }
+
+    .rzp-apps-grid {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .rzp-app-chip {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      border: 1px solid #E5E9F0;
+      background: #FFFFFF;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 5px;
+      box-shadow: 0 1px 3px rgba(10, 17, 40, 0.04);
+    }
+
+    .rzp-app-chip img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    .rzp-qr-actions {
+      margin-top: 14px;
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .rzp-ghost-btn {
+      border: 1px solid #D7DFE9;
+      background: #FFFFFF;
+      color: var(--rzp-text);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 9px 10px;
+      border-radius: 9px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.15s;
+    }
+
+    .rzp-ghost-btn:hover {
+      background: #F4F7FC;
+      border-color: #B8C7DE;
+    }
+
+    .rzp-upi-badge-bar {
+      margin-top: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-size: 11.5px;
+      color: var(--rzp-muted);
+    }
+
+    .rzp-upi-badge-bar img {
+      height: 18px;
+      width: auto;
+      object-fit: contain;
+    }
+
+    .rzp-help-links {
+      margin-top: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 0 2px;
+    }
+
+    .rzp-link-btn {
+      border: none;
+      background: none;
+      color: var(--rzp-blue);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 0;
+    }
+
+    .rzp-link-btn:hover {
+      text-decoration: underline;
+    }
+
+    .rzp-promo-banner {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: #F4F8FF;
+      border: 1px solid #D8E6FE;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--rzp-text);
+    }
+
+    .rzp-promo-banner strong {
+      color: var(--rzp-blue);
+    }
+
+    /* ===== Sticky Razorpay Bottom Bar ===== */
+    .rzp-bottom-bar {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: #FFFFFF;
+      border-top: 1px solid var(--rzp-border);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      box-shadow: 0 -6px 20px rgba(10, 17, 40, 0.06);
+      z-index: 20;
+    }
+
+    @media (max-width: 480px) {
+      .rzp-bottom-bar {
+        position: fixed;
+      }
+    }
+
+    .rzp-price-col {
+      cursor: pointer;
+      user-select: none;
+      min-width: 112px;
+    }
+
+    .rzp-amount {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--rzp-text);
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+    }
+
+    .rzp-view-details {
+      margin-top: 2px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--rzp-muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .rzp-continue-btn {
+      flex: 1;
+      height: 46px;
+      border: none;
+      border-radius: 10px;
+      background: var(--rzp-navy);
+      color: #FFFFFF;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: background 0.15s, transform 0.1s;
+    }
+
+    .rzp-continue-btn:hover {
+      background: var(--rzp-navy-hover);
+    }
+
+    .rzp-continue-btn:active {
+      transform: scale(0.99);
+    }
+
+    .rzp-continue-btn:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    /* ===== Bottom Sheet & Modals ===== */
+    .rzp-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 17, 40, 0.55);
+      backdrop-filter: blur(2px);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 60;
+      padding: 0;
+    }
+
+    .rzp-modal-backdrop.open {
+      display: flex;
+    }
+
+    @media (min-width: 481px) {
+      .rzp-modal-backdrop {
+        align-items: center;
+        padding: 16px;
+      }
+    }
+
+    .rzp-modal-card {
+      width: 100%;
+      max-width: 420px;
+      max-height: 88vh;
+      overflow-y: auto;
+      background: #FFFFFF;
+      border-top-left-radius: 18px;
+      border-top-right-radius: 18px;
+      padding: 18px 18px 22px;
+      box-shadow: 0 -10px 35px rgba(10, 17, 40, 0.22);
+    }
+
+    @media (min-width: 481px) {
+      .rzp-modal-card {
+        border-radius: 16px;
+      }
+    }
+
+    .rzp-modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--rzp-border);
+      margin-bottom: 14px;
+    }
+
+    .rzp-modal-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--rzp-text);
+    }
+
+    .rzp-close-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      border: 1px solid var(--rzp-border);
+      background: #F8FAFC;
+      color: var(--rzp-muted);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .rzp-summary-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13.5px;
+      padding: 6px 0;
+      color: var(--rzp-muted);
+    }
+
+    .rzp-summary-row.total {
+      border-top: 1px solid var(--rzp-border);
+      margin-top: 6px;
+      padding-top: 10px;
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--rzp-text);
+    }
+
+    .rzp-field-group {
+      margin-top: 14px;
+    }
+
+    .rzp-field-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--rzp-muted);
+      margin-bottom: 6px;
+    }
+
+    .rzp-input-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .rzp-input {
+      width: 100%;
+      border: 1px solid #CFD8E6;
+      border-radius: 9px;
+      padding: 10px 12px;
+      font-size: 13.5px;
+      font-family: inherit;
+      color: var(--rzp-text);
+      outline: none;
+    }
+
+    .rzp-input:focus {
+      border-color: var(--rzp-blue);
+      box-shadow: 0 0 0 3px rgba(7, 96, 240, 0.12);
+    }
+
+    .rzp-btn-blue {
+      border: none;
+      border-radius: 9px;
+      background: var(--rzp-blue);
+      color: #FFFFFF;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 10px 14px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .rzp-btn-blue:hover {
+      background: var(--rzp-blue-dark);
+    }
+
+    .rzp-chip-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .rzp-chip {
+      border: 1px solid #D5DEEC;
+      background: #F8FAFC;
+      color: var(--rzp-text);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .rzp-chip.active {
+      background: #EDF4FF;
+      border-color: var(--rzp-blue);
+      color: var(--rzp-blue);
+    }
+
+    /* ===== Toast ===== */
+    .rzp-toast {
+      position: fixed;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-16px);
+      background: var(--rzp-navy);
+      color: #FFFFFF;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 10px 16px;
+      border-radius: 10px;
+      box-shadow: 0 10px 28px rgba(10, 17, 40, 0.25);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 100;
+      max-width: 90vw;
+      text-align: center;
+    }
+
+    .rzp-toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .rzp-toast.success { background: #15803D; }
+    .rzp-toast.error { background: #B91C1C; }
+
+    /* ===== Success Overlay ===== */
+    .rzp-success-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 17, 40, 0.72);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 90;
+      padding: 18px;
+    }
+
+    .rzp-success-overlay.open {
+      display: flex;
+    }
+
+    .rzp-success-card {
+      width: 100%;
+      max-width: 370px;
+      background: #FFFFFF;
+      border-radius: 18px;
+      padding: 28px 22px;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(10, 17, 40, 0.3);
+    }
+
+    .rzp-success-icon {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      background: var(--rzp-green-bg);
+      color: var(--rzp-green);
+      font-size: 30px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 14px;
+    }
+
+    .hidden { display: none !important; }
+  </style>
 </head>
-<body class="flex flex-col items-center justify-center min-h-screen p-2.5 sm:p-4 lg:p-6 relative overflow-x-hidden">
+<body>
+  <div id="rzp-toast" class="rzp-toast"></div>
 
-    <!-- ================================================================= -->
-    <!-- FULLSCREEN OVERLAY 1: PRE-CHECKOUT GESTURE GATE                   -->
-    <!-- ================================================================= -->
-    <div id="gesture-gate-overlay" class="fullscreen-overlay fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-md">
-        <div class="w-full max-w-sm bg-white text-slate-900 rounded-3xl border border-slate-200/90 shadow-2xl p-5 sm:p-6 popup-in">
-            <div class="flex items-center justify-between gap-2 pb-3.5 border-b border-slate-100">
-                <div class="flex items-center gap-2 min-w-0">
-                    <div class="w-8 h-8 rounded-xl bg-slate-900 text-white flex items-center justify-center shrink-0">
-                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l7 4v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V7l7-4z"/>
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M9.5 12l1.7 1.7 3.3-3.4"/>
-                        </svg>
-                    </div>
-                    <div class="min-w-0">
-                        <div class="text-xs font-extrabold tracking-tight text-slate-900">UPay 2.0</div>
-                        <div class="text-[10px] text-slate-500 truncate"><%=company%> • #<%=tid%></div>
-                    </div>
-                </div>
-                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/80 shrink-0">
-                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                    UPI Ready
-                </span>
+  <div class="checkout-backdrop">
+    <main class="checkout-shell">
+      <!-- Razorpay Blue Header -->
+      <header class="rzp-header">
+        <div class="rzp-header-left">
+          <button type="button" class="rzp-back-btn" onclick="window.history.length > 1 ? window.history.back() : (window.location.href = '<%= redirect %>')" title="Go Back">
+            <i class="fa-solid fa-arrow-left"></i>
+          </button>
+          <div class="rzp-brand-block">
+            <div class="rzp-merchant-row">
+              <% if (logo) { %>
+                <img src="<%= logo %>" alt="<%= company %>" class="rzp-merchant-logo" onerror="this.style.display='none'" />
+              <% } %>
+              <h1 class="rzp-merchant-name"><%= company %></h1>
             </div>
-
-            <div class="py-5 text-center">
-                <span class="text-[10px] font-bold uppercase tracking-widest text-slate-400">Payable Amount</span>
-                <div class="mt-1 flex items-baseline justify-center gap-1">
-                    <span class="text-lg font-bold text-slate-400">&#8377;</span>
-                    <span id="gate-amount-display" class="text-3xl sm:text-4xl font-black tracking-tight text-slate-900 tabular-nums">
-                        <%= Number(amount).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) %>
-                    </span>
-                </div>
-                <p class="mt-1.5 text-[11px] text-slate-500 truncate">
-                    Paying <strong class="text-slate-700"><%=company%></strong>
-                </p>
+            <div class="rzp-trusted-pill">
+              <span class="rzp-shield"><i class="fa-solid fa-bolt"></i></span>
+              <span>UPay Trusted Business</span>
             </div>
-
-            <button type="button" id="proceed-to-pay-btn" onclick="CheckoutApp.enterCheckout()"
-                class="w-full py-3 px-4 rounded-2xl bg-slate-900 hover:bg-slate-800 active:scale-[0.99] text-white font-extrabold text-xs sm:text-sm shadow-lg shadow-slate-900/15 transition flex items-center justify-center gap-2 cursor-pointer">
-                <span>Proceed to Pay</span>
-                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M13 6l6 6-6 6"/>
-                </svg>
-            </button>
+          </div>
         </div>
-    </div>
+        <button type="button" class="rzp-user-btn" onclick="CheckoutApp.openModal('customer-modal')" title="Customer Details">
+          <i class="fa-solid fa-user"></i>
+        </button>
+      </header>
 
-    <!-- ================================================================= -->
-    <!-- FULLSCREEN OVERLAY 2: PAYMENT SUCCESS / TIMEOUT OVERLAY           -->
-    <!-- ================================================================= -->
-    <div id="payment-status-overlay" class="fullscreen-overlay hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-md" role="dialog" aria-modal="true">
+      <!-- White Rounded Sheet -->
+      <section class="rzp-sheet">
+        <h2 class="rzp-title">Payment Options</h2>
 
-        <!-- Payment Success Overlay Card -->
-        <div id="success-popup" class="hidden popup-in bg-white rounded-3xl p-6 text-center w-full max-w-sm shadow-2xl relative overflow-hidden text-slate-900 border border-slate-100">
-            <div id="confetti"></div>
-            <div class="w-14 h-14 rounded-2xl bg-emerald-500 text-white flex items-center justify-center mx-auto mb-3.5 shadow-lg shadow-emerald-500/25">
-                <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
-                </svg>
+        <div class="rzp-section-label">
+          <span>All Payment Options</span>
+          <span class="rzp-live-badge" id="poll-status-pill">
+            <span class="rzp-live-dot"></span>
+            <span id="poll-status-text">Waiting for payment</span>
+          </span>
+        </div>
+
+        <!-- Single Option: UPI QR (No Cards / Netbanking / EMI / Wallet / Pay Later) -->
+        <div class="rzp-option-card">
+          <div class="rzp-option-row">
+            <div class="rzp-option-left">
+              <div class="rzp-upi-mark">
+                <i class="fa-solid fa-qrcode"></i>
+              </div>
+              <div>
+                <div class="rzp-option-title">UPI QR</div>
+                <div class="rzp-option-sub">Scan with any UPI app to pay instantly</div>
+              </div>
             </div>
-            <span class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/80 mb-1">
-                Verified by UPay 2.0
+            <div class="rzp-mini-logos" aria-hidden="true">
+              <img src="/assets/logos/gpay.png" alt="GPay" class="rzp-mini-logo" />
+              <img src="/assets/logos/phonepe.png" alt="PhonePe" class="rzp-mini-logo" />
+              <img src="/assets/logos/paytm-upi.jpg" alt="Paytm" class="rzp-mini-logo" />
+            </div>
+          </div>
+
+          <div class="rzp-qr-body">
+            <div class="rzp-qr-frame">
+              <img id="qr-image" src="<%= obj %>" alt="UPI Payment QR Code" />
+              <div id="qr-expired-overlay" class="rzp-qr-expired-overlay <%= isExpired || isDisabled ? 'show' : '' %>">
+                <i class="fa-solid fa-clock-rotate-left" style="font-size:28px;color:#DC2626;"></i>
+                <div style="font-size:13.5px;font-weight:700;color:#0A1128;">QR Session Expired</div>
+                <button type="button" class="rzp-btn-blue" onclick="CheckoutApp.refreshQr()">
+                  <i class="fa-solid fa-rotate-right"></i> Generate Fresh QR
+                </button>
+              </div>
+            </div>
+
+            <div class="rzp-timer-row">
+              <i class="fa-regular fa-clock"></i>
+              <span>QR valid for</span>
+              <span id="qr-timer" class="rzp-timer-val">05:00</span>
+            </div>
+
+            <!-- Future UPI Intent Pay Buttons Slot (ready for future release) -->
+            <div id="upi-intent-future-slot" class="hidden" data-intent-uri="<%= intent %>" data-intent-ready="true"></div>
+
+            <div class="rzp-qr-actions">
+              <button type="button" class="rzp-ghost-btn" onclick="CheckoutApp.copyUpi()">
+                <i class="fa-regular fa-copy"></i> Copy UPI ID
+              </button>
+              <button type="button" class="rzp-ghost-btn" onclick="CheckoutApp.downloadQr()">
+                <i class="fa-solid fa-download"></i> Save QR
+              </button>
+            </div>
+
+            <div class="rzp-apps-strip">
+              <div class="rzp-apps-label">Pay using any supported UPI app</div>
+              <div class="rzp-apps-grid">
+                <div class="rzp-app-chip" title="Google Pay"><img src="/assets/logos/gpay.png" alt="Google Pay" /></div>
+                <div class="rzp-app-chip" title="PhonePe"><img src="/assets/logos/phonepe.png" alt="PhonePe" /></div>
+                <div class="rzp-app-chip" title="Paytm UPI"><img src="/assets/logos/paytm-upi.jpg" alt="Paytm UPI" /></div>
+                <div class="rzp-app-chip" title="BHIM UPI"><img src="/assets/logos/bhim-upi.png" alt="BHIM UPI" /></div>
+                <div class="rzp-app-chip" title="Amazon Pay"><img src="/assets/logos/amazonpay.png" alt="Amazon Pay" /></div>
+                <div class="rzp-app-chip" title="Navi UPI"><img src="/assets/logos/navi.png" alt="Navi UPI" /></div>
+              </div>
+            </div>
+
+            <div class="rzp-upi-badge-bar">
+              <span>Secured by</span>
+              <img src="/assets/logos/upi.png" alt="UPI" />
+            </div>
+          </div>
+        </div>
+
+        <% if (checkoutConfig && checkoutConfig.enableCoupons) { %>
+          <div class="rzp-promo-banner" id="promo-banner">
+            <span>
+              <% if (couponCode) { %>
+                Coupon <strong><%= couponCode %></strong> applied (-₹<%= discountAmount %>)
+              <% } else { %>
+                Have a promo code or want to add a tip?
+              <% } %>
             </span>
-            <h3 class="text-lg font-extrabold text-slate-900">Payment Successful</h3>
-            <p class="text-2xl sm:text-3xl font-black text-slate-900 mt-1.5 tabular-nums">&#8377;<span id="success-amount">0.00</span></p>
-            <p class="text-slate-500 text-[11px] mt-1.5">Redirecting to <%=company%>…</p>
-            <p class="text-slate-700 text-[11px] mt-3 bg-slate-100 py-1.5 px-3 rounded-xl inline-block"><b>UTR:</b> <span id="utr" class="mono font-bold"></span></p>
-            <div id="redirect-bar" class="redirect-bar mt-4"><span></span></div>
-        </div>
-
-        <!-- Timeout Overlay Card (Shown ONLY when the 5-minute countdown expires) -->
-        <div id="timeout-popup" class="hidden popup-in bg-white rounded-3xl p-6 text-center w-full max-w-sm shadow-2xl text-slate-900 border border-slate-100">
-            <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center mx-auto mb-3">
-                <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                    <circle cx="12" cy="12" r="9"/><path stroke-linecap="round" stroke-linejoin="round" d="M12 7v5l3 2"/>
-                </svg>
-            </div>
-            <h3 class="text-base font-extrabold text-slate-900">QR Session Timed Out</h3>
-            <p class="text-slate-500 text-[11px] mt-1.5">Generate a fresh QR code without reloading the page.</p>
-            <button type="button" id="timeout-refresh-btn" onclick="CheckoutApp.refreshQrSession()" class="<%= (typeof provider !== 'undefined' && provider === 'BHARATPE') ? 'hidden' : '' %> mt-4 w-full py-2.5 fintech-accent-btn rounded-2xl font-extrabold text-xs cursor-pointer">
-                Generate Fresh QR
+            <button type="button" class="rzp-link-btn" onclick="CheckoutApp.openModal('details-modal')">
+              <%= couponCode ? 'Change' : 'Apply' %>
             </button>
+          </div>
+        <% } %>
+
+        <div class="rzp-help-links">
+          <button type="button" class="rzp-link-btn" onclick="CheckoutApp.openModal('utr-modal')">
+            <i class="fa-solid fa-receipt"></i> Already paid? Submit UTR
+          </button>
+          <button type="button" class="rzp-link-btn" style="color:#5B677B;" onclick="CheckoutApp.openModal('details-modal')">
+            Order #<%= tid.slice(-8) %>
+          </button>
         </div>
-    </div>
+      </section>
 
-    <!-- ================================================================= -->
-    <!-- TOP COMPACT TOOLBAR: THEME (7) + CUSTOM + SOUND + LANG            -->
-    <!-- ================================================================= -->
-    <div class="w-full max-w-4xl mb-2 flex items-center justify-between gap-2 z-20">
-        <div class="flex items-center gap-2 min-w-0">
-            <div class="w-7 h-7 rounded-lg flex items-center justify-center text-white shrink-0" style="background: linear-gradient(135deg, var(--theme-primary), var(--theme-secondary));">
-                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l7 4v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V7l7-4z"/>
-                </svg>
-            </div>
-            <div class="min-w-0 leading-tight">
-                <div class="flex items-center gap-1.5">
-                    <span class="text-xs font-extrabold tracking-tight">UPay 2.0</span>
-                    <span class="px-1.5 py-0.2 rounded-full text-[9px] font-bold bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">Verified</span>
-                </div>
-                <p class="text-[10px] opacity-60 truncate hidden sm:block"><%= (cfg.tagline || 'UPay 2.0 • Instant UPI Checkout').replace(/PhonePe/gi, 'UPay 2.0') %></p>
-            </div>
+      <!-- Razorpay Sticky Bottom Bar -->
+      <footer class="rzp-bottom-bar">
+        <div class="rzp-price-col" onclick="CheckoutApp.openModal('details-modal')">
+          <div class="rzp-amount">₹<span id="payable-amount"><%= Number(amount).toLocaleString('en-IN') %></span></div>
+          <div class="rzp-view-details">
+            <span>View Details</span>
+            <i class="fa-solid fa-chevron-up" style="font-size:10px;"></i>
+          </div>
         </div>
-
-        <div class="flex items-center gap-1 bg-white/90 backdrop-blur-md px-2 py-1 rounded-xl border border-slate-200/80 shadow-2xs text-slate-800 shrink-0">
-            <% if (cfg.allowCustomerThemeChange !== false) { %>
-            <div class="flex items-center gap-1 pr-1.5 border-r border-slate-200" title="Switch Theme">
-                <button type="button" onclick="CheckoutApp.applyTheme('upay2')" class="w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full bg-[#5b21b6] ring-1 ring-black/10 hover:scale-110 transition cursor-pointer" title="Royal Violet"></button>
-                <button type="button" onclick="CheckoutApp.applyTheme('midnight')" class="w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full bg-[#0f172a] ring-1 ring-black/10 hover:scale-110 transition cursor-pointer" title="Midnight"></button>
-                <button type="button" onclick="CheckoutApp.applyTheme('emerald')" class="w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full bg-[#059669] ring-1 ring-black/10 hover:scale-110 transition cursor-pointer" title="Emerald"></button>
-                <button type="button" onclick="CheckoutApp.applyTheme('gold')" class="w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full bg-[#d97706] ring-1 ring-black/10 hover:scale-110 transition cursor-pointer" title="Gold"></button>
-                <button type="button" onclick="CheckoutApp.applyTheme('ocean')" class="w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full bg-[#0284c7] ring-1 ring-black/10 hover:scale-110 transition cursor-pointer" title="Ocean"></button>
-                <button type="button" onclick="CheckoutApp.applyTheme('rose')" class="w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full bg-[#e11d48] ring-1 ring-black/10 hover:scale-110 transition cursor-pointer" title="Rose"></button>
-                <button type="button" onclick="CheckoutApp.applyTheme('monochrome')" class="w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full bg-[#27272a] ring-1 ring-black/10 hover:scale-110 transition cursor-pointer" title="Mono"></button>
-            </div>
-            <% } %>
-
-            <% if (cfg.allowCustomTheme !== false) { %>
-            <button type="button" onclick="CheckoutApp.toggleModal('custom-theme-modal', true)" class="px-2 py-0.5 rounded-lg text-[10px] font-bold text-slate-700 hover:bg-slate-100 transition cursor-pointer inline-flex items-center gap-1">
-                <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3a9 9 0 100 18h1.5a2 2 0 000-4H12a2 2 0 010-4h4a5 5 0 000-10H12z"/></svg>
-                <span class="hidden sm:inline">Theme</span>
-            </button>
-            <% } %>
-
-            <button type="button" onclick="CheckoutApp.playDoneSound(true)" title="Test /assets/done.mp3" class="px-1.5 py-0.5 rounded-lg text-[10px] font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 transition cursor-pointer inline-flex items-center gap-0.5">
-                <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15.54 8.46a5 5 0 010 7.07"/></svg>
-            </button>
-
-            <select id="lang-select" onchange="CheckoutApp.setLanguage(this.value)" class="text-[10px] font-bold bg-slate-100 text-slate-700 rounded-lg px-1.5 py-0.5 outline-none cursor-pointer">
-                <option value="en">EN</option>
-                <option value="hi">हिन्दी</option>
-                <option value="hinglish">Hinglish</option>
-            </select>
-        </div>
-    </div>
-
-    <!-- ================================================================= -->
-    <!-- MAIN COMPACT FINTECH CHECKOUT CARD                                -->
-    <!-- ================================================================= -->
-    <main class="w-full max-w-4xl fintech-card overflow-hidden relative z-10">
-
-        <!-- Compact Merchant & Amount Strip -->
-        <div class="px-3.5 py-3 sm:px-6 sm:py-4 border-b border-black/5 flex items-center justify-between gap-3">
-            <div class="flex items-center gap-2.5 min-w-0">
-                <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-white border border-slate-200/80 p-1 shrink-0 flex items-center justify-center overflow-hidden">
-                    <img src="<%=logo%>" alt="<%=company%>" class="w-full h-full object-contain"
-                        onerror="this.src='https://ui-avatars.com/api/?name=' + encodeURIComponent('<%=company%>') + '&background=5b21b6&color=fff'" />
-                </div>
-                <div class="min-w-0">
-                    <div class="flex items-center gap-1.5">
-                        <h1 class="text-sm sm:text-base font-extrabold tracking-tight truncate"><%=company%></h1>
-                        <span class="hidden sm:inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-emerald-500/10 text-emerald-600 border border-emerald-500/20 shrink-0">
-                            <svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
-                            Verified
-                        </span>
-                    </div>
-                    <p class="text-[10px] sm:text-[11px] opacity-65 font-mono truncate">#<%=tid%> • <span id="header-payer-name" class="font-bold opacity-100"><%=customerName%></span></p>
-                </div>
-            </div>
-
-            <!-- Live Total Payable Display -->
-            <div class="text-right px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl fintech-panel shrink-0">
-                <span data-i18n="totalPayable" class="text-[9px] font-bold uppercase tracking-wider opacity-60 block leading-none">Total Payable</span>
-                <div class="flex items-baseline justify-end gap-0.5 mt-0.5">
-                    <span class="text-xs font-bold opacity-60">&#8377;</span>
-                    <span id="live-amount-display" class="text-lg sm:text-2xl font-black tracking-tight tabular-nums leading-none">
-                        <%= Number(amount).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) %>
-                    </span>
-                </div>
-                <button type="button" onclick="CheckoutApp.toggleBreakdown()" class="mt-0.5 text-[10px] font-bold inline-flex items-center gap-0.5 opacity-80 hover:opacity-100 cursor-pointer" style="color: var(--theme-primary);">
-                    <span>Breakdown</span>
-                    <svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
-                </button>
-            </div>
-        </div>
-
-        <!-- Expandable Price & Multi-Currency Transparency Breakdown Bar -->
-        <div id="price-breakdown-drawer" class="hidden bg-slate-900 text-slate-200 px-3.5 sm:px-6 py-2.5 text-[11px] border-b border-slate-800">
-            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
-                <div>
-                    <span class="text-[9px] text-slate-400 uppercase block">Base</span>
-                    <span class="font-bold mono">&#8377;<span id="brk-base"><%=Number(baseAmount || amount).toFixed(2)%></span></span>
-                </div>
-                <div>
-                    <span class="text-[9px] text-slate-400 uppercase block">Discount</span>
-                    <span class="font-bold mono text-emerald-400">-&#8377;<span id="brk-discount"><%=Number(discountAmount || 0).toFixed(2)%></span></span>
-                </div>
-                <div>
-                    <span class="text-[9px] text-slate-400 uppercase block">Tip</span>
-                    <span class="font-bold mono text-amber-300">+&#8377;<span id="brk-tip"><%=Number(tipAmount || 0).toFixed(2)%></span></span>
-                </div>
-                <div>
-                    <span class="text-[9px] text-slate-400 uppercase block">Fee</span>
-                    <span class="font-bold mono">+&#8377;<span id="brk-fee"><%=Number(feeAmount || 0).toFixed(2)%></span></span>
-                </div>
-                <div class="col-span-2 sm:col-span-1">
-                    <span class="text-[9px] text-slate-400 uppercase block">USD / EUR</span>
-                    <span class="font-bold mono text-violet-300" id="brk-fx">$<%=(Number(amount) / 84).toFixed(2)%> / €<%=(Number(amount) / 91).toFixed(2)%></span>
-                </div>
-            </div>
-        </div>
-
-        <!-- Compact 2-Column Checkout Body -->
-        <div class="grid grid-cols-1 lg:grid-cols-12">
-
-            <!-- LEFT COLUMN: QR + UTILITIES + UPI APPS + DISPUTE (7 COLS) -->
-            <div class="lg:col-span-7 p-3.5 sm:p-6 flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-black/5 space-y-3.5">
-
-                <!-- Status & Timer Row -->
-                <div class="flex items-center justify-between gap-2">
-                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/10 text-emerald-600 border border-emerald-500/20 truncate">
-                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>
-                        <span data-i18n="scanPrompt" class="truncate">Scan QR with Any UPI App</span>
-                    </span>
-
-                    <div class="flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-500/10 text-amber-600 border border-amber-500/20 text-[11px] font-bold shrink-0">
-                        <svg class="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" stroke-linejoin="round" d="M12 7v5l3 2"/></svg>
-                        <span id="timer" class="mono">05:00</span>
-                        <button type="button" id="extend-qr-btn" onclick="CheckoutApp.refreshQrSession()" title="Extend Session" class="<%= (typeof provider !== 'undefined' && provider === 'BHARATPE') ? 'hidden' : '' %> ml-0.5 text-[10px] font-extrabold underline cursor-pointer">Extend</button>
-                    </div>
-                </div>
-
-                <!-- Compact Centerpiece QR -->
-                <div class="flex flex-col items-center">
-                    <div class="qr-shell p-2.5 relative">
-                        <div class="relative rounded-xl overflow-hidden bg-white">
-                            <div class="scan-laser"></div>
-                            <img id="qr-image" src="<%=obj%>" alt="UPay 2.0 Dynamic UPI QR Code" class="w-40 h-40 sm:w-48 sm:h-48 object-contain mx-auto block" crossorigin="anonymous">
-                        </div>
-                    </div>
-
-                    <!-- Compact QR Actions -->
-                    <div class="flex flex-wrap items-center justify-center gap-1.5 mt-3">
-                        <button type="button" onclick="CheckoutApp.downloadQR()" class="px-2.5 py-1 rounded-lg fintech-panel hover:opacity-85 text-[11px] font-bold inline-flex items-center gap-1 transition cursor-pointer">
-                            <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v12m0 0l-4-4m4 4l4-4M4 18h16"/></svg>
-                            <span data-i18n="downloadQr">Save QR</span>
-                        </button>
-                        <button type="button" onclick="CheckoutApp.copyText('<%=upi%>', 'Merchant UPI ID Copied!')" class="px-2.5 py-1 rounded-lg fintech-panel hover:opacity-85 text-[11px] font-bold mono inline-flex items-center gap-1 transition cursor-pointer max-w-[190px] truncate">
-                            <svg class="w-3 h-3 shrink-0 opacity-70" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
-                            <span class="truncate"><%=upi%></span>
-                        </button>
-                        <button type="button" onclick="CheckoutApp.copyText(CheckoutApp.state.amount, 'Exact Amount Copied!')" class="px-2.5 py-1 rounded-lg fintech-panel hover:opacity-85 text-[11px] font-bold tabular-nums transition cursor-pointer">
-                            &#8377;<span id="copy-amt-btn"><%=amount%></span>
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Compact Supported UPI Apps Strip -->
-                <div class="pt-3 border-t border-black/5 text-center">
-                    <span data-i18n="supportedApps" class="text-[9px] font-bold uppercase tracking-widest opacity-50 block mb-2">Supported UPI Apps</span>
-                    <div class="flex flex-wrap items-center justify-center gap-1.5 text-slate-800">
-                        <div class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white border border-slate-200/80">
-                            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24">
-                                <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.69 1.28 6.61l3.99 3.1C5.74 6.86 8.57 4.75 12 4.75z"/>
-                                <path fill="#4285F4" d="M23.49 12.27c0-.78-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58l3.86 3c2.26-2.09 3.56-5.17 3.56-8.82z"/>
-                                <path fill="#FBBC05" d="M5.27 14.29a7.2 7.2 0 010-4.58l-3.99-3.1a11.98 11.98 0 000 10.78l3.99-3.1z"/>
-                                <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96l-3.99 3.1C3.26 21.31 7.31 24 12 24z"/>
-                            </svg>
-                            <span class="text-[10px] font-bold">GPay</span>
-                        </div>
-                        <div class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white border border-slate-200/80">
-                            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24"><rect width="24" height="24" rx="6" fill="#5f259f"/><path fill="#fff" d="M14.5 6.5h-2.2l-1.4 4.8H8.8l-.5 1.8h2.1l-.9 3.2c-.3 1.1.4 2.2 1.5 2.2h1.6l.4-1.7h-1.1c-.3 0-.5-.2-.4-.5l.8-3h2.1l.5-1.8h-2.1l.7-2.8h1.5l.4-2z"/></svg>
-                            <span class="text-[10px] font-bold">PhonePe</span>
-                        </div>
-                        <div class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white border border-slate-200/80">
-                            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24"><rect width="24" height="24" rx="6" fill="#002970"/><path fill="#00baf2" d="M6 12h6.5a2.5 2.5 0 000-5H6v10h2.4v-5z"/></svg>
-                            <span class="text-[10px] font-bold">Paytm</span>
-                        </div>
-                        <div class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white border border-slate-200/80">
-                            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24"><rect width="24" height="24" rx="6" fill="#f8fafc" stroke="#e2e8f0"/><path fill="#ea580c" d="M12 4l4 16h-2.5l-.8-3.5h-1.4L10.5 20H8L12 4z"/><path fill="#16a34a" d="M15.5 4h2.5l-2 16h-2.5l2-16z"/></svg>
-                            <span class="text-[10px] font-bold">BHIM</span>
-                        </div>
-                        <div class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white border border-slate-200/80">
-                            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24"><rect width="24" height="24" rx="6" fill="#0f172a"/><path fill="none" stroke="#f59e0b" stroke-width="2.2" stroke-linecap="round" d="M6.5 14.5c3.2 2.2 7.8 2.2 11 0"/></svg>
-                            <span class="text-[10px] font-bold">Amazon Pay</span>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Compact Dispute / Screenshot UTR Strip -->
-                <div class="pt-3 border-t border-black/5 flex items-center justify-between gap-2.5">
-                    <div class="min-w-0">
-                        <p class="text-[11px] font-extrabold truncate">Paid but pending?</p>
-                        <p class="text-[10px] opacity-65 truncate">Submit screenshot & 12-digit UTR</p>
-                    </div>
-                    <button type="button" onclick="CheckoutApp.toggleModal('dispute-modal', true)" class="fintech-accent-btn px-3 py-2 rounded-xl text-[11px] font-extrabold cursor-pointer shrink-0 inline-flex items-center gap-1">
-                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
-                        <span>Submit UTR</span>
-                    </button>
-                </div>
-            </div>
-
-            <!-- RIGHT COLUMN: COUPONS, TIPS, SPLIT, PAYER, ACTIONS (5 COLS) -->
-            <div class="lg:col-span-5 p-3.5 sm:p-6 flex flex-col justify-between space-y-3">
-
-                <div class="space-y-3">
-                    <!-- 1. Promo Code Widget -->
-                    <% if (cfg.enableCoupons !== false) { %>
-                    <div class="p-3 fintech-panel space-y-2">
-                        <div class="flex items-center justify-between gap-2">
-                            <span class="text-[11px] font-extrabold inline-flex items-center gap-1">
-                                <svg class="w-3 h-3 opacity-75" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M7 7h.01M3 11l8.59 8.59a2 2 0 002.82 0l6.18-6.18a2 2 0 000-2.82L12 1H4a1 1 0 00-1 1v9z"/></svg>
-                                <span>Offer Code</span>
-                            </span>
-                            <button type="button" onclick="CheckoutApp.quickFillCoupon('UPAY10')" class="text-[10px] font-bold hover:underline cursor-pointer" style="color: var(--theme-primary);">
-                                Try UPAY10
-                            </button>
-                        </div>
-                        <form onsubmit="CheckoutApp.applyPromo(event)" class="flex gap-1.5">
-                            <input type="text" id="coupon-input" value="<%=couponCode || ''%>" placeholder="UPAY10 / UPAY20"
-                                class="flex-1 min-w-0 px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white text-[11px] font-extrabold uppercase mono text-slate-900 outline-none">
-                            <button type="submit" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold cursor-pointer shrink-0">
-                                Apply
-                            </button>
-                        </form>
-                        <p id="coupon-feedback" class="text-[10px] font-bold text-emerald-600 <%=discountAmount > 0 ? '' : 'hidden'%>">
-                            ✓ Promo applied! Saving &#8377;<%=discountAmount%>
-                        </p>
-                    </div>
-                    <% } %>
-
-                    <!-- 2. Tip Widget -->
-                    <% if (cfg.enableTips !== false) { %>
-                    <div class="p-3 fintech-panel space-y-2">
-                        <div class="flex items-center justify-between gap-2">
-                            <span class="text-[11px] font-extrabold truncate">Tip for <%=company%></span>
-                            <button type="button" onclick="CheckoutApp.setTip(0)" class="text-[10px] font-bold opacity-55 hover:opacity-100 cursor-pointer shrink-0">Clear</button>
-                        </div>
-                        <div class="grid grid-cols-4 gap-1.5">
-                            <% [10, 25, 50, 100].forEach(t => { %>
-                            <button type="button" onclick="CheckoutApp.setTip(<%=t%>)" data-tip-btn="<%=t%>"
-                                class="tip-pill py-1.5 rounded-lg border text-[11px] font-extrabold tabular-nums transition cursor-pointer <%=Number(tipAmount) === t ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'%>">
-                                +&#8377;<%=t%>
-                            </button>
-                            <% }) %>
-                        </div>
-                    </div>
-                    <% } %>
-
-                    <!-- 3. Split Bill Widget -->
-                    <% if (cfg.enableSplitBill !== false) { %>
-                    <div class="p-3 fintech-panel space-y-2">
-                        <div class="flex items-center justify-between gap-2">
-                            <span class="text-[11px] font-extrabold">Split Bill</span>
-                            <span id="split-per-person" class="text-[11px] font-black mono tabular-nums" style="color: var(--theme-primary);">&#8377;<%=(Number(amount)/2).toFixed(2)%>/person</span>
-                        </div>
-                        <div class="flex items-center gap-2.5">
-                            <input type="range" id="split-slider" min="2" max="10" value="2" oninput="CheckoutApp.updateSplit(this.value)" class="flex-1 cursor-pointer" style="accent-color: var(--theme-primary);">
-                            <span id="split-count-label" class="text-[11px] font-bold w-14 text-right tabular-nums">2 People</span>
-                        </div>
-                        <button type="button" onclick="CheckoutApp.shareSplitBill()" class="w-full py-1.5 rounded-lg bg-white hover:bg-slate-50 border border-slate-200/90 text-slate-800 text-[10px] font-bold transition cursor-pointer">
-                            Copy WhatsApp Split Link
-                        </button>
-                    </div>
-                    <% } %>
-
-                    <!-- 4. Payer & Receipt Card -->
-                    <div class="p-3 fintech-panel space-y-1">
-                        <div class="flex items-center justify-between gap-2">
-                            <span class="text-[11px] font-extrabold">Payer & Receipt</span>
-                            <button type="button" onclick="CheckoutApp.toggleModal('payer-modal', true)" class="text-[10px] font-bold hover:underline cursor-pointer" style="color: var(--theme-primary);">Edit</button>
-                        </div>
-                        <p class="text-[10px] opacity-70 truncate" id="payer-summary-line">
-                            <%=customerName%> • <%=customerEmail !== 'Not Given' ? customerEmail : 'Add email for receipt'%>
-                        </p>
-                        <% if (customerNote) { %>
-                        <p class="text-[10px] px-2 py-0.5 rounded-md bg-black/5 truncate" id="payer-note-line">Note: <%=customerNote%></p>
-                        <% } else { %>
-                        <p class="text-[10px] px-2 py-0.5 rounded-md bg-black/5 truncate hidden" id="payer-note-line"></p>
-                        <% } %>
-                    </div>
-                </div>
-
-                <!-- Compact Bottom Actions -->
-                <div class="pt-2.5 border-t border-black/5 space-y-2">
-                    <div class="grid grid-cols-2 gap-1.5">
-                        <button type="button" onclick="CheckoutApp.toggleModal('feedback-modal', true)" class="py-1.5 px-2.5 rounded-xl fintech-panel hover:opacity-85 text-[10px] font-bold transition cursor-pointer inline-flex items-center justify-center gap-1">
-                            <svg class="w-3 h-3 text-amber-500" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.9 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l7.1-1.01L12 2z"/></svg>
-                            <span>Rate</span>
-                        </button>
-                        <button type="button" onclick="CheckoutApp.toggleModal('dispute-modal', true)" class="py-1.5 px-2.5 rounded-xl fintech-panel hover:opacity-85 text-[10px] font-bold transition cursor-pointer inline-flex items-center justify-center gap-1">
-                            <svg class="w-3 h-3 text-rose-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M5.07 19h13.86c1.54 0 2.5-1.67 1.73-3L13.73 4c-.77-1.33-2.69-1.33-3.46 0L3.34 16c-.77 1.33.19 3 1.73 3z"/></svg>
-                            <span>Dispute</span>
-                        </button>
-                    </div>
-                    <div class="flex items-center justify-between text-[10px] opacity-60 font-medium px-0.5">
-                        <span>256-Bit UPay 2.0</span>
-                        <button type="button" onclick="CheckoutApp.downloadReceiptSummary()" class="font-bold hover:underline cursor-pointer" style="color: var(--theme-primary);">Summary</button>
-                    </div>
-                </div>
-
-            </div>
-        </div>
+        <button type="button" id="rzp-continue-btn" class="rzp-continue-btn" onclick="CheckoutApp.checkStatusNow()">
+          <span id="rzp-continue-label">Continue</span>
+        </button>
+      </footer>
     </main>
+  </div>
 
-    <!-- ================================================================= -->
-    <!-- MODAL 1: CUSTOM THEME STUDIO DRAWER                               -->
-    <!-- ================================================================= -->
-    <div id="custom-theme-modal" class="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs hidden items-center justify-center p-4">
-        <div class="bg-white text-slate-900 rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl space-y-4 popup-in">
-            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-                <div>
-                    <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">UPay 2.0 Theme Customizer</span>
-                    <h3 class="text-base font-extrabold">Customize Checkout Theme</h3>
-                </div>
-                <button type="button" onclick="CheckoutApp.toggleModal('custom-theme-modal', false)" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 font-bold cursor-pointer">&times;</button>
-            </div>
+  <!-- View Details / Price Breakdown / Coupon / Tip / Split Modal -->
+  <div id="details-modal" class="rzp-modal-backdrop" onclick="if(event.target===this) CheckoutApp.closeModal('details-modal')">
+    <div class="rzp-modal-card">
+      <div class="rzp-modal-head">
+        <div class="rzp-modal-title">Price Summary &amp; Options</div>
+        <button type="button" class="rzp-close-btn" onclick="CheckoutApp.closeModal('details-modal')"><i class="fa-solid fa-xmark"></i></button>
+      </div>
 
-            <div class="grid grid-cols-2 gap-3 text-xs">
-                <div>
-                    <label class="font-bold text-slate-600 block mb-1">Primary Color</label>
-                    <input type="color" id="user-color-primary" value="<%=cTheme.primary || '#5b21b6'%>" oninput="CheckoutApp.previewCustomTheme()" class="w-full h-9 rounded-xl border border-slate-200 cursor-pointer">
-                </div>
-                <div>
-                    <label class="font-bold text-slate-600 block mb-1">Secondary Accent</label>
-                    <input type="color" id="user-color-secondary" value="<%=cTheme.secondary || '#7c3aed'%>" oninput="CheckoutApp.previewCustomTheme()" class="w-full h-9 rounded-xl border border-slate-200 cursor-pointer">
-                </div>
-                <div>
-                    <label class="font-bold text-slate-600 block mb-1">Page Background</label>
-                    <input type="color" id="user-color-bg" value="<%=cTheme.background || '#f8fafc'%>" oninput="CheckoutApp.previewCustomTheme()" class="w-full h-9 rounded-xl border border-slate-200 cursor-pointer">
-                </div>
-                <div>
-                    <label class="font-bold text-slate-600 block mb-1">Card Surface</label>
-                    <input type="color" id="user-color-surface" value="<%=cTheme.surface || '#ffffff'%>" oninput="CheckoutApp.previewCustomTheme()" class="w-full h-9 rounded-xl border border-slate-200 cursor-pointer">
-                </div>
-                <div>
-                    <label class="font-bold text-slate-600 block mb-1">Text Color</label>
-                    <input type="color" id="user-color-text" value="<%=cTheme.text || '#0f172a'%>" oninput="CheckoutApp.previewCustomTheme()" class="w-full h-9 rounded-xl border border-slate-200 cursor-pointer">
-                </div>
-                <div>
-                    <label class="font-bold text-slate-600 block mb-1">Corner Radius</label>
-                    <select id="user-color-radius" onchange="CheckoutApp.previewCustomTheme()" class="w-full h-9 rounded-xl border border-slate-200 px-2 font-bold">
-                        <option value="14px">Crisp (14px)</option>
-                        <option value="18px" selected>Fintech (18px)</option>
-                        <option value="26px">Soft (26px)</option>
-                    </select>
-                </div>
-            </div>
+      <div class="rzp-summary-row">
+        <span>Order ID</span>
+        <strong style="color:#0A1128;font-family:monospace;font-size:12.5px;"><%= tid %></strong>
+      </div>
+      <div class="rzp-summary-row">
+        <span>Merchant UPI</span>
+        <strong style="color:#0A1128;font-size:12.5px;"><%= upi %></strong>
+      </div>
+      <div class="rzp-summary-row">
+        <span>Subtotal</span>
+        <span>₹<span id="sum-base"><%= baseAmount %></span></span>
+      </div>
+      <div class="rzp-summary-row" id="sum-fee-row" style="<%= feeAmount > 0 ? '' : 'display:none;' %>">
+        <span>Convenience Fee</span>
+        <span>₹<span id="sum-fee"><%= feeAmount %></span></span>
+      </div>
+      <div class="rzp-summary-row" id="sum-discount-row" style="<%= discountAmount > 0 ? 'color:#15803D;' : 'display:none;color:#15803D;' %>">
+        <span>Coupon Discount</span>
+        <span>-₹<span id="sum-discount"><%= discountAmount %></span></span>
+      </div>
+      <div class="rzp-summary-row" id="sum-tip-row" style="<%= tipAmount > 0 ? '' : 'display:none;' %>">
+        <span>Tip</span>
+        <span>+₹<span id="sum-tip"><%= tipAmount %></span></span>
+      </div>
+      <div class="rzp-summary-row total">
+        <span>Total Payable</span>
+        <span>₹<span id="sum-total"><%= amount %></span></span>
+      </div>
 
-            <div class="flex gap-2 pt-2">
-                <button type="button" onclick="CheckoutApp.applyTheme('upay2'); CheckoutApp.toggleModal('custom-theme-modal', false)" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-extrabold text-xs cursor-pointer">
-                    Reset Default
-                </button>
-                <button type="button" onclick="CheckoutApp.saveCustomTheme()" class="flex-1 py-2.5 rounded-xl fintech-accent-btn font-extrabold text-xs cursor-pointer">
-                    Save Theme
-                </button>
-            </div>
+      <% if (checkoutConfig && checkoutConfig.enableCoupons) { %>
+        <div class="rzp-field-group">
+          <label class="rzp-field-label">Promo Code</label>
+          <div class="rzp-input-row">
+            <input type="text" id="coupon-input" class="rzp-input" placeholder="Enter coupon code (e.g. UPAY10)" value="<%= couponCode %>" />
+            <button type="button" class="rzp-btn-blue" onclick="CheckoutApp.applyCoupon()">Apply</button>
+          </div>
         </div>
-    </div>
+      <% } %>
 
-    <!-- ================================================================= -->
-    <!-- MODAL 2: EDIT PAYER DETAILS & CUSTOM NOTE                         -->
-    <!-- ================================================================= -->
-    <div id="payer-modal" class="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs hidden items-center justify-center p-4">
-        <div class="bg-white text-slate-900 rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl space-y-4 popup-in">
-            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-                <h3 class="text-base font-extrabold">Payer Details & Email Receipt</h3>
-                <button type="button" onclick="CheckoutApp.toggleModal('payer-modal', false)" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 font-bold cursor-pointer">&times;</button>
-            </div>
-            <form onsubmit="CheckoutApp.savePayerDetails(event)" class="space-y-3 text-xs">
-                <div>
-                    <label class="font-bold text-slate-600">Your Name</label>
-                    <input type="text" id="inp-cust-name" value="<%=customerName%>" required class="w-full mt-1 px-3.5 py-2 rounded-xl border border-slate-200 font-semibold">
-                </div>
-                <div>
-                    <label class="font-bold text-slate-600">Email Address</label>
-                    <input type="email" id="inp-cust-email" value="<%=customerEmail !== 'Not Given' ? customerEmail : ''%>" placeholder="you@example.com" class="w-full mt-1 px-3.5 py-2 rounded-xl border border-slate-200 font-semibold">
-                </div>
-                <div>
-                    <label class="font-bold text-slate-600">Mobile Number</label>
-                    <input type="tel" id="inp-cust-phone" value="<%=customerPhone !== 'Not Given' ? customerPhone : ''%>" placeholder="9876543210" class="w-full mt-1 px-3.5 py-2 rounded-xl border border-slate-200 font-semibold">
-                </div>
-                <div>
-                    <label class="font-bold text-slate-600">Payment Note</label>
-                    <input type="text" id="inp-cust-note" value="<%=customerNote%>" placeholder="Optional remark" class="w-full mt-1 px-3.5 py-2 rounded-xl border border-slate-200 font-semibold">
-                </div>
-                <button type="submit" class="w-full py-2.5 rounded-xl fintech-accent-btn font-extrabold text-xs cursor-pointer">
-                    Save Details
-                </button>
-            </form>
+      <% if (checkoutConfig && checkoutConfig.enableTips) { %>
+        <div class="rzp-field-group">
+          <label class="rzp-field-label">Add Optional Tip</label>
+          <div class="rzp-chip-row">
+            <button type="button" class="rzp-chip <%= tipAmount == 0 ? 'active' : '' %>" onclick="CheckoutApp.applyTip(0, this)">None</button>
+            <button type="button" class="rzp-chip <%= tipAmount == 10 ? 'active' : '' %>" onclick="CheckoutApp.applyTip(10, this)">₹10</button>
+            <button type="button" class="rzp-chip <%= tipAmount == 20 ? 'active' : '' %>" onclick="CheckoutApp.applyTip(20, this)">₹20</button>
+            <button type="button" class="rzp-chip <%= tipAmount == 50 ? 'active' : '' %>" onclick="CheckoutApp.applyTip(50, this)">₹50</button>
+          </div>
         </div>
-    </div>
+      <% } %>
 
-    <!-- ================================================================= -->
-    <!-- MODAL 3: RATE CHECKOUT EXPERIENCE                                 -->
-    <!-- ================================================================= -->
-    <div id="feedback-modal" class="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs hidden items-center justify-center p-4">
-        <div class="bg-white text-slate-900 rounded-3xl max-w-sm w-full p-5 sm:p-6 shadow-2xl space-y-4 popup-in text-center">
-            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-                <h3 class="text-base font-extrabold">Rate UPay 2.0</h3>
-                <button type="button" onclick="CheckoutApp.toggleModal('feedback-modal', false)" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 font-bold cursor-pointer">&times;</button>
+      <% if (checkoutConfig && checkoutConfig.enableSplitBill) { %>
+        <div class="rzp-field-group">
+          <label class="rzp-field-label">Split Bill Calculator</label>
+          <div class="rzp-input-row" style="align-items:center;">
+            <input type="number" id="split-people" class="rzp-input" min="1" max="20" value="2" oninput="CheckoutApp.updateSplit()" style="max-width:90px;" />
+            <div style="font-size:13px;color:#5B677B;">
+              people → <strong style="color:#0A1128;">₹<span id="split-per-person"><%= (Number(amount)/2).toFixed(2) %></span> / person</strong>
             </div>
-            <div class="flex justify-center gap-2 text-2xl py-1" id="star-selector">
-                <% [1,2,3,4,5].forEach(s => { %>
-                <button type="button" onclick="CheckoutApp.setRating(<%=s%>)" data-star="<%=s%>" class="star-btn text-amber-400 hover:scale-125 transition cursor-pointer">★</button>
-                <% }) %>
-            </div>
-            <input type="text" id="feedback-comment" placeholder="Quick feedback..." class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold">
-            <button type="button" onclick="CheckoutApp.submitFeedback()" class="w-full py-2.5 rounded-xl fintech-accent-btn font-extrabold text-xs cursor-pointer">
-                Submit Rating
-            </button>
+          </div>
         </div>
+      <% } %>
     </div>
+  </div>
 
-    <!-- ================================================================= -->
-    <!-- MODAL 4: RAISE DISPUTE WITH SCREENSHOT + UTR + QUERY              -->
-    <!-- ================================================================= -->
-    <div id="dispute-modal" class="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs hidden items-center justify-center p-4">
-        <div class="bg-white text-slate-900 rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl space-y-3.5 popup-in">
-            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-                <div>
-                    <span class="text-[10px] font-extrabold uppercase text-rose-600">Manual Verification</span>
-                    <h3 class="text-base font-extrabold">Submit Payment Proof</h3>
-                </div>
-                <button type="button" onclick="CheckoutApp.toggleModal('dispute-modal', false)" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 font-bold cursor-pointer">&times;</button>
-            </div>
-            <form onsubmit="CheckoutApp.submitDispute(event)" class="space-y-3 text-xs">
-                <div>
-                    <label class="font-bold text-slate-600">12-Digit UTR *</label>
-                    <input type="text" id="dispute-utr" required maxlength="12" pattern="\d{12}" placeholder="412890123456" class="w-full mt-1 px-3.5 py-2 rounded-xl border border-slate-200 mono font-semibold">
-                </div>
-                <div>
-                    <label class="font-bold text-slate-600">Payment Screenshot *</label>
-                    <input type="file" id="dispute-screenshot-file" accept="image/*" required onchange="CheckoutApp.previewDisputeScreenshot(event)" class="w-full mt-1 px-3 py-1.5 rounded-xl border border-dashed border-slate-300 bg-slate-50 text-xs font-semibold cursor-pointer">
-                    <div id="dispute-screenshot-preview-wrap" class="hidden mt-2 p-2 rounded-xl bg-slate-50 border border-slate-200 text-center">
-                        <img id="dispute-screenshot-preview" src="" alt="Screenshot Preview" class="max-h-28 mx-auto rounded-lg object-contain">
-                    </div>
-                </div>
-                <div>
-                    <label class="font-bold text-slate-600">Query / Issue *</label>
-                    <textarea id="dispute-reason" required rows="2" placeholder="Describe issue..." class="w-full mt-1 px-3.5 py-2 rounded-xl border border-slate-200 font-semibold"></textarea>
-                </div>
-                <button type="submit" class="w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-xs cursor-pointer">
-                    Submit Screenshot, UTR & Query
-                </button>
-            </form>
-        </div>
+  <!-- Customer Info Modal -->
+  <div id="customer-modal" class="rzp-modal-backdrop" onclick="if(event.target===this) CheckoutApp.closeModal('customer-modal')">
+    <div class="rzp-modal-card">
+      <div class="rzp-modal-head">
+        <div class="rzp-modal-title">Payer Contact Details</div>
+        <button type="button" class="rzp-close-btn" onclick="CheckoutApp.closeModal('customer-modal')"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="rzp-field-group" style="margin-top:0;">
+        <label class="rzp-field-label">Full Name</label>
+        <input type="text" id="cust-name" class="rzp-input" value="<%= customerName %>" placeholder="Your Name" />
+      </div>
+      <div class="rzp-field-group">
+        <label class="rzp-field-label">Email (for receipt)</label>
+        <input type="email" id="cust-email" class="rzp-input" value="<%= customerEmail %>" placeholder="you@example.com" />
+      </div>
+      <div class="rzp-field-group">
+        <label class="rzp-field-label">Phone Number</label>
+        <input type="tel" id="cust-phone" class="rzp-input" value="<%= customerPhone %>" placeholder="+91 9876543210" />
+      </div>
+      <div class="rzp-field-group">
+        <label class="rzp-field-label">Note (Optional)</label>
+        <input type="text" id="cust-note" class="rzp-input" value="<%= customerNote %>" placeholder="Order note" />
+      </div>
+      <button type="button" class="rzp-continue-btn" style="width:100%;margin-top:16px;" onclick="CheckoutApp.saveCustomerInfo()">Save Details</button>
     </div>
+  </div>
 
-    <script>
-        const THEME_PRESETS = {
-            upay2: {
-                primary: '#5b21b6',
-                secondary: '#7c3aed',
-                bg: '#f8fafc',
-                surface: '#ffffff',
-                text: '#0f172a',
-                radius: '18px'
-            },
-            midnight: {
-                primary: '#6366f1',
-                secondary: '#8b5cf6',
-                bg: '#090d16',
-                surface: '#111827',
-                text: '#f8fafc',
-                radius: '18px'
-            },
-            emerald: {
-                primary: '#059669',
-                secondary: '#10b981',
-                bg: '#f4fbf8',
-                surface: '#ffffff',
-                text: '#064e3b',
-                radius: '18px'
-            },
-            gold: {
-                primary: '#b45309',
-                secondary: '#f59e0b',
-                bg: '#faf9f5',
-                surface: '#ffffff',
-                text: '#291d0e',
-                radius: '16px'
-            },
-            ocean: {
-                primary: '#0284c7',
-                secondary: '#0ea5e9',
-                bg: '#f6fafe',
-                surface: '#ffffff',
-                text: '#0c4a6e',
-                radius: '18px'
-            },
-            rose: {
-                primary: '#e11d48',
-                secondary: '#f43f5e',
-                bg: '#fdf7f8',
-                surface: '#ffffff',
-                text: '#4c0519',
-                radius: '22px'
-            },
-            monochrome: {
-                primary: '#18181b',
-                secondary: '#3f3f46',
-                bg: '#f4f4f5',
-                surface: '#ffffff',
-                text: '#09090b',
-                radius: '14px'
-            },
-            custom: {
-                primary: '<%=cTheme.primary || "#5b21b6"%>',
-                secondary: '<%=cTheme.secondary || "#7c3aed"%>',
-                bg: '<%=cTheme.background || "#f8fafc"%>',
-                surface: '<%=cTheme.surface || "#ffffff"%>',
-                text: '<%=cTheme.text || "#0f172a"%>',
-                radius: '<%=cTheme.radius || "18px"%>'
-            }
+  <!-- Manual UTR / Dispute Modal -->
+  <div id="utr-modal" class="rzp-modal-backdrop" onclick="if(event.target===this) CheckoutApp.closeModal('utr-modal')">
+    <div class="rzp-modal-card">
+      <div class="rzp-modal-head">
+        <div class="rzp-modal-title">Submit 12-Digit UPI UTR</div>
+        <button type="button" class="rzp-close-btn" onclick="CheckoutApp.closeModal('utr-modal')"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <p style="font-size:12.5px;color:#5B677B;line-height:1.5;margin-bottom:12px;">
+        Payments auto-verify within seconds via Paytm confirmation mail. If your payment wasn't detected automatically, submit your 12-digit UTR number below for instant merchant review.
+      </p>
+      <div class="rzp-field-group" style="margin-top:0;">
+        <label class="rzp-field-label">12-Digit UTR / UPI Reference Number</label>
+        <input type="text" id="manual-utr-input" class="rzp-input" maxlength="12" inputmode="numeric" placeholder="e.g. 412345678901" />
+      </div>
+      <div class="rzp-field-group">
+        <label class="rzp-field-label">Comment / Issue (Optional)</label>
+        <input type="text" id="manual-utr-query" class="rzp-input" placeholder="Paid via PhonePe / GPay" />
+      </div>
+      <button type="button" class="rzp-continue-btn" style="width:100%;margin-top:16px;" onclick="CheckoutApp.submitManualUtr()">Submit UTR for Verification</button>
+    </div>
+  </div>
+
+  <!-- Success Overlay -->
+  <div id="success-overlay" class="rzp-success-overlay">
+    <div class="rzp-success-card">
+      <div class="rzp-success-icon"><i class="fa-solid fa-check"></i></div>
+      <h3 style="font-size:20px;font-weight:800;color:#0A1128;margin-bottom:6px;">Payment Successful!</h3>
+      <p style="font-size:13.5px;color:#5B677B;margin-bottom:14px;">
+        ₹<span id="success-amount"><%= amount %></span> paid to <strong><%= company %></strong>
+      </p>
+      <div id="success-utr-box" style="font-size:12px;background:#F4F7FC;border:1px solid #E5E9F0;border-radius:8px;padding:8px 10px;color:#0A1128;font-family:monospace;margin-bottom:16px;"></div>
+      <button type="button" class="rzp-continue-btn" style="width:100%;" onclick="window.location.href = '<%= redirect %>'">
+        Return to Merchant
+      </button>
+    </div>
+  </div>
+
+  <script>
+    const CheckoutApp = {
+      tid: <%- JSON.stringify(tid) %>,
+      upi: <%- JSON.stringify(upi) %>,
+      redirect: <%- JSON.stringify(redirect) %>,
+      amount: <%= Number(amount) %>,
+      remainingSeconds: <%= Number(remainingSeconds || 300) %>,
+      isExpired: <%= Boolean(isExpired || isDisabled) %>,
+      isPaid: false,
+      pollTimer: null,
+      countdownTimer: null,
+
+      init() {
+        this.renderTimer();
+        if (!this.isExpired) {
+          this.startCountdown();
+          this.startPolling();
+        }
+      },
+
+      toast(msg, type = "") {
+        const el = document.getElementById("rzp-toast");
+        el.textContent = msg;
+        el.className = "rzp-toast show" + (type ? " " + type : "");
+        clearTimeout(this._toastTimer);
+        this._toastTimer = setTimeout(() => { el.className = "rzp-toast"; }, 3200);
+      },
+
+      openModal(id) {
+        const m = document.getElementById(id);
+        if (m) m.classList.add("open");
+      },
+
+      closeModal(id) {
+        const m = document.getElementById(id);
+        if (m) m.classList.remove("open");
+      },
+
+      renderTimer() {
+        const m = Math.floor(Math.max(0, this.remainingSeconds) / 60);
+        const s = Math.max(0, this.remainingSeconds) % 60;
+        const el = document.getElementById("qr-timer");
+        if (el) el.textContent = `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+      },
+
+      startCountdown() {
+        clearInterval(this.countdownTimer);
+        this.countdownTimer = setInterval(() => {
+          if (this.isPaid) return clearInterval(this.countdownTimer);
+          this.remainingSeconds = Math.max(0, this.remainingSeconds - 1);
+          this.renderTimer();
+          if (this.remainingSeconds <= 0) {
+            clearInterval(this.countdownTimer);
+            this.handleExpired();
+          }
+        }, 1000);
+      },
+
+      async handleExpired() {
+        this.isExpired = true;
+        clearInterval(this.pollTimer);
+        const ov = document.getElementById("qr-expired-overlay");
+        if (ov) ov.classList.add("show");
+        const st = document.getElementById("poll-status-text");
+        if (st) st.textContent = "Session expired";
+        try {
+          await fetch(`/pay/api/${encodeURIComponent(this.tid)}/expire`, { method: "POST" });
+        } catch {}
+      },
+
+      startPolling() {
+        clearInterval(this.pollTimer);
+        this.pollTimer = setInterval(() => this.pollStatus(false), 4500);
+      },
+
+      async checkStatusNow() {
+        if (this.isExpired) {
+          this.toast("QR expired. Click Generate Fresh QR.", "error");
+          return;
+        }
+        const btn = document.getElementById("rzp-continue-btn");
+        const lbl = document.getElementById("rzp-continue-label");
+        btn.disabled = true;
+        lbl.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Checking Payment...';
+        await this.pollStatus(true);
+        if (!this.isPaid) {
+          btn.disabled = false;
+          lbl.textContent = "Continue";
+        }
+      },
+
+      async pollStatus(manual = false) {
+        if (this.isPaid || this.isExpired) return;
+        try {
+          const res = await fetch(`/pay/status/${encodeURIComponent(this.tid)}`);
+          const data = await res.json();
+          if (data.status === true || data.state === "SUCCESS") {
+            this.isPaid = true;
+            clearInterval(this.pollTimer);
+            clearInterval(this.countdownTimer);
+            document.getElementById("success-amount").textContent = Number(data.amount || this.amount).toLocaleString("en-IN");
+            document.getElementById("success-utr-box").textContent = `Ref / UTR: ${data.utr || "VERIFIED"}`;
+            document.getElementById("success-overlay").classList.add("open");
+            setTimeout(() => { window.location.href = this.redirect; }, 2200);
+            return;
+          }
+          if (data.state === "EXPIRED" || data.isDisabled) {
+            this.handleExpired();
+            return;
+          }
+          if (manual) {
+            this.toast(data.message || "Payment not received yet. Scan the QR and try again.", "");
+          }
+        } catch {
+          if (manual) this.toast("Unable to check status right now. Retrying...", "error");
+        }
+      },
+
+      copyUpi() {
+        if (!this.upi) return;
+        navigator.clipboard.writeText(this.upi).then(() => {
+          this.toast(`UPI ID copied: ${this.upi}`, "success");
+        }).catch(() => {
+          this.toast(`UPI ID: ${this.upi}`);
+        });
+      },
+
+      downloadQr() {
+        const img = document.getElementById("qr-image");
+        if (!img || !img.src) return;
+        const a = document.createElement("a");
+        a.href = img.src;
+        a.download = `UPay-QR-${this.tid}.png`;
+        a.click();
+        this.toast("QR code saved!", "success");
+      },
+
+      async refreshQr() {
+        try {
+          const res = await fetch(`/pay/api/${encodeURIComponent(this.tid)}/refresh-qr`, { method: "POST" });
+          const data = await res.json();
+          if (data.isPaid) {
+            window.location.href = data.redirect || this.redirect;
+            return;
+          }
+          if (!data.status) {
+            this.toast(data.message || "Could not refresh QR", "error");
+            return;
+          }
+          this.isExpired = false;
+          this.remainingSeconds = Number(data.timeInSeconds || 300);
+          if (data.qrDataUrl) document.getElementById("qr-image").src = data.qrDataUrl;
+          document.getElementById("qr-expired-overlay").classList.remove("show");
+          document.getElementById("poll-status-text").textContent = "Waiting for payment";
+          this.renderTimer();
+          this.startCountdown();
+          this.startPolling();
+          this.toast("Fresh QR generated!", "success");
+        } catch {
+          this.toast("Failed to refresh QR", "error");
+        }
+      },
+
+      updateAmountsUI(data) {
+        if (typeof data.amount === "number") {
+          this.amount = data.amount;
+          document.getElementById("payable-amount").textContent = data.amount.toLocaleString("en-IN");
+          document.getElementById("sum-total").textContent = data.amount;
+          this.updateSplit();
+        }
+        if (data.qrDataUrl) document.getElementById("qr-image").src = data.qrDataUrl;
+        if (typeof data.discountAmount === "number") {
+          document.getElementById("sum-discount").textContent = data.discountAmount;
+          document.getElementById("sum-discount-row").style.display = data.discountAmount > 0 ? "flex" : "none";
+        }
+        if (typeof data.tipAmount === "number") {
+          document.getElementById("sum-tip").textContent = data.tipAmount;
+          document.getElementById("sum-tip-row").style.display = data.tipAmount > 0 ? "flex" : "none";
+        }
+      },
+
+      async applyCoupon() {
+        const code = (document.getElementById("coupon-input")?.value || "").trim();
+        try {
+          const res = await fetch(`/pay/api/${encodeURIComponent(this.tid)}/coupon`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ code })
+          });
+          const data = await res.json();
+          if (!data.status) return this.toast(data.message || "Invalid coupon", "error");
+          this.updateAmountsUI(data);
+          this.toast(data.message || "Coupon updated!", "success");
+        } catch {
+          this.toast("Failed to apply coupon", "error");
+        }
+      },
+
+      async applyTip(tip, btnEl) {
+        try {
+          const res = await fetch(`/pay/api/${encodeURIComponent(this.tid)}/tip`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ tip })
+          });
+          const data = await res.json();
+          if (!data.status) return this.toast(data.message || "Could not update tip", "error");
+          document.querySelectorAll(".rzp-chip").forEach((c) => c.classList.remove("active"));
+          if (btnEl) btnEl.classList.add("active");
+          this.updateAmountsUI(data);
+          this.toast(data.message || "Tip updated!", "success");
+        } catch {
+          this.toast("Failed to update tip", "error");
+        }
+      },
+
+      updateSplit() {
+        const people = Math.max(1, parseInt(document.getElementById("split-people")?.value || "1", 10) || 1);
+        const out = document.getElementById("split-per-person");
+        if (out) out.textContent = (this.amount / people).toFixed(2);
+      },
+
+      async saveCustomerInfo() {
+        const payload = {
+          customerName: document.getElementById("cust-name")?.value || "",
+          customerEmail: document.getElementById("cust-email")?.value || "",
+          customerPhone: document.getElementById("cust-phone")?.value || "",
+          customerNote: document.getElementById("cust-note")?.value || ""
         };
+        try {
+          const res = await fetch(`/pay/api/${encodeURIComponent(this.tid)}/customer-info`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          });
+          const data = await res.json();
+          if (data.status) {
+            this.toast("Customer details saved!", "success");
+            this.closeModal("customer-modal");
+          } else {
+            this.toast(data.message || "Could not save details", "error");
+          }
+        } catch {
+          this.toast("Error saving details", "error");
+        }
+      },
 
-        const I18N_DICT = {
-            en: {
-                totalPayable: "Total Payable",
-                scanPrompt: "Scan QR with Any UPI App",
-                downloadQr: "Save QR",
-                supportedApps: "Supported UPI Apps"
-            },
-            hi: {
-                totalPayable: "कुल देय राशि",
-                scanPrompt: "किसी भी UPI ऐप से QR स्कैन करें",
-                downloadQr: "QR सेव करें",
-                supportedApps: "समर्थित UPI ऐप्स"
-            },
-            hinglish: {
-                totalPayable: "Total Payable",
-                scanPrompt: "Kisi bhi UPI App se QR Scan karein",
-                downloadQr: "Save QR",
-                supportedApps: "Supported UPI Apps"
-            }
-        };
+      async submitManualUtr() {
+        const utr = (document.getElementById("manual-utr-input")?.value || "").trim();
+        const query = (document.getElementById("manual-utr-query")?.value || "").trim();
+        if (!/^\d{12}$/.test(utr)) {
+          return this.toast("Enter a valid 12-digit numeric UTR", "error");
+        }
+        try {
+          const res = await fetch(`/pay/api/${encodeURIComponent(this.tid)}/verify-utr`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ utr, query })
+          });
+          const data = await res.json();
+          if (data.status) {
+            this.toast(data.message || "UTR submitted for verification!", "success");
+            this.closeModal("utr-modal");
+          } else {
+            this.toast(data.message || "Could not submit UTR", "error");
+          }
+        } catch {
+          this.toast("Error submitting UTR", "error");
+        }
+      }
+    };
 
-        const CheckoutApp = {
-            state: {
-                tid: "<%=tid%>",
-                amount: Number("<%=amount%>") || 0,
-                baseAmount: Number("<%=baseAmount || amount%>") || 0,
-                discountAmount: Number("<%=discountAmount || 0%>") || 0,
-                tipAmount: Number("<%=tipAmount || 0%>") || 0,
-                feeAmount: Number("<%=feeAmount || 0%>") || 0,
-                provider: "<%= typeof provider !== 'undefined' ? provider : 'PAYTM' %>",
-                isExpired: <%= (typeof isExpired !== 'undefined' && isExpired) || (typeof isDisabled !== 'undefined' && isDisabled) ? 'true' : 'false' %>,
-                timeInSeconds: Number("<%= typeof remainingSeconds !== 'undefined' ? remainingSeconds : 300 %>"),
-                isPollingStopped: false,
-                pollTimer: null,
-                countdownTimer: null,
-                rating: 5,
-                currentTheme: "<%=initTheme%>",
-                disputeScreenshotBase64: "",
-                audioUnlocked: false,
-                doneAudio: null
-            },
-
-            init() {
-                const audio = new Audio('/assets/done.mp3');
-                audio.preload = 'auto';
-                this.state.doneAudio = audio;
-
-                let savedTheme = this.state.currentTheme;
-                try {
-                    const localTheme = localStorage.getItem('upay_checkout_theme');
-                    const localCustom = localStorage.getItem('upay_custom_theme_vars');
-                    if (localCustom) {
-                        THEME_PRESETS.custom = JSON.parse(localCustom);
-                    }
-                    if (localTheme && THEME_PRESETS[localTheme]) {
-                        savedTheme = localTheme;
-                    }
-                } catch (e) {}
-
-                this.applyTheme(savedTheme, false);
-                if (this.state.isExpired || this.state.timeInSeconds <= 0) {
-                    this.handleOrderExpired(false);
-                    return;
-                }
-                this.startCountdown();
-                this.state.pollTimer = setTimeout(() => this.checkPaymentStatus(), 2200);
-            },
-
-            enterCheckout() {
-                this.unlockAudioContext();
-                const overlay = document.getElementById('gesture-gate-overlay');
-                if (overlay) {
-                    overlay.classList.add('dismissed');
-                }
-            },
-
-            unlockAudioContext() {
-                try {
-                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-                    if (AudioCtx) {
-                        const ctx = new AudioCtx();
-                        if (ctx.state === 'suspended') {
-                            ctx.resume().catch(() => {});
-                        }
-                        const buffer = ctx.createBuffer(1, 1, 22050);
-                        const source = ctx.createBufferSource();
-                        source.buffer = buffer;
-                        source.connect(ctx.destination);
-                        source.start(0);
-                    }
-                } catch (e) {}
-
-                try {
-                    if (this.state.doneAudio) {
-                        this.state.doneAudio.load();
-                        const playPromise = this.state.doneAudio.play();
-                        if (playPromise !== undefined) {
-                            playPromise.then(() => {
-                                this.state.doneAudio.pause();
-                                this.state.doneAudio.currentTime = 0;
-                                this.state.audioUnlocked = true;
-                            }).catch(() => {
-                                this.state.audioUnlocked = true;
-                            });
-                        }
-                    }
-                } catch (e) {}
-            },
-
-            playDoneSound(isPreview = false) {
-                try {
-                    if (!this.state.doneAudio) {
-                        this.state.doneAudio = new Audio('/assets/done.mp3');
-                    }
-                    this.state.doneAudio.pause();
-                    this.state.doneAudio.currentTime = 0;
-                    const p = this.state.doneAudio.play();
-                    if (p && typeof p.catch === 'function') {
-                        p.catch(() => {
-                            if (isPreview) this.toast('Audio playback blocked by browser', true);
-                        });
-                    }
-                } catch (e) {}
-            },
-
-            applyTheme(themeKey, persist = true) {
-                const normalizedKey = themeKey === 'phonepe' ? 'upay2' : themeKey;
-                const t = THEME_PRESETS[normalizedKey] || THEME_PRESETS.upay2;
-                const root = document.documentElement;
-                root.style.setProperty('--theme-primary', t.primary);
-                root.style.setProperty('--theme-secondary', t.secondary);
-                root.style.setProperty('--theme-bg', t.bg);
-                root.style.setProperty('--theme-surface', t.surface);
-                root.style.setProperty('--theme-text', t.text);
-                root.style.setProperty('--theme-radius', t.radius || '18px');
-
-                this.state.currentTheme = normalizedKey;
-                if (persist) {
-                    try { localStorage.setItem('upay_checkout_theme', normalizedKey); } catch (e) {}
-                    fetch(`/pay/api/${this.state.tid}/theme`, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ theme: normalizedKey }),
-                        silent: true
-                    }).catch(() => {});
-                    this.toast(`Theme: ${normalizedKey.toUpperCase()}`);
-                }
-            },
-
-            previewCustomTheme() {
-                const customVars = {
-                    primary: document.getElementById('user-color-primary').value,
-                    secondary: document.getElementById('user-color-secondary').value,
-                    bg: document.getElementById('user-color-bg').value,
-                    surface: document.getElementById('user-color-surface').value,
-                    text: document.getElementById('user-color-text').value,
-                    radius: document.getElementById('user-color-radius').value
-                };
-                THEME_PRESETS.custom = customVars;
-                this.applyTheme('custom', false);
-            },
-
-            saveCustomTheme() {
-                this.previewCustomTheme();
-                try {
-                    localStorage.setItem('upay_checkout_theme', 'custom');
-                    localStorage.setItem('upay_custom_theme_vars', JSON.stringify(THEME_PRESETS.custom));
-                } catch (e) {}
-                this.applyTheme('custom', true);
-                this.toggleModal('custom-theme-modal', false);
-            },
-
-            setLanguage(lang) {
-                const dict = I18N_DICT[lang] || I18N_DICT.en;
-                document.querySelectorAll('[data-i18n]').forEach(el => {
-                    const key = el.getAttribute('data-i18n');
-                    if (dict[key]) el.textContent = dict[key];
-                });
-                this.toast(`Language: ${lang.toUpperCase()}`);
-            },
-
-            toggleBreakdown() {
-                document.getElementById('price-breakdown-drawer').classList.toggle('hidden');
-            },
-
-            toggleModal(id, show) {
-                const el = document.getElementById(id);
-                if (!el) return;
-                if (show) {
-                    el.classList.remove('hidden');
-                    el.classList.add('flex');
-                } else {
-                    el.classList.add('hidden');
-                    el.classList.remove('flex');
-                }
-            },
-
-            updateOrderDOM(data) {
-                if (typeof data.amount === 'number') {
-                    this.state.amount = data.amount;
-                    const formatted = data.amount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-                    document.getElementById('live-amount-display').textContent = formatted;
-                    const gateAmt = document.getElementById('gate-amount-display');
-                    if (gateAmt) gateAmt.textContent = formatted;
-                    document.getElementById('copy-amt-btn').textContent = data.amount;
-                    document.getElementById('brk-base').textContent = Number(data.baseAmount || data.amount).toFixed(2);
-                    document.getElementById('brk-discount').textContent = Number(data.discountAmount || 0).toFixed(2);
-                    document.getElementById('brk-tip').textContent = Number(data.tipAmount || 0).toFixed(2);
-                    document.getElementById('brk-fee').textContent = Number(data.feeAmount || 0).toFixed(2);
-                    document.getElementById('brk-fx').textContent = `$${(data.amount / 84).toFixed(2)} / €${(data.amount / 91).toFixed(2)}`;
-                    this.updateSplit(document.getElementById('split-slider')?.value || 2);
-                }
-                if (data.qrDataUrl) {
-                    document.getElementById('qr-image').src = data.qrDataUrl;
-                }
-            },
-
-            quickFillCoupon(code) {
-                const inp = document.getElementById('coupon-input');
-                if (inp) {
-                    inp.value = code;
-                    this.applyPromo(new Event('submit'));
-                }
-            },
-
-            async applyPromo(e) {
-                if (e && e.preventDefault) e.preventDefault();
-                const code = document.getElementById('coupon-input')?.value || '';
-                const res = await fetch(`/pay/api/${this.state.tid}/coupon`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ code })
-                });
-                const data = await res.json();
-                if (data.status) {
-                    this.updateOrderDOM(data);
-                    const fb = document.getElementById('coupon-feedback');
-                    if (fb) {
-                        if (data.discountAmount > 0) {
-                            fb.classList.remove('hidden');
-                            fb.textContent = `✓ Promo ${data.couponCode} applied! Saving ₹${data.discountAmount.toFixed(2)}`;
-                        } else {
-                            fb.classList.add('hidden');
-                        }
-                    }
-                    this.toast(data.message);
-                } else {
-                    this.toast(data.message, true);
-                }
-            },
-
-            async setTip(amount) {
-                const res = await fetch(`/pay/api/${this.state.tid}/tip`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ tip: amount })
-                });
-                const data = await res.json();
-                if (data.status) {
-                    this.updateOrderDOM(data);
-                    document.querySelectorAll('.tip-pill').forEach(btn => {
-                        if (Number(btn.getAttribute('data-tip-btn')) === Number(amount) && amount > 0) {
-                            btn.className = 'tip-pill py-1.5 rounded-lg border text-[11px] font-extrabold tabular-nums transition cursor-pointer border-slate-900 bg-slate-900 text-white';
-                        } else {
-                            btn.className = 'tip-pill py-1.5 rounded-lg border text-[11px] font-extrabold tabular-nums transition cursor-pointer border-slate-200 bg-white text-slate-700 hover:border-slate-300';
-                        }
-                    });
-                    this.toast(data.message);
-                }
-            },
-
-            updateSplit(count) {
-                const n = Math.max(2, Number(count || 2));
-                const lbl = document.getElementById('split-count-label');
-                const per = document.getElementById('split-per-person');
-                if (lbl) lbl.textContent = `${n} People`;
-                if (per) per.textContent = `₹${(this.state.amount / n).toFixed(2)}/person`;
-            },
-
-            shareSplitBill() {
-                const n = Number(document.getElementById('split-slider')?.value || 2);
-                const share = (this.state.amount / n).toFixed(2);
-                const text = `Hey! Let's split the ₹${this.state.amount} payment to <%=company%> (${n} ways = ₹${share} each). Pay securely via UPay 2.0: ${window.location.href}`;
-                this.copyText(text, `Split summary (₹${share}/person) copied!`);
-            },
-
-            previewDisputeScreenshot(event) {
-                const file = event.target.files?.[0];
-                if (!file) return;
-                const reader = new FileReader();
-                reader.onload = (e) => {
-                    this.state.disputeScreenshotBase64 = e.target.result;
-                    const img = document.getElementById('dispute-screenshot-preview');
-                    const wrap = document.getElementById('dispute-screenshot-preview-wrap');
-                    if (img && wrap) {
-                        img.src = e.target.result;
-                        wrap.classList.remove('hidden');
-                    }
-                };
-                reader.readAsDataURL(file);
-            },
-
-            async submitDispute(e) {
-                e.preventDefault();
-                const utr = document.getElementById('dispute-utr').value.trim();
-                const reason = document.getElementById('dispute-reason').value.trim();
-                const screenshot = this.state.disputeScreenshotBase64;
-                if (!/^\d{12}$/.test(utr)) {
-                    return this.toast('Please enter a valid 12-digit numeric UTR', true);
-                }
-                if (!screenshot) {
-                    return this.toast('Please upload your payment screenshot', true);
-                }
-
-                const res = await fetch(`/pay/api/${this.state.tid}/dispute`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ utr, reason, screenshot })
-                });
-                const data = await res.json();
-                if (data.status) {
-                    this.toggleModal('dispute-modal', false);
-                    this.toast(data.message);
-                } else {
-                    this.toast(data.message, true);
-                }
-            },
-
-            async refreshQrSession() {
-                const res = await fetch(`/pay/api/${this.state.tid}/refresh-qr`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' }
-                });
-                const data = await res.json();
-                if (data.status) {
-                    const overlay = document.getElementById('payment-status-overlay');
-                    overlay.classList.add('dismissed');
-                    setTimeout(() => overlay.classList.add('hidden'), 200);
-                    this.updateOrderDOM(data);
-                    this.state.timeInSeconds = data.timeInSeconds || 300;
-                    this.state.isPollingStopped = false;
-                    this.startCountdown();
-                    this.checkPaymentStatus();
-                    this.toast(data.message);
-                } else {
-                    this.toast(data.message || 'Could not extend session', true);
-                }
-            },
-
-            async savePayerDetails(e) {
-                e.preventDefault();
-                const payload = {
-                    customerName: document.getElementById('inp-cust-name').value,
-                    customerEmail: document.getElementById('inp-cust-email').value,
-                    customerPhone: document.getElementById('inp-cust-phone').value,
-                    customerNote: document.getElementById('inp-cust-note').value
-                };
-                const res = await fetch(`/pay/api/${this.state.tid}/customer-info`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload)
-                });
-                const data = await res.json();
-                if (data.status) {
-                    document.getElementById('header-payer-name').textContent = data.customerName;
-                    document.getElementById('payer-summary-line').textContent = `${data.customerName} • ${data.customerEmail || 'Receipt Ready'}`;
-                    const noteLine = document.getElementById('payer-note-line');
-                    if (data.customerNote) {
-                        noteLine.textContent = `Note: ${data.customerNote}`;
-                        noteLine.classList.remove('hidden');
-                    }
-                    this.toggleModal('payer-modal', false);
-                    this.toast(data.message);
-                }
-            },
-
-            setRating(stars) {
-                this.state.rating = stars;
-                document.querySelectorAll('.star-btn').forEach(btn => {
-                    const s = Number(btn.getAttribute('data-star'));
-                    btn.className = s <= stars ? 'star-btn text-amber-400 scale-110 transition cursor-pointer' : 'star-btn text-slate-300 transition cursor-pointer';
-                });
-            },
-
-            async submitFeedback() {
-                const comment = document.getElementById('feedback-comment').value;
-                const res = await fetch(`/pay/api/${this.state.tid}/feedback`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ rating: this.state.rating, comment })
-                });
-                const data = await res.json();
-                this.toggleModal('feedback-modal', false);
-                this.toast(data.message || 'Feedback submitted!');
-            },
-
-            downloadReceiptSummary() {
-                const receiptText = [
-                    "==========================================",
-                    "        UPAY 2.0 VERIFIED SUMMARY         ",
-                    "==========================================",
-                    `Merchant     : <%=company%>`,
-                    `Order ID     : #${this.state.tid}`,
-                    `Payable Amt  : INR ${this.state.amount.toFixed(2)}`,
-                    `Merchant UPI : <%=upi%>`,
-                    `Timestamp    : ${new Date().toLocaleString()}`,
-                    "=========================================="
-                ].join('\n');
-                const blob = new Blob([receiptText], { type: 'text/plain' });
-                const url = URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                a.href = url;
-                a.download = `UPay2_Order_${this.state.tid}.txt`;
-                a.click();
-                URL.revokeObjectURL(url);
-                this.toast('Order Summary Downloaded!');
-            },
-
-            startCountdown() {
-                if (this.state.countdownTimer) clearInterval(this.state.countdownTimer);
-                const timerEl = document.getElementById('timer');
-                this.state.countdownTimer = setInterval(() => {
-                    const m = Math.floor(this.state.timeInSeconds / 60);
-                    const s = this.state.timeInSeconds % 60;
-                    if (timerEl) timerEl.textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-                    if (this.state.timeInSeconds <= 0) {
-                        this.handleOrderExpired(true);
-                        return;
-                    }
-                    this.state.timeInSeconds--;
-                }, 1000);
-            },
-
-            async handleOrderExpired(notifyServer = true) {
-                this.stopPolling();
-                this.state.isExpired = true;
-                const timerEl = document.getElementById('timer');
-                if (timerEl) timerEl.textContent = '00:00';
-                const qrImg = document.getElementById('qr-code-img');
-                if (qrImg) {
-                    qrImg.style.filter = 'blur(8px)';
-                    qrImg.style.opacity = '0.25';
-                    qrImg.style.pointerEvents = 'none';
-                }
-                if (notifyServer) {
-                    try {
-                        await fetch(`/pay/api/${this.state.tid}/expire`, { method: 'POST' });
-                    } catch (e) {}
-                }
-                this.showPopup('timeout');
-            },
-
-            stopPolling() {
-                this.state.isPollingStopped = true;
-                if (this.state.pollTimer) clearTimeout(this.state.pollTimer);
-                if (this.state.countdownTimer) clearInterval(this.state.countdownTimer);
-            },
-
-            showPopup(type) {
-                ['timeout-popup', 'success-popup'].forEach(id => {
-                    document.getElementById(id)?.classList.add('hidden');
-                });
-                const overlay = document.getElementById('payment-status-overlay');
-                overlay.classList.remove('hidden');
-                overlay.classList.remove('dismissed');
-                document.getElementById(`${type}-popup`)?.classList.remove('hidden');
-                if (type === 'success') {
-                    this.playDoneSound(false);
-                    this.playSuccessConfetti();
-                }
-            },
-
-            handlePaymentVerified(utr) {
-                this.stopPolling();
-                document.getElementById('utr').innerText = utr || 'VERIFIED';
-                this.showPopup('success');
-                setTimeout(() => {
-                    location.href = "<%=redirect%>";
-                }, 3400);
-            },
-
-            playSuccessConfetti() {
-                const out = document.getElementById('success-amount');
-                out.textContent = this.state.amount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-                document.getElementById('redirect-bar').classList.add('run');
-
-                const box = document.getElementById('confetti');
-                const colors = ['#10b981', '#5b21b6', '#f59e0b', '#6366f1', '#ec4899'];
-                for (let i = 0; i < 24; i++) {
-                    const b = document.createElement('span');
-                    b.className = 'bit';
-                    const a = (Math.PI * 2 * i / 24) + Math.random() * .4;
-                    const d = 80 + Math.random() * 100;
-                    b.style.background = colors[i % colors.length];
-                    b.style.setProperty('--x', Math.cos(a) * d + 'px');
-                    b.style.setProperty('--y', (Math.sin(a) * d * .8 + 50) + 'px');
-                    b.style.setProperty('--r', (Math.random() * 720 - 360) + 'deg');
-                    b.style.setProperty('--t', (1.1 + Math.random() * .5) + 's');
-                    b.style.setProperty('--d', (.2 + Math.random() * .15) + 's');
-                    box.appendChild(b);
-                }
-            },
-
-            async downloadQR() {
-                const img = document.getElementById('qr-image');
-                const fileName = `UPay2_QR_${this.state.tid}.png`;
-                try {
-                    const response = await fetch(img.src, { silent: true });
-                    const blob = await response.blob();
-                    const blobUrl = URL.createObjectURL(blob);
-                    const link = document.createElement('a');
-                    link.href = blobUrl;
-                    link.download = fileName;
-                    document.body.appendChild(link);
-                    link.click();
-                    document.body.removeChild(link);
-                    URL.revokeObjectURL(blobUrl);
-                    this.toast('QR Code Saved!');
-                } catch (err) {
-                    const link = document.createElement('a');
-                    link.href = img.src;
-                    link.download = fileName;
-                    link.click();
-                }
-            },
-
-            // Continuous Polling until Countdown Timer Expires (Never expires QR on Invalid Order ID)
-            async checkPaymentStatus() {
-                if (this.state.isPollingStopped || this.state.timeInSeconds <= 0) return;
-                try {
-                    const response = await fetch(`/pay/status/${this.state.tid}`, { silent: true });
-                    const data = await response.json();
-
-                    if (data.status === true || data.state === "SUCCESS") {
-                        this.handlePaymentVerified(data.utr);
-                        return;
-                    }
-                    if (data.state === "EXPIRED" || data.isDisabled) {
-                        this.handleOrderExpired(false);
-                        return;
-                    }
-                    // For any other state (including PENDING or Invalid Order ID from Paytm),
-                    // continue polling silently until timeInSeconds reaches 0.
-                } catch (e) {}
-
-                if (!this.state.isPollingStopped && this.state.timeInSeconds > 0) {
-                    this.state.pollTimer = setTimeout(() => this.checkPaymentStatus(), 3000);
-                }
-            },
-
-            copyText(text, msg = 'Copied to clipboard!') {
-                navigator.clipboard.writeText(String(text));
-                this.toast(msg);
-            },
-
-            toast(text, isError = false) {
-                UPayToast.show({
-                    message: text,
-                    variant: isError ? 'error' : 'success',
-                    duration: 2600,
-                    position: "top-center"
-                });
-            }
-        };
-
-        window.onload = () => CheckoutApp.init();
-    </script>
+    document.addEventListener("DOMContentLoaded", () => CheckoutApp.init());
+  </script>
 </body>
 </html>

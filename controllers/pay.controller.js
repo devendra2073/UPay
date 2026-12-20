@@ -8,26 +8,27 @@ import sendMail from "../utils/mailer.js";
 import upload from "../utils/cloud.js";
 import paymentModel from "../schema/payment.model.js";
 import user from "../schema/user.model.js";
-import BharatPe from "../utils/bharatpe.js";
 import {
-  verifyPaytmPaymentViaGmail,
   decryptToken,
   isPaytmEmailVerificationReady
 } from "../utils/paytmGmail.js";
-import {
-  verifyPaytmPaymentViaImap,
-  getCentralForwardConfig
-} from "../utils/paytmImap.js";
-import {
-  allocateUniqueBharatPeAmount,
-  expireBharatPeOrderIfNeeded
-} from "../utils/bharatpeOrderHelper.js";
+import { verifyPaytmPaymentViaImap } from "../utils/paytmImap.js";
+
+const expireOrderIfNeeded = async (info) => {
+  if (!info || info.isPaid) return false;
+  if (info.isDisabled || info.status === "EXPIRED") return true;
+  if (info.expiresAt && new Date(info.expiresAt).getTime() <= Date.now()) {
+    info.isDisabled = true;
+    info.disabledAt = new Date();
+    info.status = "EXPIRED";
+    await info.save();
+    return true;
+  }
+  return false;
+};
 
 const buildUpiQr = async (info) => {
-  const upi =
-    info.provider === "BHARATPE"
-      ? (info.bharatpe?.UPI || "")
-      : (info.paytm?.UPI || process.env.UPI_ID || "merchant@paytm");
+  const upi = info.paytm?.UPI || process.env.UPI_ID || "merchant@paytm";
   const { amount, company, order } = info;
   const commonParams = `pa=${encodeURIComponent(upi)}&tr=${encodeURIComponent(order)}&am=${Number(amount).toFixed(2)}&pn=${encodeURIComponent(company)}&tn=${encodeURIComponent("Payment for order " + order)}`;
   const intent = `upi://pay?${commonParams}`;
@@ -90,13 +91,13 @@ export const paymentPage = async (req, res) => {
       convenienceFeePercent: 0
     };
 
-    const isExpiredOrDisabled = await expireBharatPeOrderIfNeeded(info);
+    const isExpiredOrDisabled = await expireOrderIfNeeded(info);
     const remainingSeconds = info.expiresAt
       ? Math.max(0, Math.floor((new Date(info.expiresAt).getTime() - Date.now()) / 1000))
       : 300;
 
     const qrResult = isExpiredOrDisabled
-      ? { upi: info.provider === "BHARATPE" ? (info.bharatpe?.UPI || "") : (info.paytm?.UPI || ""), commonParams: "", intent: "", obj: "" }
+      ? { upi: info.paytm?.UPI || "", commonParams: "", intent: "", obj: "" }
       : await buildUpiQr(info);
     const { upi, commonParams, intent, obj } = qrResult;
     const { amount, company } = info;
@@ -143,11 +144,7 @@ const recalculateOrderTotal = async (info) => {
   const tip = Number(info.tipAmount || 0);
   const fee = Number(info.feeAmount || 0);
   let newTotal = Math.max(1, Number((base - discount + tip + fee).toFixed(2)));
-  if (info.provider === "BHARATPE") {
-    const allocated = await allocateUniqueBharatPeAmount(info.MID, newTotal, info.order);
-    newTotal = allocated.amount;
-    info.uniqueAmountOffset = allocated.offset;
-  }
+
   info.amount = newTotal;
   await info.save();
   return buildUpiQr(info);
@@ -162,7 +159,7 @@ export const applyCoupon = async (req, res) => {
     if (!info || info.isPaid) {
       return res.json({ status: false, message: "Order not eligible for coupon" });
     }
-    if (await expireBharatPeOrderIfNeeded(info)) {
+    if (await expireOrderIfNeeded(info)) {
       return res.json({ status: false, state: "EXPIRED", message: "Order QR has expired and is disabled." });
     }
     if (!info.baseAmount) info.baseAmount = info.amount;
@@ -255,7 +252,7 @@ export const applyTip = async (req, res) => {
     if (!info || info.isPaid) {
       return res.json({ status: false, message: "Order not found or already paid" });
     }
-    if (await expireBharatPeOrderIfNeeded(info)) {
+    if (await expireOrderIfNeeded(info)) {
       return res.json({ status: false, state: "EXPIRED", message: "Order QR has expired and is disabled." });
     }
     if (!info.baseAmount) info.baseAmount = info.amount;
@@ -327,28 +324,9 @@ export const refreshPaymentQr = async (req, res) => {
     if (!info) return res.json({ status: false, message: "Order not found" });
     if (info.isPaid) return res.json({ status: true, isPaid: true, redirect: info.redirect || "/pay/thanks" });
 
-    const expired = await expireBharatPeOrderIfNeeded(info);
-    if (info.provider === "BHARATPE") {
-      if (expired || info.isDisabled || info.status === "EXPIRED") {
-        return res.json({
-          status: false,
-          state: "EXPIRED",
-          isDisabled: true,
-          message: "BharatPe QR is valid for 5 minutes only and has been disabled. Please create a new order."
-        });
-      }
-      const remaining = Math.max(0, Math.floor((new Date(info.expiresAt).getTime() - Date.now()) / 1000));
-      const qr = await buildUpiQr(info);
-      return res.json({
-        status: true,
-        message: "Active BharatPe QR",
-        timeInSeconds: remaining,
-        amount: info.amount,
-        qrDataUrl: qr.obj,
-        intent: qr.intent,
-        upiParams: qr.commonParams
-      });
-    }
+    info.isDisabled = false;
+    info.disabledAt = null;
+    if (info.status === "EXPIRED") info.status = "PENDING";
 
     info.expiresAt = new Date(Date.now() + 5 * 60 * 1000);
     await info.save();
@@ -525,7 +503,7 @@ export const paymentStatus = async (req, res) => {
       });
     }
 
-    if (await expireBharatPeOrderIfNeeded(dbresp)) {
+    if (await expireOrderIfNeeded(dbresp)) {
       return res.status(200).json({
         status: false,
         state: "EXPIRED",
@@ -549,236 +527,35 @@ export const paymentStatus = async (req, res) => {
     await dbresp.save();
 
     // ==========================================
-    // BHARATPE BUSINESS VERIFICATION FLOW
-    // ==========================================
-    if (dbresp.provider === "BHARATPE") {
-      const merchant = await user.findOne({ MID: dbresp.MID });
-      const bpSession = merchant?.bharatpe?.session;
-      const bpMerchantId = dbresp.bharatpe?.merchantId || merchant?.bharatpe?.merchantId;
-
-      if (!bpSession || !bpMerchantId) {
-        return res.status(200).json({
-          status: false,
-          state: "PENDING",
-          message: "Waiting for BharatPe merchant session"
-        });
-      }
-
-      if (merchant?.bharatpe?.tokenExpiresAt && new Date(merchant.bharatpe.tokenExpiresAt).getTime() <= Date.now()) {
-        console.warn("[BharatPe] Stored accessToken expired for merchant:", bpMerchantId);
-        await user.updateOne({ MID: dbresp.MID }, { $set: { "bharatpe.isConnected": false } });
-        return res.status(200).json({
-          status: false,
-          state: "PENDING",
-          message: "BharatPe token expired. Please reconnect BharatPe in Dashboard."
-        });
-      }
-
-      let matchedTx = null;
-      try {
-        const bpClient = new BharatPe();
-        const { transactions, session: updatedSession } = await bpClient.getTransactions(bpSession, {
-          merchantId: bpMerchantId,
-          token: merchant?.bharatpe?.accessToken || null,
-          date: new Date()
-        });
-
-        if (updatedSession) {
-          await user.updateOne(
-            { MID: dbresp.MID },
-            { $set: { "bharatpe.session": updatedSession } }
-          );
-        }
-
-        const createdAtMs = new Date(dbresp.created_at).getTime();
-        const expireAtMs = dbresp.expiresAt
-          ? new Date(dbresp.expiresAt).getTime()
-          : createdAtMs + 5 * 60 * 1000;
-
-        matchedTx = bpClient.findPayment(transactions, {
-          amount: dbresp.amount,
-          createdAtMs,
-          expireAtMs
-        });
-      } catch (bpErr) {
-        console.warn("BharatPe status check warning:", bpErr.message);
-        return res.status(200).json({
-          status: false,
-          state: "PENDING",
-          message: "Waiting for BharatPe payment confirmation"
-        });
-      }
-
-      if (matchedTx) {
-        const bpUtr = String(
-          matchedTx.bankReferenceNo ||
-            matchedTx.utr ||
-            matchedTx.rrn ||
-            matchedTx.txnId ||
-            matchedTx.paymentId ||
-            matchedTx.id ||
-            `BP${Date.now().toString().slice(-10)}`
-        ).trim();
-
-        const updatedOrder = await paymentModel.findOneAndUpdate(
-          { order: ORDERID, isPaid: false, isDisabled: { $ne: true } },
-          {
-            $set: {
-              isPaid: true,
-              status: "PAID",
-              api_response: JSON.stringify(matchedTx),
-              utr: bpUtr,
-              paymentDate: Date.now()
-            }
-          },
-          { new: true }
-        );
-
-        if (!updatedOrder) {
-          return res.status(200).json({ status: true, state: "SUCCESS", utr: dbresp.utr || bpUtr });
-        }
-
-        await user.findOneAndUpdate(
-          { MID: dbresp.MID },
-          { $inc: { wallet: dbresp.amount } }
-        );
-        const api = merchant?.api || "secret";
-
-        if (dbresp.callback) {
-          const payment_info = JSON.stringify({
-            ORDERID,
-            amount: dbresp.amount,
-            UTR: bpUtr,
-            status: "SUCCESS"
-          });
-          const signature = crypto.createHmac("sha256", api).update(payment_info).digest("hex");
-          fetch(dbresp.callback, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              ORDERID,
-              amount: dbresp.amount,
-              UTR: bpUtr,
-              status: "SUCCESS",
-              signature
-            }),
-            signal: AbortSignal.timeout(5000)
-          }).catch((err) => console.error("Webhook callback failed:", err.message));
-        }
-
-        const payinfo = jwt.sign(
-          { amount: dbresp.amount, ORDERID },
-          process.env.JWT || "upay_secret_key",
-          { expiresIn: "1h" }
-        );
-        res.cookie("payment_session", payinfo, { httpOnly: true });
-
-        try {
-          const merchant_name = updatedOrder.company;
-          const customer_name = updatedOrder.customerName;
-          const mobile_number = updatedOrder.customerPhone;
-          const email = updatedOrder.customerEmail;
-          const order_id = updatedOrder.order;
-          const transaction_id = updatedOrder.upaytr;
-          const amount = updatedOrder.amount;
-          const dt = updatedOrder.paymentDate;
-          const payment_date = dt.toLocaleString();
-          const html = await parser("purchase", {
-            customer_name,
-            mobile_number,
-            merchant_name,
-            email,
-            amount,
-            payment_date,
-            transaction_id,
-            order_id
-          });
-          if (email && email.includes("@")) {
-            await sendMail({ email, firstname: customer_name, subject: "Payment confirmation for " + merchant_name, html });
-          }
-          const cl = await client(req);
-          const clientData = new clientModel({
-            upaytr: updatedOrder.upaytr,
-            ...cl
-          });
-          await clientData.save();
-        } catch (auxErr) {
-          console.warn("Auxiliary post-payment hook warning:", auxErr.message);
-        }
-
-        return res.status(200).json({ status: true, state: "SUCCESS", utr: bpUtr });
-      }
-
-      return res.status(200).json({
-        status: false,
-        state: "PENDING",
-        message: "Waiting for BharatPe payment completion"
-      });
-    }
-
-    // ==========================================
-    // PAYTM GMAIL EMAIL VERIFICATION FLOW (Zero Paytm Endpoint Polling)
+    // PAYTM GMAIL IMAP VERIFICATION FLOW (16-Digit App Password Only)
     // ==========================================
     const merchant = await user.findOne({ MID: dbresp.MID });
     if (!isPaytmEmailVerificationReady(merchant?.paytm)) {
       return res.status(200).json({
         status: false,
         state: "PENDING",
-        message: "Paytm Gmail verification not connected. Please configure Auto-Forward, IMAP App Password, or OAuth in Dashboard."
+        message: "Paytm Gmail App Password (IMAP) not connected. Please configure it in Dashboard."
       });
     }
 
     const gmailCfg = merchant.paytm.gmail;
-    const verifyMethod =
-      gmailCfg.method && gmailCfg.method !== "NONE"
-        ? gmailCfg.method
-        : gmailCfg.appPassword
-          ? "IMAP_APP_PASSWORD"
-          : gmailCfg.refreshToken
-            ? "OAUTH"
-            : "AUTO_FORWARD";
-
     let mailResult = { verified: false };
     try {
       const createdAtMs = new Date(dbresp.created_at).getTime();
-      if (verifyMethod === "AUTO_FORWARD") {
-        const central = getCentralForwardConfig();
-        if (!central.isConfigured) {
-          throw new Error("CENTRAL_FORWARD_NOT_CONFIGURED");
-        }
-        mailResult = await verifyPaytmPaymentViaImap({
-          email: central.email,
-          appPassword: central.appPassword,
-          orderId: ORDERID,
-          expectedAmount: dbresp.amount,
-          createdAtMs,
-          allowForwardedFrom: gmailCfg.forwardFromEmail || gmailCfg.email || ""
-        });
-      } else if (verifyMethod === "IMAP_APP_PASSWORD") {
-        const plainPass = decryptToken(gmailCfg.appPassword);
-        mailResult = await verifyPaytmPaymentViaImap({
-          email: gmailCfg.email,
-          appPassword: plainPass,
-          orderId: ORDERID,
-          expectedAmount: dbresp.amount,
-          createdAtMs
-        });
-      } else {
-        mailResult = await verifyPaytmPaymentViaGmail(merchant, {
-          orderId: ORDERID,
-          expectedAmount: dbresp.amount,
-          createdAtMs
-        });
-      }
+      const plainPass = decryptToken(gmailCfg.appPassword);
+      mailResult = await verifyPaytmPaymentViaImap({
+        email: gmailCfg.email,
+        appPassword: plainPass,
+        orderId: ORDERID,
+        expectedAmount: dbresp.amount,
+        createdAtMs
+      });
     } catch (gmailErr) {
-      console.warn("[PaytmGmail] Verification check warning:", gmailErr.message);
+      console.warn("[PaytmGmail] IMAP verification warning:", gmailErr.message);
       return res.status(200).json({
         status: false,
         state: "PENDING",
-        message:
-          gmailErr.message === "GMAIL_REAUTH_REQUIRED"
-            ? "Gmail permission expired. Please reconnect Gmail in Dashboard."
-            : "Waiting for Paytm confirmation email"
+        message: "Waiting for Paytm confirmation email"
       });
     }
 

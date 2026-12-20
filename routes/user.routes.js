@@ -25,12 +25,8 @@ import {
   paytmconf,
   paytmcnf,
   paytmExtractQr,
-  paytmGmailAuth,
-  paytmGmailCallback,
   paytmGmailDisconnect,
   paytmSaveImap,
-  paytmSaveForward,
-  paytmFetchForwardCode,
   paytmTestLatestEmail,
   transaction,
   transactionApi,
@@ -44,13 +40,7 @@ import {
   withdrawFunds,
   getCustomersList,
   simulateSandboxPayment,
-  getAnalyticsSummary,
-  bharatpeSendOtp,
-  bharatpeRefreshCaptcha,
-  bharatpeVerifyOtp,
-  bharatpeSaveUpi,
-  bharatpeDisconnect,
-  setActiveProvider
+  getAnalyticsSummary
 } from "../controllers/user.controller.js";
 import {
   get2FAStatus,
@@ -75,7 +65,7 @@ const router = Router();
 router.get("/login", unauth, loginPage);
 router.post("/login", unauth, recaptcha, login);
 
-// 2FA Login Challenge Routes (no recaptcha needed; gated by signed upay_2fa_pending cookie)
+// 2FA Login Challenge Routes
 router.post("/2fa/verify-totp", verifyLoginTotp);
 router.post("/2fa/passkey-options", loginPasskeyOptions);
 router.post("/2fa/verify-passkey", verifyLoginPasskey);
@@ -104,19 +94,9 @@ router.get("/dashboard/transections", transections);
 router.get("/dashboard/paytm", paytmconf);
 router.post("/dashboard/paytm", paytmcnf);
 router.post("/dashboard/paytm/extract-qr", paytmExtractQr);
-router.get("/dashboard/paytm/gmail/auth", paytmGmailAuth);
-router.get("/dashboard/paytm/gmail/callback", paytmGmailCallback);
-router.post("/dashboard/paytm/gmail/disconnect", paytmGmailDisconnect);
 router.post("/dashboard/paytm/gmail/save-imap", paytmSaveImap);
-router.post("/dashboard/paytm/gmail/save-forward", paytmSaveForward);
-router.post("/dashboard/paytm/gmail/forward-code", paytmFetchForwardCode);
+router.post("/dashboard/paytm/gmail/disconnect", paytmGmailDisconnect);
 router.post("/dashboard/paytm/gmail/test-latest", paytmTestLatestEmail);
-router.post("/dashboard/provider", setActiveProvider);
-router.post("/dashboard/bharatpe/send-otp", bharatpeSendOtp);
-router.post("/dashboard/bharatpe/refresh-captcha", bharatpeRefreshCaptcha);
-router.post("/dashboard/bharatpe/verify-otp", bharatpeVerifyOtp);
-router.post("/dashboard/bharatpe/save-upi", bharatpeSaveUpi);
-router.post("/dashboard/bharatpe/disconnect", bharatpeDisconnect);
 router.get("/dashboard/balance", balance);
 router.post("/dashboard/bank", bank);
 router.get("/dashboard/transaction/:upaytr", transaction);
@@ -139,7 +119,7 @@ router.get("/dashboard/customers", getCustomersList);
 router.post("/dashboard/simulate-payment", simulateSandboxPayment);
 router.get("/dashboard/analytics", getAnalyticsSummary);
 
-// Two-Factor Authentication (Authenticator App + Passkeys + Trusted Devices)
+// Two-Factor Authentication
 router.get("/dashboard/2fa/status", get2FAStatus);
 router.post("/dashboard/2fa/toggle", toggle2FA);
 router.post("/dashboard/2fa/app/setup", setupAppAuth);

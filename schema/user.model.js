@@ -143,11 +143,6 @@ const userSchema = new Schema({
   otpblockedtime: {
     type: Number
   },
-  activeProvider: {
-    type: String,
-    enum: ["PAYTM", "BHARATPE"],
-    default: "PAYTM"
-  },
   paytm: {
     MID: String,
     UPI: String,
@@ -155,45 +150,26 @@ const userSchema = new Schema({
     fallbackUPI: String,
     autoFailover: { type: Boolean, default: true },
     gmail: {
-      method: { type: String, enum: ["NONE", "AUTO_FORWARD", "IMAP_APP_PASSWORD", "OAUTH"], default: "NONE" },
       email: { type: String, default: "" },
       appPassword: { type: String, default: "" },
-      forwardFromEmail: { type: String, default: "" },
-      accessToken: { type: String, default: "" },
-      refreshToken: { type: String, default: "" },
-      tokenExpiry: { type: Date, default: null },
       isConnected: { type: Boolean, default: false },
       connectedAt: { type: Date, default: null }
     }
   },
-  bharatpe: {
-    merchantId: String,
-    UPI: String,
-    businessName: String,
-    beneficiaryName: String,
-    maskedAccountNumber: String,
-    ifscLogo: String,
-    mobile: String,
-    accessToken: String,
-    tokenExpiresAt: Date,
-    session: String,
-    isConnected: { type: Boolean, default: false },
-    connectedAt: Date
-  },
-  // UPay 2.0 Admin & Checkout Theme Configuration
+  // Checkout Theme Configuration
   checkoutConfig: {
-    defaultTheme: { type: String, default: "upay2" },
-    allowCustomerThemeChange: { type: Boolean, default: true },
+    defaultTheme: { type: String, default: "razorpay" },
+    allowCustomerThemeChange: { type: Boolean, default: false },
     allowCustomTheme: { type: Boolean, default: true },
     customTheme: {
-      primary: { type: String, default: "#5f259f" },
-      secondary: { type: String, default: "#7c3aed" },
+      primary: { type: String, default: "#0760F0" },
+      secondary: { type: String, default: "#2B5AE2" },
       surface: { type: String, default: "#ffffff" },
-      background: { type: String, default: "#f5f0ff" },
-      text: { type: String, default: "#0f172a" },
-      radius: { type: String, default: "24px" }
+      background: { type: String, default: "#F4F6FA" },
+      text: { type: String, default: "#0A1128" },
+      radius: { type: String, default: "14px" }
     },
-    tagline: { type: String, default: "UPay 2.0 • 100% Safe & Instant UPI Checkout" },
+    tagline: { type: String, default: "UPay Trusted Business • 100% Safe UPI Checkout" },
     enableTips: { type: Boolean, default: true },
     enableCoupons: { type: Boolean, default: true },
     enableSplitBill: { type: Boolean, default: true },
@@ -210,8 +186,6 @@ const userSchema = new Schema({
     autoSettleEnabled: { type: Boolean, default: false },
     autoSettleThreshold: { type: Number, default: 5000 }
   },
-  // Two-Factor Authentication (Authenticator App + Passkeys + Trusted Devices)
-  // Off by default; user can enable from Dashboard Security settings.
   twoFactor: {
     enabled: { type: Boolean, default: false },
     appEnabled: { type: Boolean, default: false },

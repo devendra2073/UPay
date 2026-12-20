@@ -1,358 +1,246 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <%- include('partials/seo', {
-        pageTitle: 'Paytm UPI & Gmail Verification Setup | UPay Business',
-        pageDesc: 'Configure Paytm email verification via Gmail Auto-Forward, App Password IMAP, or Google OAuth and upload Paytm QR to extract UPI ID.',
-        canonicalUrl: 'https://u-pay-seven.vercel.app/user/dashboard/paytm',
-        robotsMeta: 'noindex, nofollow'
-    }) %>
-    <script src="/js/money-loader.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
-    <script src="/js/toast.js"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
-    <style>
-        body {
-            font-family: 'Plus Jakarta Sans', sans-serif;
-            background: radial-gradient(circle at top center, #ede9fe 0%, #f5f0ff 55%, #f8fafc 100%);
-        }
-        .mono { font-family: 'JetBrains Mono', monospace; }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Paytm UPI &amp; 16-Digit App Password Setup — UPay</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #F4F6FA;
+      color: #0F172A;
+      min-height: 100vh;
+    }
+    .topbar {
+      background: #1B223C;
+      color: #FFFFFF;
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .brand { font-size: 18px; font-weight: 800; font-style: italic; display: flex; align-items: center; gap: 8px; }
+    .back-link { color: #CBD5E1; text-decoration: none; font-size: 13px; font-weight: 600; }
+    .back-link:hover { color: #FFFFFF; }
+    .wrap { max-width: 700px; margin: 28px auto; padding: 0 16px 40px; }
+    .card {
+      background: #FFFFFF;
+      border: 1px solid #E2E8F0;
+      border-radius: 8px;
+      padding: 24px;
+      margin-bottom: 18px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+    }
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 4px;
+    }
+    .badge-ok { background: #ECFDF5; color: #15803D; border: 1px solid #A7F3D0; }
+    .badge-warn { background: #FFFBEB; color: #B45309; border: 1px solid #FDE68A; }
+    .h2 { font-size: 16px; font-weight: 700; margin-top: 8px; }
+    .sub { font-size: 12.5px; color: #64748B; margin-top: 4px; line-height: 1.5; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+    @media (max-width: 600px) { .grid { grid-template-columns: 1fr; } }
+    .input {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #CBD5E1;
+      border-radius: 6px;
+      font-size: 13px;
+      font-family: 'JetBrains Mono', monospace;
+      outline: none;
+    }
+    .input:focus { border-color: #2B5AE2; box-shadow: 0 0 0 3px rgba(43, 90, 226, 0.14); }
+    .btn {
+      border: none;
+      border-radius: 6px;
+      padding: 10px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-primary { background: #2B5AE2; color: #FFFFFF; width: 100%; margin-top: 12px; }
+    .btn-primary:hover { background: #1D4ED8; }
+    .btn-navy { background: #1B223C; color: #FFFFFF; width: 100%; margin-top: 12px; }
+    .btn-navy:hover { background: #0E1325; }
+    .btn-ghost { background: #FFFFFF; color: #2B5AE2; border: 1px solid #CBD5E1; }
+    .btn-danger { background: #FEF2F2; color: #B91C1C; border: 1px solid #FECACA; }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .upload-box {
+      border: 1.5px dashed #93C5FD;
+      background: #EFF6FF;
+      border-radius: 6px;
+      padding: 14px;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .msg { margin-top: 10px; font-size: 12.5px; font-weight: 600; display: none; padding: 10px 12px; border-radius: 6px; }
+    .msg.ok { display: block; background: #ECFDF5; color: #15803D; border: 1px solid #A7F3D0; }
+    .msg.err { display: block; background: #FEF2F2; color: #B91C1C; border: 1px solid #FECACA; }
+  </style>
 </head>
-<body class="flex items-center justify-center min-h-screen p-4 text-slate-900">
+<body>
+  <header class="topbar">
+    <div class="brand">UPay <span style="font-size:10px;font-style:normal;background:#2B5AE2;padding:2px 6px;border-radius:4px;">PAYTM IMAP</span></div>
+    <a href="/user/dashboard" class="back-link">← Back to Dashboard</a>
+  </header>
 
-    <% const _gmailMethod = paytm?.gmail?.method || (paytm?.gmail?.appPassword ? 'IMAP_APP_PASSWORD' : paytm?.gmail?.refreshToken ? 'OAUTH' : 'AUTO_FORWARD'); %>
-    <div class="w-full max-w-lg bg-white rounded-3xl shadow-xl border border-purple-100 overflow-hidden relative">
-        <a href="/user/dashboard" class="absolute top-6 left-6 px-3 py-1.5 rounded-xl bg-purple-50 text-[#5f259f] text-xs font-extrabold hover:bg-purple-100 transition">
-            &larr; Dashboard
-        </a>
-
-        <div class="h-2 bg-gradient-to-r from-[#5f259f] to-[#7c3aed]"></div>
-        <div class="p-7 pt-14">
-            <div class="text-center mb-5">
-                <div class="w-14 h-14 bg-purple-50 text-[#5f259f] rounded-2xl flex items-center justify-center mx-auto mb-3 font-black text-xl border border-purple-100">
-                    UPI
-                </div>
-                <h1 class="text-xl font-extrabold text-slate-900">Paytm Email &amp; UPI Setup</h1>
-                <p class="text-slate-500 text-xs mt-1">Verify payments from <span class="mono">no-reply@paytm.com</span> emails with zero Paytm endpoint polling.</p>
-            </div>
-
-            <!-- Step 1: 3-Mode Email Verification -->
-            <div class="p-4 rounded-2xl border mb-5 space-y-3 <%= paytm?.gmail?.isConnected ? 'bg-emerald-50/70 border-emerald-200' : 'bg-purple-50/60 border-purple-200' %>">
-                <div class="flex items-center justify-between gap-2">
-                    <span class="text-[11px] font-extrabold text-slate-800 uppercase tracking-wider">1. Paytm Email Verification</span>
-                    <div class="flex items-center gap-2">
-                        <span id="gmailBadge" class="px-2 py-0.5 rounded-full text-[9px] font-extrabold <%= paytm?.gmail?.isConnected ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700' %>">
-                            <%= paytm?.gmail?.isConnected ? 'CONNECTED' : 'NOT LINKED' %>
-                        </span>
-                        <% if (paytm?.gmail?.isConnected) { %>
-                        <button type="button" id="disconnectBtn" onclick="disconnectGmail()" class="text-[10px] font-extrabold text-rose-600 hover:underline cursor-pointer">Disconnect</button>
-                        <% } %>
-                    </div>
-                </div>
-                <p id="gmailInfo" class="text-[11px] text-slate-600">
-                    <% if (paytm?.gmail?.isConnected) { %>
-                        Active (<span class="font-bold text-emerald-700"><%= _gmailMethod %></span>): <span class="mono font-bold text-emerald-700"><%= paytm.gmail.email || paytm.gmail.forwardFromEmail %></span>
-                    <% } else { %>
-                        Auto-Forward &amp; App Password work immediately without Google OAuth verification.
-                    <% } %>
-                </p>
-
-                <div class="grid grid-cols-3 gap-1 bg-white p-1 rounded-xl border border-slate-200">
-                    <button type="button" id="tab-forward" onclick="switchTab('forward')" class="py-1.5 rounded-lg text-[11px] font-extrabold cursor-pointer <%= (_gmailMethod === 'AUTO_FORWARD' || _gmailMethod === 'NONE') ? 'bg-[#5f259f] text-white' : 'text-slate-600' %>">Auto-Forward</button>
-                    <button type="button" id="tab-imap" onclick="switchTab('imap')" class="py-1.5 rounded-lg text-[11px] font-extrabold cursor-pointer <%= _gmailMethod === 'IMAP_APP_PASSWORD' ? 'bg-[#5f259f] text-white' : 'text-slate-600' %>">App Password</button>
-                    <button type="button" id="tab-oauth" onclick="switchTab('oauth')" class="py-1.5 rounded-lg text-[11px] font-extrabold cursor-pointer <%= _gmailMethod === 'OAUTH' ? 'bg-[#5f259f] text-white' : 'text-slate-600' %>">Gmail OAuth</button>
-                </div>
-
-                <!-- Auto-Forward -->
-                <div id="panel-forward" class="space-y-2.5 <%= (_gmailMethod === 'AUTO_FORWARD' || _gmailMethod === 'NONE') ? '' : 'hidden' %>">
-                    <div class="p-3 rounded-xl bg-white border border-purple-100 text-[11px] text-slate-600 space-y-1">
-                        <div class="flex items-center justify-between">
-                            <span class="font-extrabold text-slate-700">Forward To:</span>
-                            <button type="button" onclick="copyForwardEmail()" class="text-[#5f259f] font-extrabold hover:underline cursor-pointer">Copy</button>
-                        </div>
-                        <p id="centralForwardText" class="mono font-bold text-slate-900 break-all"><%= centralForwardEmail || 'Set EMAIL & GOOGLE_APP_PASSWORD in .env' %></p>
-                    </div>
-                    <input type="email" id="fwdEmail" value="<%= paytm?.gmail?.forwardFromEmail || paytm?.gmail?.email || '' %>" placeholder="Your Paytm-registered Gmail" class="w-full bg-white border border-slate-200 rounded-xl py-2.5 px-3 text-xs mono outline-none">
-                    <div class="flex gap-2">
-                        <button type="button" onclick="fetchForwardCode()" class="flex-1 py-2.5 rounded-xl bg-white border border-purple-200 text-[#5f259f] text-xs font-extrabold cursor-pointer">Fetch Code</button>
-                        <button type="button" onclick="saveForward()" class="flex-1 py-2.5 rounded-xl bg-[#5f259f] text-white text-xs font-extrabold cursor-pointer">Save Auto-Forward</button>
-                    </div>
-                    <div id="fwdCodeBox" class="hidden p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-[11px] font-semibold text-emerald-900"></div>
-                </div>
-
-                <!-- App Password IMAP -->
-                <div id="panel-imap" class="space-y-2.5 <%= _gmailMethod === 'IMAP_APP_PASSWORD' ? '' : 'hidden' %>">
-                    <p class="text-[11px] text-slate-600">Create a 16-digit App Password at <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener" class="text-[#5f259f] font-bold underline">myaccount.google.com/apppasswords</a>.</p>
-                    <input type="email" id="imapEmail" value="<%= paytm?.gmail?.email || '' %>" placeholder="Paytm-registered Gmail" class="w-full bg-white border border-slate-200 rounded-xl py-2.5 px-3 text-xs mono outline-none">
-                    <input type="password" id="imapPass" placeholder="16-digit Google App Password" class="w-full bg-white border border-slate-200 rounded-xl py-2.5 px-3 text-xs mono outline-none">
-                    <button type="button" id="imapBtn" onclick="saveImap()" class="w-full py-2.5 rounded-xl bg-slate-900 text-white text-xs font-extrabold cursor-pointer">Test &amp; Connect IMAP</button>
-                </div>
-
-                <!-- OAuth -->
-                <div id="panel-oauth" class="space-y-2 <%= _gmailMethod === 'OAUTH' ? '' : 'hidden' %>">
-                    <a href="/user/dashboard/paytm/gmail/auth?returnTo=paytm" class="block w-full text-center py-2.5 px-3 rounded-xl bg-slate-900 text-white text-xs font-extrabold hover:bg-slate-800 transition">
-                        <%= paytm?.gmail?.isConnected && _gmailMethod === 'OAUTH' ? 'Reconnect Gmail (OAuth)' : 'Connect Paytm Gmail (OAuth)' %>
-                    </a>
-                </div>
-            </div>
-
-            <!-- Step 2: Upload Paytm QR or Enter UPI ID -->
-            <div class="space-y-4 mb-6">
-                <div class="p-3.5 rounded-2xl border border-dashed border-purple-300 bg-purple-50/40 text-center">
-                    <p class="text-xs font-extrabold text-slate-800 mb-1">2. Upload Paytm QR Code (Optional)</p>
-                    <p class="text-[11px] text-slate-500 mb-2.5">Upload your Paytm QR image to auto-extract your UPI ID.</p>
-                    <label class="inline-block px-4 py-2 rounded-xl bg-white border border-purple-200 text-[#5f259f] text-xs font-extrabold hover:bg-purple-50 transition cursor-pointer">
-                        Choose QR Image
-                        <input type="file" id="qrFileInput" accept="image/*" onchange="handleQrUpload(event)" class="hidden">
-                    </label>
-                    <p id="qrExtractMsg" class="hidden text-[11px] font-bold mt-2"></p>
-                </div>
-
-                <div>
-                    <label class="text-[11px] font-extrabold text-slate-500 uppercase tracking-wider">Primary Merchant UPI ID</label>
-                    <input type="text" id="upiId" value="<%=paytm ? (paytm.UPI || '') : ''%>" placeholder="paytmqr281005050101...@paytm"
-                        class="w-full mt-1 bg-slate-50 border border-slate-200 focus:border-[#5f259f] rounded-xl py-3 px-4 outline-none mono text-sm font-semibold">
-                    <input type="hidden" id="payeeName" value="<%=paytm ? (paytm.payeeName || '') : ''%>">
-                </div>
-            </div>
-
-            <button onclick="generateConfig()" id="verify-btn"
-                class="w-full bg-gradient-to-r from-[#5f259f] to-[#7c3aed] text-white font-extrabold py-3.5 rounded-xl transition shadow-lg shadow-purple-200 text-xs uppercase tracking-wider cursor-pointer">
-                Save UPI &amp; Generate Test Terminal QR
-            </button>
+  <main class="wrap">
+    <!-- Step 1: 16-Digit Google App Password -->
+    <section class="card">
+      <div class="row">
+        <div>
+          <span id="status-badge" class="badge <%= user.paytm?.gmail?.isConnected ? 'badge-ok' : 'badge-warn' %>">
+            <%= user.paytm?.gmail?.isConnected ? 'IMAP CONNECTED' : 'NOT CONNECTED' %>
+          </span>
+          <h2 class="h2">Step 1: 16-Digit Gmail App Password (IMAP)</h2>
         </div>
-    </div>
-
-    <div id="qrOverlay" class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm hidden items-center justify-center p-6 z-50">
-        <div class="bg-white rounded-3xl p-7 max-w-xs w-full text-center shadow-2xl border border-purple-100">
-            <h3 class="text-slate-900 font-extrabold text-base mb-3">Terminal QR Verified</h3>
-            <div class="bg-white p-3 rounded-2xl inline-block mb-3 border border-purple-100 shadow-inner">
-                <img id="qr-code" src="" alt="QR Code" class="w-44 h-44 object-contain">
-            </div>
-            <p id="qrInfo" class="text-slate-600 text-xs mb-5 mono bg-purple-50 p-2 rounded-xl truncate"></p>
-            <button onclick="closePopup()" class="w-full py-3 bg-[#5f259f] text-white rounded-xl font-extrabold text-xs uppercase cursor-pointer">
-                Done
-            </button>
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="btn btn-ghost" id="test-btn" onclick="testLatest()">Test Latest Mail</button>
+          <% if (user.paytm?.gmail?.isConnected) { %>
+            <button type="button" class="btn btn-danger" id="disc-btn" onclick="disconnectImap()">Disconnect</button>
+          <% } %>
         </div>
-    </div>
+      </div>
+      <p class="sub">
+        Generate a 16-digit Google App Password at <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener" style="color:#2B5AE2;font-weight:600;">myaccount.google.com/apppasswords</a> (2-Step Verification must be ON). UPay checks incoming <code style="font-family:monospace;">no-reply@paytm.com</code> emails via read-only IMAP to auto-verify UPI payments.
+      </p>
+      <div class="grid">
+        <input type="email" id="imap-email" class="input" value="<%= user.paytm?.gmail?.email || '' %>" placeholder="Paytm-registered Gmail" />
+        <input type="password" id="imap-pass" class="input" placeholder="16-digit Google App Password" />
+      </div>
+      <button type="button" class="btn btn-navy" id="save-imap-btn" onclick="saveImap()">Test &amp; Connect 16-Digit App Password</button>
+      <div id="imap-msg" class="msg"></div>
+    </section>
 
-    <script>
-        function tst(text, isError = false) {
-            UPayToast.show({
-                message: text,
-                variant: isError ? 'error' : 'success',
-                duration: 3500,
-                position: "top-center"
-            });
-        }
+    <!-- Step 2: Paytm QR Upload / UPI ID -->
+    <section class="card">
+      <h2 class="h2" style="margin-top:0;">Step 2: Paytm UPI ID or QR Code Upload</h2>
+      <p class="sub" style="margin-bottom:14px;">Upload your Paytm Business QR image to auto-extract your UPI ID, or enter it manually below.</p>
 
-        function switchTab(tab) {
-            ['forward', 'imap', 'oauth'].forEach((t) => {
-                document.getElementById('tab-' + t).className = 'py-1.5 rounded-lg text-[11px] font-extrabold cursor-pointer ' + (t === tab ? 'bg-[#5f259f] text-white' : 'text-slate-600');
-                document.getElementById('panel-' + t).classList.toggle('hidden', t !== tab);
-            });
-        }
+      <div class="upload-box">
+        <div>
+          <div style="font-size:13px;font-weight:700;">Upload Paytm QR Image</div>
+          <div style="font-size:11.5px;color:#64748B;">PNG, JPG, or WebP supported</div>
+        </div>
+        <label class="btn btn-ghost" style="cursor:pointer;">
+          Select QR Image
+          <input type="file" accept="image/*" style="display:none;" onchange="extractQr(event)" />
+        </label>
+      </div>
 
-        function copyForwardEmail() {
-            const txt = document.getElementById('centralForwardText')?.textContent?.trim();
-            if (!txt || txt.includes('.env')) return tst('Forwarding email not configured', true);
-            navigator.clipboard?.writeText(txt).then(() => tst('Forwarding email copied!'));
-        }
+      <label style="display:block;font-size:11px;font-weight:700;color:#64748B;text-transform:uppercase;margin-bottom:6px;">Primary Paytm UPI ID</label>
+      <input type="text" id="upi-input" class="input" value="<%= user.paytm?.UPI || '' %>" placeholder="paytmqr281005050101...@paytm" />
+      <input type="hidden" id="payee-input" value="<%= user.paytm?.payeeName || '' %>" />
+      <button type="button" class="btn btn-primary" onclick="saveUpi()">Save Paytm UPI ID</button>
+      <div id="upi-msg" class="msg"></div>
+    </section>
+  </main>
 
-        async function saveForward() {
-            const forwardFromEmail = document.getElementById('fwdEmail').value.trim();
-            if (!forwardFromEmail) return tst('Enter your Paytm-registered Gmail', true);
-            const res = await fetch('/user/dashboard/paytm/gmail/save-forward', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ forwardFromEmail })
-            });
-            const data = await res.json();
-            if (data.status) {
-                document.getElementById('gmailBadge').textContent = 'CONNECTED';
-                document.getElementById('gmailBadge').className = 'px-2 py-0.5 rounded-full text-[9px] font-extrabold bg-emerald-100 text-emerald-700';
-                document.getElementById('gmailInfo').textContent = 'Active (AUTO_FORWARD): ' + forwardFromEmail;
-                tst(data.message);
-            } else tst(data.message || 'Save failed', true);
-        }
+  <script>
+    function showMsg(id, text, ok) {
+      const el = document.getElementById(id);
+      el.textContent = text;
+      el.className = "msg " + (ok ? "ok" : "err");
+    }
 
-        async function fetchForwardCode() {
-            const merchantEmail = document.getElementById('fwdEmail').value.trim();
-            if (!merchantEmail) return tst('Enter your Paytm Gmail first', true);
-            const box = document.getElementById('fwdCodeBox');
-            box.classList.remove('hidden');
-            box.textContent = 'Checking UPay inbox for forwarding code...';
-            const res = await fetch('/user/dashboard/paytm/gmail/forward-code', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ merchantEmail })
-            });
-            const data = await res.json();
-            if (data.status) {
-                box.innerHTML = (data.code ? 'Code: <span class="mono font-black">' + data.code + '</span> ' : '') +
-                    (data.confirmLink ? '<a href="' + data.confirmLink + '" target="_blank" class="underline text-[#5f259f]">Approve Link</a>' : '');
-                tst(data.message);
-            } else {
-                box.textContent = data.message || 'Not found yet';
-                tst(data.message || 'Not found yet', true);
-            }
-        }
-
-        async function saveImap() {
-            const email = document.getElementById('imapEmail').value.trim();
-            const appPassword = document.getElementById('imapPass').value.trim();
-            if (!email || !appPassword) return tst('Enter Gmail and 16-digit App Password', true);
-            const btn = document.getElementById('imapBtn');
-            btn.disabled = true;
-            btn.textContent = 'Testing IMAP...';
-            try {
-                const res = await fetch('/user/dashboard/paytm/gmail/save-imap', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ email, appPassword })
-                });
-                const data = await res.json();
-                if (data.status) {
-                    document.getElementById('imapPass').value = '';
-                    document.getElementById('gmailBadge').textContent = 'CONNECTED';
-                    document.getElementById('gmailBadge').className = 'px-2 py-0.5 rounded-full text-[9px] font-extrabold bg-emerald-100 text-emerald-700';
-                    document.getElementById('gmailInfo').textContent = 'Active (IMAP_APP_PASSWORD): ' + email;
-                    tst(data.message);
-                } else tst(data.message || 'IMAP login failed', true);
-            } finally {
-                btn.disabled = false;
-                btn.textContent = 'Test & Connect IMAP';
-            }
-        }
-
-        function convertToPngDataUri(file) {
-            return new Promise((resolve, reject) => {
-                const reader = new FileReader();
-                reader.onerror = () => reject(new Error('Read failed'));
-                reader.onload = () => {
-                    const img = new Image();
-                    img.onerror = () => reject(new Error('Invalid image'));
-                    img.onload = () => {
-                        const maxDim = 1200;
-                        let w = img.naturalWidth || img.width;
-                        let h = img.naturalHeight || img.height;
-                        if (w > maxDim || h > maxDim) {
-                            const scale = Math.min(maxDim / w, maxDim / h);
-                            w = Math.round(w * scale);
-                            h = Math.round(h * scale);
-                        }
-                        const c = document.createElement('canvas');
-                        c.width = w;
-                        c.height = h;
-                        const ctx = c.getContext('2d');
-                        ctx.fillStyle = '#ffffff';
-                        ctx.fillRect(0, 0, w, h);
-                        ctx.drawImage(img, 0, 0, w, h);
-                        resolve(c.toDataURL('image/png'));
-                    };
-                    img.src = reader.result;
-                };
-                reader.readAsDataURL(file);
-            });
-        }
-
-        async function handleQrUpload(e) {
-            const file = e.target?.files?.[0];
-            if (!file) return;
-            const msgEl = document.getElementById('qrExtractMsg');
-            msgEl.className = 'text-[11px] font-bold text-[#5f259f] mt-2';
-            msgEl.textContent = 'Scanning QR code...';
-            try {
-                const pngDataUri = await convertToPngDataUri(file);
-                const res = await fetch('/user/dashboard/paytm/extract-qr', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ qrImage: pngDataUri })
-                });
-                const data = await res.json();
-                if (data.status && data.upiId) {
-                    document.getElementById('upiId').value = data.upiId;
-                    if (data.payeeName) document.getElementById('payeeName').value = data.payeeName;
-                    msgEl.className = 'text-[11px] font-bold text-emerald-700 mt-2';
-                    msgEl.textContent = `Extracted: ${data.upiId}`;
-                    tst(data.message);
-                } else {
-                    msgEl.className = 'text-[11px] font-bold text-rose-600 mt-2';
-                    msgEl.textContent = data.message || 'Could not detect UPI ID';
-                    tst(data.message || 'QR extraction failed', true);
-                }
-            } catch {
-                msgEl.className = 'text-[11px] font-bold text-rose-600 mt-2';
-                msgEl.textContent = 'Could not read QR image';
-                tst('Could not read QR image', true);
-            } finally {
-                e.target.value = '';
-            }
-        }
-
-        async function disconnectGmail() {
-            try {
-                const res = await fetch('/user/dashboard/paytm/gmail/disconnect', { method: 'POST' });
-                const data = await res.json();
-                if (data.status) {
-                    tst(data.message);
-                    document.getElementById('gmailBadge').textContent = 'NOT LINKED';
-                    document.getElementById('gmailBadge').className = 'px-2 py-0.5 rounded-full text-[9px] font-extrabold bg-amber-100 text-amber-700';
-                    document.getElementById('gmailInfo').textContent = 'Auto-Forward & App Password work immediately without Google OAuth verification.';
-                    document.getElementById('disconnectBtn')?.remove();
-                } else {
-                    tst(data.message || 'Disconnect failed', true);
-                }
-            } catch {
-                tst('Network error', true);
-            }
-        }
-
-        async function generateConfig() {
-            const upi = document.getElementById('upiId').value.trim();
-            const payeeName = document.getElementById('payeeName').value.trim();
-            if (!upi) return tst("Please enter your UPI ID or upload a Paytm QR code", true);
-
-            try {
-                const response = await fetch("/user/dashboard/paytm", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ UPI: upi, payeeName })
-                });
-                const data = await response.json();
-                if (data.status) {
-                    document.getElementById('qr-code').src = data.qrDataUrl || '';
-                    document.getElementById('qrInfo').innerText = `UPI: ${data.paytm?.UPI || upi}`;
-                    document.getElementById('qrOverlay').classList.remove('hidden');
-                    document.getElementById('qrOverlay').classList.add('flex');
-                    tst(data.message);
-                } else {
-                    tst(data.message || "Configuration failed", true);
-                }
-            } catch (err) {
-                tst("Network error", true);
-            }
-        }
-
-        function closePopup() {
-            document.getElementById('qrOverlay').classList.add('hidden');
-            document.getElementById('qrOverlay').classList.remove('flex');
-        }
-
-        window.addEventListener('DOMContentLoaded', () => {
-            const qs = new URLSearchParams(window.location.search);
-            const gmail = qs.get('gmail');
-            if (gmail === 'connected') {
-                tst('Paytm-registered Gmail connected!');
-                window.history.replaceState({}, document.title, window.location.pathname);
-            } else if (gmail === 'error') {
-                tst(qs.get('msg') || 'Gmail connection failed', true);
-                window.history.replaceState({}, document.title, window.location.pathname);
-            }
+    async function saveImap() {
+      const email = document.getElementById("imap-email").value.trim();
+      const appPassword = document.getElementById("imap-pass").value.trim();
+      if (!email || !appPassword) return showMsg("imap-msg", "Enter Gmail and 16-digit App Password.", false);
+      const btn = document.getElementById("save-imap-btn");
+      btn.disabled = true; btn.textContent = "Testing IMAP Login...";
+      try {
+        const res = await fetch("/user/dashboard/paytm/gmail/save-imap", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, appPassword })
         });
-    </script>
+        const data = await res.json();
+        showMsg("imap-msg", data.message || (data.status ? "Connected!" : "Failed"), data.status);
+        if (data.status) {
+          document.getElementById("imap-pass").value = "";
+          const b = document.getElementById("status-badge");
+          b.textContent = "IMAP CONNECTED"; b.className = "badge badge-ok";
+        }
+      } catch {
+        showMsg("imap-msg", "Network error", false);
+      } finally {
+        btn.disabled = false; btn.textContent = "Test & Connect 16-Digit App Password";
+      }
+    }
+
+    async function testLatest() {
+      const btn = document.getElementById("test-btn");
+      btn.disabled = true; btn.textContent = "Checking...";
+      try {
+        const res = await fetch("/user/dashboard/paytm/gmail/test-latest", { method: "POST" });
+        const data = await res.json();
+        showMsg("imap-msg", data.message || "Done", data.status);
+      } catch {
+        showMsg("imap-msg", "Network error", false);
+      } finally {
+        btn.disabled = false; btn.textContent = "Test Latest Mail";
+      }
+    }
+
+    async function disconnectImap() {
+      const res = await fetch("/user/dashboard/paytm/gmail/disconnect", { method: "POST" });
+      const data = await res.json();
+      showMsg("imap-msg", data.message || "Disconnected", data.status);
+      if (data.status) {
+        const b = document.getElementById("status-badge");
+        b.textContent = "NOT CONNECTED"; b.className = "badge badge-warn";
+      }
+    }
+
+    async function extractQr(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const img = new Image();
+      img.onload = async () => {
+        const c = document.createElement("canvas");
+        c.width = img.naturalWidth; c.height = img.naturalHeight;
+        c.getContext("2d").drawImage(img, 0, 0);
+        const pngData = c.toDataURL("image/png");
+        const res = await fetch("/user/dashboard/paytm/extract-qr", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ qrImage: pngData })
+        });
+        const data = await res.json();
+        if (data.status && data.upiId) {
+          document.getElementById("upi-input").value = data.upiId;
+          if (data.payeeName) document.getElementById("payee-input").value = data.payeeName;
+          showMsg("upi-msg", data.message, true);
+        } else {
+          showMsg("upi-msg", data.message || "Could not decode QR", false);
+        }
+      };
+      img.src = URL.createObjectURL(file);
+    }
+
+    async function saveUpi() {
+      const UPI = document.getElementById("upi-input").value.trim();
+      const payeeName = document.getElementById("payee-input").value.trim();
+      const res = await fetch("/user/dashboard/paytm", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ UPI, payeeName })
+      });
+      const data = await res.json();
+      showMsg("upi-msg", data.message || (data.status ? "Saved!" : "Failed"), data.status);
+    }
+  </script>
 </body>
 </html>
