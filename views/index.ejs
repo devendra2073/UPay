@@ -503,6 +503,140 @@
       transform: scale(0.985);
     }
 
+    /* ===== Popular UPI Apps 6-Tile Grid ===== */
+    .rzp-upi-apps-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 9px;
+      margin-bottom: 10px;
+    }
+    .rzp-upi-app-tile {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 11px;
+      border-radius: 11px;
+      border: 1px solid #DCE5F2;
+      background: #FFFFFF;
+      cursor: pointer;
+      font-family: inherit;
+      text-align: left;
+      transition: border-color 0.15s, background 0.15s, transform 0.1s, box-shadow 0.15s;
+    }
+    .rzp-upi-app-tile:hover {
+      border-color: #0760F0;
+      background: #F6F9FF;
+      box-shadow: 0 3px 10px rgba(7, 96, 240, 0.1);
+    }
+    .rzp-upi-app-tile:active {
+      transform: scale(0.98);
+    }
+    .rzp-upi-app-tile-left {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+    .rzp-upi-app-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      border: 1px solid #E5E9F0;
+      background: #FFFFFF;
+      padding: 3px;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+    .rzp-upi-app-name {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--rzp-text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* ===== Enabled Card Form & Live Brand Logo ===== */
+    .rzp-card-body {
+      padding: 14px;
+      background: #FFFFFF;
+    }
+    .rzp-card-input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .rzp-card-input-wrap .rzp-input {
+      padding-right: 78px;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.04em;
+    }
+    .rzp-card-brand-slot {
+      position: absolute;
+      right: 9px;
+      top: 50%;
+      transform: translateY(-50%);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 26px;
+      min-width: 44px;
+      padding: 0 5px;
+      border-radius: 6px;
+      background: #F8FAFC;
+      border: 1px solid #E2E8F0;
+      pointer-events: none;
+      transition: all 0.18s ease;
+    }
+    .rzp-card-brand-slot.detected {
+      background: #FFFFFF;
+      border-color: #CBD5E1;
+      box-shadow: 0 1px 4px rgba(10, 17, 40, 0.08);
+    }
+    .rzp-card-brand-hint {
+      margin-top: 5px;
+      font-size: 11px;
+      font-weight: 600;
+      color: #0760F0;
+      min-height: 15px;
+    }
+    .rzp-card-row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 11px;
+    }
+    .rzp-card-proceed-btn {
+      width: 100%;
+      margin-top: 14px;
+      height: 44px;
+      border: 1px solid #CBD5E1;
+      border-radius: 10px;
+      background: #E2E8F0;
+      color: #64748B;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: not-allowed;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .rzp-card-temp-note {
+      margin-top: 8px;
+      font-size: 11.5px;
+      color: #B45309;
+      background: #FFFBEB;
+      border: 1px solid #FDE68A;
+      border-radius: 8px;
+      padding: 7px 10px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      line-height: 1.35;
+    }
+
     /* ===== QR Body inside UPI QR Option ===== */
     .rzp-qr-body {
       padding: 16px 14px 14px;
@@ -1125,17 +1259,17 @@
             </div>
           </div>
 
-          <!-- 1b. UPI Intent (Signed Server-Side UPI Deep Link for All UPI Apps) -->
+          <!-- 1b. UPI Intent (Expanded by default: 6 Popular UPI Apps + All Installed UPI Apps) -->
           <div class="rzp-option-item">
             <button type="button" class="rzp-option-row active-option collapsible-trigger" onclick="CheckoutApp.toggleSection('upi-intent')">
               <div class="rzp-option-left">
                 <div class="rzp-method-ico"><i class="fa-solid fa-paper-plane"></i></div>
                 <div>
                   <div class="rzp-option-title">
-                    <span>UPI App Intent</span>
+                    <span>UPI Apps</span>
                     <span class="rzp-pill-active">Signed</span>
                   </div>
-                  <div class="rzp-option-sub">Pay via GPay, PhonePe, BHIM or any UPI app</div>
+                  <div class="rzp-option-sub">Choose your installed UPI app to pay instantly</div>
                 </div>
               </div>
               <div class="rzp-row-right">
@@ -1144,18 +1278,68 @@
                   <img src="/assets/logos/phonepe.png" alt="PhonePe" class="rzp-mini-logo" />
                   <img src="/assets/logos/bhim-upi.png" alt="BHIM" class="rzp-mini-logo" />
                 </div>
-                <i id="chev-upi-intent" class="fa-solid fa-chevron-up rzp-chevron rotated" style="color:#0760F0;"></i>
+                <i id="chev-upi-intent" class="fa-solid fa-chevron-up rzp-chevron" style="color:#0760F0;"></i>
               </div>
             </button>
 
-            <div id="body-upi-intent" class="rzp-collapsible-body collapsed">
+            <div id="body-upi-intent" class="rzp-collapsible-body">
               <div class="rzp-paytm-onetap-wrap">
-                <button type="button" id="upi-intent-btn" class="rzp-upi-intent-btn" onclick="CheckoutApp.payWithUpiIntent()">
+                <div class="rzp-upi-apps-grid">
+                  <button type="button" class="rzp-upi-app-tile" onclick="CheckoutApp.payWithUpiIntent('gpay')">
+                    <span class="rzp-upi-app-tile-left">
+                      <img src="/assets/logos/gpay.png" alt="Google Pay" class="rzp-upi-app-icon" />
+                      <span class="rzp-upi-app-name">Google Pay</span>
+                    </span>
+                    <i class="fa-solid fa-chevron-right" style="font-size:10px;color:#94A3B8;"></i>
+                  </button>
+
+                  <button type="button" class="rzp-upi-app-tile" onclick="CheckoutApp.payWithUpiIntent('phonepe')">
+                    <span class="rzp-upi-app-tile-left">
+                      <img src="/assets/logos/phonepe.png" alt="PhonePe" class="rzp-upi-app-icon" />
+                      <span class="rzp-upi-app-name">PhonePe</span>
+                    </span>
+                    <i class="fa-solid fa-chevron-right" style="font-size:10px;color:#94A3B8;"></i>
+                  </button>
+
+                  <button type="button" class="rzp-upi-app-tile" onclick="CheckoutApp.payWithUpiIntent('paytm')">
+                    <span class="rzp-upi-app-tile-left">
+                      <img src="/assets/logos/paytm-upi.jpg" alt="Paytm UPI" class="rzp-upi-app-icon" />
+                      <span class="rzp-upi-app-name">Paytm UPI</span>
+                    </span>
+                    <i class="fa-solid fa-chevron-right" style="font-size:10px;color:#94A3B8;"></i>
+                  </button>
+
+                  <button type="button" class="rzp-upi-app-tile" onclick="CheckoutApp.payWithUpiIntent('bhim')">
+                    <span class="rzp-upi-app-tile-left">
+                      <img src="/assets/logos/bhim-upi.png" alt="BHIM UPI" class="rzp-upi-app-icon" />
+                      <span class="rzp-upi-app-name">BHIM UPI</span>
+                    </span>
+                    <i class="fa-solid fa-chevron-right" style="font-size:10px;color:#94A3B8;"></i>
+                  </button>
+
+                  <button type="button" class="rzp-upi-app-tile" onclick="CheckoutApp.payWithUpiIntent('amazonpay')">
+                    <span class="rzp-upi-app-tile-left">
+                      <img src="/assets/logos/amazonpay.png" alt="Amazon Pay" class="rzp-upi-app-icon" />
+                      <span class="rzp-upi-app-name">Amazon Pay</span>
+                    </span>
+                    <i class="fa-solid fa-chevron-right" style="font-size:10px;color:#94A3B8;"></i>
+                  </button>
+
+                  <button type="button" class="rzp-upi-app-tile" onclick="CheckoutApp.payWithUpiIntent('navi')">
+                    <span class="rzp-upi-app-tile-left">
+                      <img src="/assets/logos/navi.png" alt="Navi UPI" class="rzp-upi-app-icon" />
+                      <span class="rzp-upi-app-name">Navi UPI</span>
+                    </span>
+                    <i class="fa-solid fa-chevron-right" style="font-size:10px;color:#94A3B8;"></i>
+                  </button>
+                </div>
+
+                <button type="button" id="upi-intent-btn" class="rzp-upi-intent-btn" onclick="CheckoutApp.payWithUpiIntent('any')">
                   <span class="rzp-paytm-btn-left">
                     <span class="rzp-paytm-logo-pill">
                       <img src="/assets/logos/upi.png" alt="UPI" />
                     </span>
-                    <span>Pay with UPI App</span>
+                    <span>All Installed UPI Apps</span>
                   </span>
                   <span style="display:inline-flex;align-items:center;gap:6px;font-size:13px;">
                     <span>₹<span id="upi-intent-btn-amount"><%= Number(amount).toLocaleString('en-IN') %></span></span>
@@ -1238,17 +1422,17 @@
             </div>
           </div>
 
-          <!-- 3. Debit Card (DISABLED) -->
+          <!-- 3. Credit / Debit Card (ENABLED with live brand detection; Proceed button temporarily disabled) -->
           <div class="rzp-option-item">
-            <button type="button" class="rzp-option-row disabled-option" aria-disabled="true" onclick="CheckoutApp.disabledNotice('Debit Card')">
+            <button type="button" class="rzp-option-row active-option collapsible-trigger" onclick="CheckoutApp.toggleSection('card')">
               <div class="rzp-option-left">
                 <div class="rzp-method-ico"><i class="fa-regular fa-credit-card"></i></div>
                 <div>
                   <div class="rzp-option-title">
-                    <span>Debit Card</span>
-                    <span class="rzp-pill-soon">Disabled</span>
+                    <span>Credit / Debit Card</span>
+                    <span class="rzp-pill-active">Active</span>
                   </div>
-                  <div class="rzp-option-sub">Visa, Mastercard &amp; RuPay Debit Cards</div>
+                  <div class="rzp-option-sub">Visa, Mastercard, RuPay, Amex &amp; more</div>
                 </div>
               </div>
               <div class="rzp-row-right">
@@ -1257,9 +1441,82 @@
                   <span class="rzp-card-badge" style="color:#EB001B;">MC</span>
                   <span class="rzp-card-badge" style="color:#097939;">RuPay</span>
                 </div>
-                <i class="fa-solid fa-lock rzp-chevron"></i>
+                <i id="chev-card" class="fa-solid fa-chevron-up rzp-chevron rotated" style="color:#0760F0;"></i>
               </div>
             </button>
+
+            <div id="body-card" class="rzp-collapsible-body collapsed">
+              <div class="rzp-card-body">
+                <div>
+                  <label class="rzp-field-label" for="card-number-input">Card Number</label>
+                  <div class="rzp-card-input-wrap">
+                    <input
+                      type="text"
+                      id="card-number-input"
+                      class="rzp-input"
+                      inputmode="numeric"
+                      autocomplete="cc-number"
+                      maxlength="23"
+                      placeholder="0000 0000 0000 0000"
+                      oninput="CheckoutApp.onCardNumberInput(this)"
+                    />
+                    <div id="card-brand-badge" class="rzp-card-brand-slot" aria-label="Detected card brand">
+                      <i class="fa-regular fa-credit-card" style="color:#94A3B8;font-size:15px;"></i>
+                    </div>
+                  </div>
+                  <div id="card-brand-hint" class="rzp-card-brand-hint"></div>
+                </div>
+
+                <div class="rzp-card-row-2">
+                  <div>
+                    <label class="rzp-field-label" for="card-expiry-input">Valid Thru (MM/YY)</label>
+                    <input
+                      type="text"
+                      id="card-expiry-input"
+                      class="rzp-input"
+                      inputmode="numeric"
+                      autocomplete="cc-exp"
+                      maxlength="5"
+                      placeholder="MM/YY"
+                      oninput="CheckoutApp.onCardExpiryInput(this)"
+                    />
+                  </div>
+                  <div>
+                    <label class="rzp-field-label" for="card-cvv-input">CVV</label>
+                    <input
+                      type="password"
+                      id="card-cvv-input"
+                      class="rzp-input"
+                      inputmode="numeric"
+                      autocomplete="cc-csc"
+                      maxlength="4"
+                      placeholder="•••"
+                      oninput="this.value=this.value.replace(/\D/g,'').slice(0,4)"
+                    />
+                  </div>
+                </div>
+
+                <div class="rzp-field-group" style="margin-top:11px;">
+                  <label class="rzp-field-label" for="card-holder-input">Cardholder Name</label>
+                  <input
+                    type="text"
+                    id="card-holder-input"
+                    class="rzp-input"
+                    autocomplete="cc-name"
+                    placeholder="Name on card"
+                  />
+                </div>
+
+                <button type="button" id="card-proceed-btn" class="rzp-card-proceed-btn" disabled aria-disabled="true">
+                  <i class="fa-solid fa-lock"></i>
+                  <span>Proceed to Pay ₹<span id="card-btn-amount"><%= Number(amount).toLocaleString('en-IN') %></span></span>
+                </button>
+                <div class="rzp-card-temp-note">
+                  <i class="fa-solid fa-circle-info"></i>
+                  <span>Card payment proceed is temporarily disabled. Please complete payment using UPI Apps or QR above.</span>
+                </div>
+              </div>
+            </div>
           </div>
 
           <!-- 4. Netbanking with real bank.json logos (DISABLED) -->
@@ -1756,15 +2013,43 @@
         }
       },
 
-      async payWithUpiIntent() {
+      upiAppsCatalog: {
+        gpay: { label: "Google Pay", pkg: "com.google.android.apps.nbu.paisa.user", scheme: "tez://upi/pay?" },
+        phonepe: { label: "PhonePe", pkg: "com.phonepe.app", scheme: "phonepe://pay?" },
+        paytm: { label: "Paytm UPI", pkg: "net.one97.paytm", scheme: "paytmmp://pay?" },
+        bhim: { label: "BHIM UPI", pkg: "in.org.npci.upiapp", scheme: "bhim://upi/pay?" },
+        amazonpay: { label: "Amazon Pay", pkg: "in.amazon.mShop.android.shopping", scheme: "upi://pay?" },
+        navi: { label: "Navi UPI", pkg: "com.naviapp", scheme: "upi://pay?" },
+        any: { label: "UPI App", pkg: "", scheme: "upi://pay?" }
+      },
+
+      buildTargetUpiIntent(baseSignedUri, appKey = "any") {
+        if (!baseSignedUri) return "";
+        const app = this.upiAppsCatalog[appKey] || this.upiAppsCatalog.any;
+        if (appKey === "any") return baseSignedUri;
+
+        const qIdx = baseSignedUri.indexOf("?");
+        const signedQuery = qIdx !== -1 ? baseSignedUri.slice(qIdx + 1) : "";
+        if (!signedQuery) return baseSignedUri;
+
+        const isAndroid = /Android/i.test(navigator.userAgent || "");
+        if (isAndroid && app.pkg) {
+          // Keeps the exact `upi://pay?...&sign=...` URI intact so ECDSA signature stays valid
+          return `intent://pay?${signedQuery}#Intent;scheme=upi;package=${app.pkg};end`;
+        }
+        return `${app.scheme}${signedQuery}`;
+      },
+
+      async payWithUpiIntent(appKey = "any") {
         if (this.isExpired) {
           this.toggleSection("upi-qr", true);
           return this.toast("Session expired. Click Generate Fresh QR to renew.", "error");
         }
+        const app = this.upiAppsCatalog[appKey] || this.upiAppsCatalog.any;
         const statusEl = document.getElementById("upi-intent-status");
         if (statusEl) {
           statusEl.className = "rzp-intent-status";
-          statusEl.textContent = "Opening UPI app...";
+          statusEl.textContent = `Opening ${app.label}...`;
         }
 
         let intentUrl = this.signedUpiIntent || "";
@@ -1800,11 +2085,12 @@
           }
         }
 
-        const result = await this.launchDeepLink(intentUrl);
+        const targetUrl = this.buildTargetUpiIntent(intentUrl, appKey);
+        const result = await this.launchDeepLink(targetUrl);
         if (result === "likely_failed") {
           if (statusEl) {
             statusEl.className = "rzp-intent-status warn";
-            statusEl.textContent = "Could not open UPI app. Please scan the UPI QR code below or copy the UPI ID to pay.";
+            statusEl.textContent = `Could not open ${app.label}. Try "All Installed UPI Apps" or scan the QR code below.`;
           }
           this.toggleSection("upi-qr", true);
         } else {
@@ -1812,6 +2098,115 @@
             statusEl.className = "rzp-intent-status";
             statusEl.textContent = "Waiting for payment confirmation...";
           }
+        }
+      },
+
+      detectCardBrand(digits) {
+        if (!digits) return null;
+        if (/^4/.test(digits)) {
+          return {
+            name: "Visa",
+            cvvLen: 3,
+            svg: `<svg width="42" height="16" viewBox="0 0 48 16" xmlns="http://www.w3.org/2000/svg"><text x="24" y="13" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-weight="900" font-style="italic" font-size="14" fill="#1A1F71">VISA</text></svg>`
+          };
+        }
+        if (/^(5[1-5]|222[1-9]|22[3-9]\d|2[3-6]\d{2}|27[01]\d|2720)/.test(digits)) {
+          return {
+            name: "Mastercard",
+            cvvLen: 3,
+            svg: `<svg width="36" height="22" viewBox="0 0 36 22" xmlns="http://www.w3.org/2000/svg"><circle cx="13" cy="11" r="8" fill="#EB001B"/><circle cx="23" cy="11" r="8" fill="#F79E1B" fill-opacity="0.9"/></svg>`
+          };
+        }
+        if (/^(6521|6522|60[0-9]|81|82|508|353|356)/.test(digits) && !/^6011/.test(digits)) {
+          return {
+            name: "RuPay",
+            cvvLen: 3,
+            svg: `<svg width="48" height="18" viewBox="0 0 54 18" xmlns="http://www.w3.org/2000/svg"><text x="2" y="13" font-family="Inter,Arial,sans-serif" font-weight="800" font-style="italic" font-size="12" fill="#1B3B82">RuPay</text><polygon points="44,4 52,9 44,14" fill="#F26522"/><polygon points="40,4 48,9 40,14" fill="#097939" fill-opacity="0.9"/></svg>`
+          };
+        }
+        if (/^3[47]/.test(digits)) {
+          return {
+            name: "American Express",
+            cvvLen: 4,
+            svg: `<svg width="44" height="18" viewBox="0 0 46 18" xmlns="http://www.w3.org/2000/svg"><rect width="46" height="18" rx="3" fill="#006FCF"/><text x="23" y="12.5" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-weight="800" font-size="9.5" fill="#FFFFFF">AMEX</text></svg>`
+          };
+        }
+        if (/^(6011|64[4-9]|65)/.test(digits)) {
+          return {
+            name: "Discover",
+            cvvLen: 3,
+            svg: `<svg width="48" height="16" viewBox="0 0 54 16" xmlns="http://www.w3.org/2000/svg"><text x="27" y="12" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-weight="800" font-size="9.5" fill="#EA580C">DISCOVER</text></svg>`
+          };
+        }
+        if (/^(30[0-5]|36|38|39)/.test(digits)) {
+          return {
+            name: "Diners Club",
+            cvvLen: 3,
+            svg: `<svg width="44" height="16" viewBox="0 0 48 16" xmlns="http://www.w3.org/2000/svg"><text x="24" y="12" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-weight="800" font-size="9.5" fill="#004A97">DINERS</text></svg>`
+          };
+        }
+        if (/^(5018|5020|5038|5893|6304|6759|6761|6762|6763)/.test(digits)) {
+          return {
+            name: "Maestro",
+            cvvLen: 3,
+            svg: `<svg width="36" height="22" viewBox="0 0 36 22" xmlns="http://www.w3.org/2000/svg"><circle cx="13" cy="11" r="8" fill="#CC0000"/><circle cx="23" cy="11" r="8" fill="#0066CC" fill-opacity="0.9"/></svg>`
+          };
+        }
+        if (/^35(2[89]|[3-8]\d)/.test(digits)) {
+          return {
+            name: "JCB",
+            cvvLen: 3,
+            svg: `<svg width="38" height="18" viewBox="0 0 40 18" xmlns="http://www.w3.org/2000/svg"><rect x="1" y="2" width="12" height="14" rx="2" fill="#0E4C96"/><rect x="14" y="2" width="12" height="14" rx="2" fill="#D9232E"/><rect x="27" y="2" width="12" height="14" rx="2" fill="#007A3D"/><text x="20" y="12" text-anchor="middle" font-family="Inter,Arial,sans-serif" font-weight="800" font-size="8.5" fill="#FFFFFF">JCB</text></svg>`
+          };
+        }
+        return null;
+      },
+
+      onCardNumberInput(inputEl) {
+        const digits = (inputEl.value || "").replace(/\D/g, "").slice(0, 19);
+        const brand = this.detectCardBrand(digits);
+
+        // Format card number nicely (4-6-5 for Amex, 4-4-4-4 for others)
+        if (brand && brand.name === "American Express") {
+          const p1 = digits.slice(0, 4);
+          const p2 = digits.slice(4, 10);
+          const p3 = digits.slice(10, 15);
+          inputEl.value = [p1, p2, p3].filter(Boolean).join(" ");
+        } else {
+          inputEl.value = digits.replace(/(\d{4})(?=\d)/g, "$1 ");
+        }
+
+        const badge = document.getElementById("card-brand-badge");
+        const hint = document.getElementById("card-brand-hint");
+        const cvvInput = document.getElementById("card-cvv-input");
+
+        if (brand) {
+          if (badge) {
+            badge.innerHTML = brand.svg;
+            badge.classList.add("detected");
+            badge.title = brand.name;
+          }
+          if (hint) hint.textContent = `${brand.name} card detected`;
+          if (cvvInput) {
+            cvvInput.maxLength = brand.cvvLen;
+            cvvInput.placeholder = brand.cvvLen === 4 ? "••••" : "•••";
+          }
+        } else {
+          if (badge) {
+            badge.innerHTML = '<i class="fa-regular fa-credit-card" style="color:#94A3B8;font-size:15px;"></i>';
+            badge.classList.remove("detected");
+            badge.title = "";
+          }
+          if (hint) hint.textContent = digits.length >= 4 ? "Card network not recognized" : "";
+        }
+      },
+
+      onCardExpiryInput(inputEl) {
+        let digits = (inputEl.value || "").replace(/\D/g, "").slice(0, 4);
+        if (digits.length >= 3) {
+          inputEl.value = digits.slice(0, 2) + "/" + digits.slice(2);
+        } else {
+          inputEl.value = digits;
         }
       },
 
@@ -1969,6 +2364,8 @@
           if (ptmBtnAmt) ptmBtnAmt.textContent = data.amount.toLocaleString("en-IN");
           const upiBtnAmt = document.getElementById("upi-intent-btn-amount");
           if (upiBtnAmt) upiBtnAmt.textContent = data.amount.toLocaleString("en-IN");
+          const cardBtnAmt = document.getElementById("card-btn-amount");
+          if (cardBtnAmt) cardBtnAmt.textContent = data.amount.toLocaleString("en-IN");
           document.getElementById("sum-total").textContent = data.amount;
           this.updateSplit();
         }
