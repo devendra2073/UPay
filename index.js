@@ -9,6 +9,7 @@ import apirouter from "./routes/api.routes.js";
 import userRouter from "./routes/user.routes.js";
 import cookieParser from "cookie-parser";
 import payrouter from "./routes/pay.routes.js";
+import { createUpiIntent } from "./controllers/pay.controller.js";
 
 dot.config();
 const PORT = process.env.PORT || 3000;
@@ -80,6 +81,7 @@ app.get("/sitemap.xml", (req, res) => {
 </urlset>`);
 });
 
+app.post("/api/payments/create-upi-intent", createUpiIntent);
 app.use("/api", apirouter);
 app.use("/pay", payrouter);
 app.use("/user", userRouter);

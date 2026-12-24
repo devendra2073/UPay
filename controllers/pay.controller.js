@@ -13,6 +13,7 @@ import {
   isPaytmEmailVerificationReady
 } from "../utils/paytmGmail.js";
 import { verifyPaytmPaymentViaImap } from "../utils/paytmImap.js";
+import { createSignedPaytmIntent } from "../utils/paytmSigner.js";
 
 const expireOrderIfNeeded = async (info) => {
   if (!info || info.isPaid) return false;
@@ -687,5 +688,123 @@ export const thanks = async (req, res) => {
     return res.render("thanks", { amount, ORDERID });
   } catch (e) {
     return res.render("thanks", { amount: 1499, ORDERID: "ORDER_VERIFIED" });
+  }
+};
+
+// Resolve the exact payment checkout page URL (e.g. https://<domain>/pay/<orderId>)
+// so Paytm's `url` parameter returns the user to the same payment page rather than /pay/thanks.
+const resolvePaymentPageUrl = (req, orderId) => {
+  const protoHeader = req.headers["x-forwarded-proto"];
+  const proto = (Array.isArray(protoHeader) ? protoHeader[0] : (protoHeader || req.protocol || "https"))
+    .split(",")[0]
+    .trim();
+  const hostHeader = req.headers["x-forwarded-host"] || req.get("host") || "";
+  const host = (Array.isArray(hostHeader) ? hostHeader[0] : hostHeader).split(",")[0].trim();
+
+  const envBase = (process.env.APP_URL || "").trim().replace(/\/+$/, "");
+  const origin = host ? `${proto}://${host}` : envBase;
+  const fallbackUrl = origin ? `${origin}/pay/${encodeURIComponent(orderId)}` : "";
+
+  const candidate = typeof req.body?.returnUrl === "string" ? req.body.returnUrl.trim() : "";
+  if (candidate && origin) {
+    try {
+      const parsedCandidate = new URL(candidate);
+      const parsedOrigin = new URL(origin);
+      const isSameOrigin = parsedCandidate.origin === parsedOrigin.origin;
+      const isThanksPage = parsedCandidate.pathname.toLowerCase().startsWith("/pay/thanks");
+      if (isSameOrigin && !isThanksPage && parsedCandidate.pathname.includes(orderId)) {
+        return parsedCandidate.href;
+      }
+    } catch {
+      // Ignore malformed candidate URL and use server-constructed checkout URL
+    }
+  }
+
+  return fallbackUrl;
+};
+
+// Secure Server-Side Signed Paytm Cash Wallet Intent API
+// POST /api/payments/create-upi-intent  (body: { orderId })
+export const createUpiIntent = async (req, res) => {
+  try {
+    const orderId = String(req.body?.orderId || req.params?.tid || "").trim();
+    if (!orderId) {
+      return res.status(400).json({ status: false, message: "orderId is required" });
+    }
+
+    const info = await paymentModel.findOne({ order: orderId });
+    if (!info) {
+      return res.status(404).json({ status: false, message: "Order not found" });
+    }
+
+    if (info.isPaid || info.status === "PAID") {
+      return res.status(400).json({
+        status: false,
+        state: "SUCCESS",
+        message: "Order is already paid",
+        redirect: info.redirect || "/pay/thanks"
+      });
+    }
+
+    if (await expireOrderIfNeeded(info)) {
+      return res.status(400).json({
+        status: false,
+        state: "EXPIRED",
+        message: "Order session has expired. Please refresh QR to continue."
+      });
+    }
+
+    const numericAmount = Number(info.amount);
+    if (!Number.isFinite(numericAmount) || numericAmount <= 0) {
+      return res.status(400).json({ status: false, message: "Invalid order amount in database" });
+    }
+
+    const merchant = await user.findOne({ MID: info.MID });
+    const merchantVpa =
+      info.paytm?.UPI ||
+      merchant?.paytm?.UPI ||
+      process.env.PAYTM_MERCHANT_VPA ||
+      process.env.UPI_ID ||
+      "";
+    const merchantName =
+      merchant?.paytm?.payeeName ||
+      merchant?.company ||
+      info.company ||
+      process.env.PAYTM_MERCHANT_NAME ||
+      "UPay Merchant";
+
+    if (!merchantVpa) {
+      return res.status(400).json({ status: false, message: "Merchant UPI VPA is not configured" });
+    }
+
+    const returnPageUrl = resolvePaymentPageUrl(req, info.order);
+
+    const { intentUrl, verified } = createSignedPaytmIntent({
+      orderId: info.order,
+      amount: numericAmount,
+      pa: merchantVpa,
+      pn: merchantName,
+      mc: process.env.PAYTM_MCC || "5641",
+      url: returnPageUrl,
+      mode: "02",
+      purpose: "00",
+      orgid: process.env.PAYTM_ORG_ID || "159002",
+      featuretype: "money_transfer"
+    });
+
+    return res.status(200).json({
+      status: true,
+      intentUrl,
+      verified
+    });
+  } catch (error) {
+    console.error("createUpiIntent error:", error);
+    const isConfigError = /PAYTM_PRIVATE_KEY|PAYTM_PUBLIC_KEY/i.test(error.message || "");
+    return res.status(500).json({
+      status: false,
+      message: isConfigError
+        ? "Server signing key is not configured. Please set PAYTM_PRIVATE_KEY in environment variables."
+        : "Unable to generate signed Paytm UPI intent"
+    });
   }
 };

@@ -1609,23 +1609,6 @@
         if (chev) chev.classList.toggle("rotated", !shouldOpen);
       },
 
-      buildPaytmUrl({ upiId, name, amount, txnRef, note }) {
-        const pa = (upiId || "").trim();
-        const pn = (name || "").trim();
-        const am = String(amount || "").trim();
-        const tn = (note || txnRef || "").trim();
-        const tr = (txnRef || tn).trim();
-        if (!pa || !am) return "";
-        return (
-          "paytmmp://cash_wallet?featuretype=money_transfer" +
-          "&pa=" + encodeURIComponent(pa) +
-          "&tr=" + encodeURIComponent(tr) +
-          "&am=" + encodeURIComponent(am) +
-          "&pn=" + encodeURIComponent(pn) +
-          "&tn=" + encodeURIComponent(tn)
-        );
-      },
-
       async launchDeepLink(url, timeoutMs = 1600) {
         if (!url) return "likely_failed";
         let appOpened = false;
@@ -1660,21 +1643,58 @@
           this.toggleSection("upi-qr", true);
           return this.toast("Session expired. Click Generate Fresh QR to renew.", "error");
         }
+        const payBtn = document.getElementById("paytm-onetap-btn");
         const statusEl = document.getElementById("paytm-intent-status");
+        if (payBtn) payBtn.disabled = true;
+        if (statusEl) {
+          statusEl.className = "rzp-intent-status";
+          statusEl.textContent = "Preparing secure Paytm intent...";
+        }
+
+        let paytmUrl = "";
+        try {
+          const res = await fetch("/api/payments/create-upi-intent", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              orderId: this.tid,
+              returnUrl: window.location.href
+            })
+          });
+          const data = await res.json();
+          if (!res.ok || !data.intentUrl) {
+            if (data.state === "EXPIRED") this.handleExpired();
+            if (data.state === "SUCCESS" && data.redirect) {
+              window.location.href = data.redirect;
+              return;
+            }
+            if (statusEl) {
+              statusEl.className = "rzp-intent-status warn";
+              statusEl.textContent = data.message || "Could not prepare Paytm link. Please scan the UPI QR code below.";
+            }
+            this.toggleSection("upi-qr", true);
+            if (payBtn) payBtn.disabled = false;
+            return;
+          }
+          // Use the exact server-signed URI verbatim without modifying or re-encoding it
+          paytmUrl = data.intentUrl;
+        } catch {
+          if (statusEl) {
+            statusEl.className = "rzp-intent-status warn";
+            statusEl.textContent = "Network error while preparing Paytm link. Please scan the UPI QR code below.";
+          }
+          this.toggleSection("upi-qr", true);
+          if (payBtn) payBtn.disabled = false;
+          return;
+        }
+
         if (statusEl) {
           statusEl.className = "rzp-intent-status";
           statusEl.textContent = "Opening Paytm...";
         }
 
-        const paytmUrl = this.buildPaytmUrl({
-          upiId: this.upi,
-          name: this.company,
-          amount: Number(this.amount).toFixed(2),
-          txnRef: this.tid,
-          note: "Payment for order " + this.tid
-        });
-
         const result = await this.launchDeepLink(paytmUrl);
+        if (payBtn) payBtn.disabled = false;
 
         if (result === "likely_failed") {
           if (statusEl) {

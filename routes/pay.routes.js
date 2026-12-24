@@ -11,7 +11,8 @@ import {
   updateCustomerInfo,
   submitPaymentFeedback,
   raisePaymentDispute,
-  setPaymentTheme
+  setPaymentTheme,
+  createUpiIntent
 } from "../controllers/pay.controller.js";
 
 const router = express.Router();
@@ -30,5 +31,6 @@ router.post("/api/:tid/customer-info", updateCustomerInfo);
 router.post("/api/:tid/feedback", submitPaymentFeedback);
 router.post("/api/:tid/dispute", raisePaymentDispute);
 router.post("/api/:tid/theme", setPaymentTheme);
+router.post("/api/:tid/create-upi-intent", createUpiIntent);
 
 export default router;
