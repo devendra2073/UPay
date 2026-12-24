@@ -95,9 +95,10 @@ export const loadPaytmPublicKey = (privateKeyObj = null) => {
 export const encodeUpiParamValue = (value) => encodeURIComponent(String(value ?? ""));
 
 /**
- * Construct the exact unsigned Paytm Cash Wallet URI with deterministic parameter ordering.
+ * Construct the exact unsigned standard UPI Intent URI (`upi://pay?...`)
+ * with deterministic parameter ordering (excluding `sign`).
  */
-export const buildUnsignedPaytmIntentUri = ({
+export const buildUnsignedUpiIntentUri = ({
   orderId,
   amount,
   pa,
@@ -107,17 +108,16 @@ export const buildUnsignedPaytmIntentUri = ({
   orgid,
   tn,
   mode = "02",
-  purpose = "00",
-  featuretype = "money_transfer"
+  purpose = "00"
 }) => {
   const cleanOrderId = String(orderId || "").trim();
   if (!cleanOrderId) {
-    throw new Error("orderId is required to build Paytm intent URI.");
+    throw new Error("orderId is required to build UPI intent URI.");
   }
 
   const numericAmount = Number(amount);
   if (!Number.isFinite(numericAmount) || numericAmount <= 0) {
-    throw new Error("Valid positive amount is required to build Paytm intent URI.");
+    throw new Error("Valid positive amount is required to build UPI intent URI.");
   }
 
   const merchantVpa = String(pa || process.env.PAYTM_MERCHANT_VPA || process.env.UPI_ID || "").trim();
@@ -132,7 +132,7 @@ export const buildUnsignedPaytmIntentUri = ({
   const returnUrl = String(url || "").trim();
   const paytmOrgId = String(orgid || process.env.PAYTM_ORG_ID || "159002").trim();
 
-  // Strict deterministic parameter order (excluding `sign`)
+  // Strict deterministic parameter order for signed UPI intent (excluding `sign`)
   const orderedParams = [
     ["pa", merchantVpa],
     ["pn", merchantName],
@@ -144,21 +144,20 @@ export const buildUnsignedPaytmIntentUri = ({
     ["url", returnUrl],
     ["mode", String(mode)],
     ["purpose", String(purpose)],
-    ["orgid", paytmOrgId],
-    ["featuretype", String(featuretype)]
+    ["orgid", paytmOrgId]
   ];
 
   const query = orderedParams
     .map(([key, value]) => `${key}=${encodeUpiParamValue(value)}`)
     .join("&");
 
-  return `paytmmp://cash_wallet?${query}`;
+  return `upi://pay?${query}`;
 };
 
 /**
  * Sign the exact UTF-8 unsigned URI bytes using SHA256withECDSA (ASN.1 DER, Base64).
  */
-export const signPaytmIntentUri = (unsignedUri, privateKeyObj = null) => {
+export const signUpiIntentUri = (unsignedUri, privateKeyObj = null) => {
   const key = privateKeyObj || loadPaytmPrivateKey();
   const signer = crypto.createSign("SHA256");
   signer.update(unsignedUri, "utf8");
@@ -169,7 +168,7 @@ export const signPaytmIntentUri = (unsignedUri, privateKeyObj = null) => {
 /**
  * Verify a Base64 ASN.1 DER SHA256withECDSA signature against the exact unsigned URI.
  */
-export const verifyPaytmSignature = (unsignedUri, signatureBase64, publicKeyObj = null) => {
+export const verifyUpiSignature = (unsignedUri, signatureBase64, publicKeyObj = null) => {
   if (!unsignedUri || !signatureBase64) return false;
   const pubKey = publicKeyObj || loadPaytmPublicKey();
   const verifier = crypto.createVerify("SHA256");
@@ -179,9 +178,9 @@ export const verifyPaytmSignature = (unsignedUri, signatureBase64, publicKeyObj 
 };
 
 /**
- * Parse a complete signed intent URL, decode `sign`, and cryptographically verify it.
+ * Parse a complete signed UPI intent URL, decode `sign`, and cryptographically verify it.
  */
-export const verifySignedPaytmIntentUrl = (signedIntentUrl, publicKeyObj = null) => {
+export const verifySignedUpiIntentUrl = (signedIntentUrl, publicKeyObj = null) => {
   if (!signedIntentUrl || typeof signedIntentUrl !== "string") return false;
   const signMarker = "&sign=";
   const signIdx = signedIntentUrl.lastIndexOf(signMarker);
@@ -198,24 +197,24 @@ export const verifySignedPaytmIntentUrl = (signedIntentUrl, publicKeyObj = null)
     return false;
   }
 
-  return verifyPaytmSignature(unsignedUri, signatureBase64, publicKeyObj);
+  return verifyUpiSignature(unsignedUri, signatureBase64, publicKeyObj);
 };
 
 /**
- * Build, sign, URL-encode `sign`, and self-verify the final Paytm UPI intent URL.
+ * Build, sign, URL-encode `sign`, and self-verify the final signed UPI intent URL (`upi://pay?...&sign=...`).
  */
-export const createSignedPaytmIntent = (params) => {
+export const createSignedUpiIntent = (params) => {
   const privateKey = loadPaytmPrivateKey();
   const publicKey = loadPaytmPublicKey(privateKey);
 
-  const unsignedUri = buildUnsignedPaytmIntentUri(params);
-  const signatureBase64 = signPaytmIntentUri(unsignedUri, privateKey);
+  const unsignedUri = buildUnsignedUpiIntentUri(params);
+  const signatureBase64 = signUpiIntentUri(unsignedUri, privateKey);
   const encodedSignature = encodeURIComponent(signatureBase64);
   const intentUrl = `${unsignedUri}&sign=${encodedSignature}`;
 
-  const isVerified = verifySignedPaytmIntentUrl(intentUrl, publicKey);
+  const isVerified = verifySignedUpiIntentUrl(intentUrl, publicKey);
   if (!isVerified) {
-    throw new Error("Paytm ECDSA signature self-verification failed. Check PAYTM_PRIVATE_KEY / PAYTM_PUBLIC_KEY pair.");
+    throw new Error("UPI ECDSA signature self-verification failed. Check PAYTM_PRIVATE_KEY / PAYTM_PUBLIC_KEY pair.");
   }
 
   return {
@@ -225,3 +224,10 @@ export const createSignedPaytmIntent = (params) => {
     verified: true
   };
 };
+
+// Backwards-compatible aliases
+export const buildUnsignedPaytmIntentUri = buildUnsignedUpiIntentUri;
+export const signPaytmIntentUri = signUpiIntentUri;
+export const verifyPaytmSignature = verifyUpiSignature;
+export const verifySignedPaytmIntentUrl = verifySignedUpiIntentUrl;
+export const createSignedPaytmIntent = createSignedUpiIntent;

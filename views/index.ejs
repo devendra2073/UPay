@@ -479,6 +479,29 @@
     .rzp-intent-status.warn {
       color: #B45309;
     }
+    .rzp-upi-intent-btn {
+      width: 100%;
+      border: 1.5px solid #0760F0;
+      background: linear-gradient(135deg, #0760F0 0%, #054EC7 100%);
+      color: #FFFFFF;
+      border-radius: 11px;
+      padding: 12px 16px;
+      font-size: 14.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 6px 16px rgba(7, 96, 240, 0.24);
+      transition: transform 0.12s ease, box-shadow 0.15s ease;
+    }
+    .rzp-upi-intent-btn:hover {
+      box-shadow: 0 8px 20px rgba(7, 96, 240, 0.32);
+    }
+    .rzp-upi-intent-btn:active {
+      transform: scale(0.985);
+    }
 
     /* ===== QR Body inside UPI QR Option ===== */
     .rzp-qr-body {
@@ -1102,6 +1125,48 @@
             </div>
           </div>
 
+          <!-- 1b. UPI Intent (Signed Server-Side UPI Deep Link for All UPI Apps) -->
+          <div class="rzp-option-item">
+            <button type="button" class="rzp-option-row active-option collapsible-trigger" onclick="CheckoutApp.toggleSection('upi-intent')">
+              <div class="rzp-option-left">
+                <div class="rzp-method-ico"><i class="fa-solid fa-paper-plane"></i></div>
+                <div>
+                  <div class="rzp-option-title">
+                    <span>UPI App Intent</span>
+                    <span class="rzp-pill-active">Signed</span>
+                  </div>
+                  <div class="rzp-option-sub">Pay via GPay, PhonePe, BHIM or any UPI app</div>
+                </div>
+              </div>
+              <div class="rzp-row-right">
+                <div class="rzp-mini-logos" aria-hidden="true">
+                  <img src="/assets/logos/gpay.png" alt="GPay" class="rzp-mini-logo" />
+                  <img src="/assets/logos/phonepe.png" alt="PhonePe" class="rzp-mini-logo" />
+                  <img src="/assets/logos/bhim-upi.png" alt="BHIM" class="rzp-mini-logo" />
+                </div>
+                <i id="chev-upi-intent" class="fa-solid fa-chevron-up rzp-chevron rotated" style="color:#0760F0;"></i>
+              </div>
+            </button>
+
+            <div id="body-upi-intent" class="rzp-collapsible-body collapsed">
+              <div class="rzp-paytm-onetap-wrap">
+                <button type="button" id="upi-intent-btn" class="rzp-upi-intent-btn" onclick="CheckoutApp.payWithUpiIntent()">
+                  <span class="rzp-paytm-btn-left">
+                    <span class="rzp-paytm-logo-pill">
+                      <img src="/assets/logos/upi.png" alt="UPI" />
+                    </span>
+                    <span>Pay with UPI App</span>
+                  </span>
+                  <span style="display:inline-flex;align-items:center;gap:6px;font-size:13px;">
+                    <span>₹<span id="upi-intent-btn-amount"><%= Number(amount).toLocaleString('en-IN') %></span></span>
+                    <i class="fa-solid fa-chevron-right" style="font-size:11px;"></i>
+                  </span>
+                </button>
+                <div id="upi-intent-status" class="rzp-intent-status"></div>
+              </div>
+            </div>
+          </div>
+
           <!-- 2. UPI QR (ENABLED & COLLAPSIBLE) -->
           <div class="rzp-option-item">
             <button type="button" class="rzp-option-row active-option collapsible-trigger" onclick="CheckoutApp.toggleSection('upi-qr')">
@@ -1581,6 +1646,7 @@
       upi: <%- JSON.stringify(upi) %>,
       company: <%- JSON.stringify(company) %>,
       redirect: <%- JSON.stringify(redirect) %>,
+      signedUpiIntent: <%- JSON.stringify(typeof signedUpiIntent !== "undefined" ? signedUpiIntent : "") %>,
       amount: <%= Number(amount) %>,
       remainingSeconds: <%= Number(remainingSeconds || 300) %>,
       isExpired: <%= Boolean(isExpired || isDisabled) %>,
@@ -1607,6 +1673,23 @@
         const shouldOpen = forceOpen !== null ? forceOpen : body.classList.contains("collapsed");
         body.classList.toggle("collapsed", !shouldOpen);
         if (chev) chev.classList.toggle("rotated", !shouldOpen);
+      },
+
+      buildPaytmUrl({ upiId, name, amount, txnRef, note }) {
+        const pa = (upiId || "").trim();
+        const pn = (name || "").trim();
+        const am = String(amount || "").trim();
+        const tn = (note || txnRef || "").trim();
+        const tr = (txnRef || tn).trim();
+        if (!pa || !am) return "";
+        return (
+          "paytmmp://cash_wallet?featuretype=money_transfer" +
+          "&pa=" + encodeURIComponent(pa) +
+          "&tr=" + encodeURIComponent(tr) +
+          "&am=" + encodeURIComponent(am) +
+          "&pn=" + encodeURIComponent(pn) +
+          "&tn=" + encodeURIComponent(tn)
+        );
       },
 
       async launchDeepLink(url, timeoutMs = 1600) {
@@ -1643,63 +1726,85 @@
           this.toggleSection("upi-qr", true);
           return this.toast("Session expired. Click Generate Fresh QR to renew.", "error");
         }
-        const payBtn = document.getElementById("paytm-onetap-btn");
         const statusEl = document.getElementById("paytm-intent-status");
-        if (payBtn) payBtn.disabled = true;
-        if (statusEl) {
-          statusEl.className = "rzp-intent-status";
-          statusEl.textContent = "Preparing secure Paytm intent...";
-        }
-
-        let paytmUrl = "";
-        try {
-          const res = await fetch("/api/payments/create-upi-intent", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              orderId: this.tid,
-              returnUrl: window.location.href
-            })
-          });
-          const data = await res.json();
-          if (!res.ok || !data.intentUrl) {
-            if (data.state === "EXPIRED") this.handleExpired();
-            if (data.state === "SUCCESS" && data.redirect) {
-              window.location.href = data.redirect;
-              return;
-            }
-            if (statusEl) {
-              statusEl.className = "rzp-intent-status warn";
-              statusEl.textContent = data.message || "Could not prepare Paytm link. Please scan the UPI QR code below.";
-            }
-            this.toggleSection("upi-qr", true);
-            if (payBtn) payBtn.disabled = false;
-            return;
-          }
-          // Use the exact server-signed URI verbatim without modifying or re-encoding it
-          paytmUrl = data.intentUrl;
-        } catch {
-          if (statusEl) {
-            statusEl.className = "rzp-intent-status warn";
-            statusEl.textContent = "Network error while preparing Paytm link. Please scan the UPI QR code below.";
-          }
-          this.toggleSection("upi-qr", true);
-          if (payBtn) payBtn.disabled = false;
-          return;
-        }
-
         if (statusEl) {
           statusEl.className = "rzp-intent-status";
           statusEl.textContent = "Opening Paytm...";
         }
 
+        const paytmUrl = this.buildPaytmUrl({
+          upiId: this.upi,
+          name: this.company,
+          amount: Number(this.amount).toFixed(2),
+          txnRef: this.tid,
+          note: "Payment for order " + this.tid
+        });
+
         const result = await this.launchDeepLink(paytmUrl);
-        if (payBtn) payBtn.disabled = false;
 
         if (result === "likely_failed") {
           if (statusEl) {
             statusEl.className = "rzp-intent-status warn";
             statusEl.textContent = "Could not open Paytm. Please scan the UPI QR code below or copy the UPI ID to pay.";
+          }
+          this.toggleSection("upi-qr", true);
+        } else {
+          if (statusEl) {
+            statusEl.className = "rzp-intent-status";
+            statusEl.textContent = "Waiting for payment confirmation...";
+          }
+        }
+      },
+
+      async payWithUpiIntent() {
+        if (this.isExpired) {
+          this.toggleSection("upi-qr", true);
+          return this.toast("Session expired. Click Generate Fresh QR to renew.", "error");
+        }
+        const statusEl = document.getElementById("upi-intent-status");
+        if (statusEl) {
+          statusEl.className = "rzp-intent-status";
+          statusEl.textContent = "Opening UPI app...";
+        }
+
+        let intentUrl = this.signedUpiIntent || "";
+        if (!intentUrl) {
+          try {
+            const res = await fetch("/api/payments/create-upi-intent", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                orderId: this.tid,
+                returnUrl: window.location.href
+              })
+            });
+            const data = await res.json();
+            if (!res.ok || !data.intentUrl) {
+              if (data.state === "EXPIRED") this.handleExpired();
+              if (statusEl) {
+                statusEl.className = "rzp-intent-status warn";
+                statusEl.textContent = data.message || "Could not prepare signed UPI link. Please scan the QR code below.";
+              }
+              this.toggleSection("upi-qr", true);
+              return;
+            }
+            intentUrl = data.intentUrl;
+            this.signedUpiIntent = intentUrl;
+          } catch {
+            if (statusEl) {
+              statusEl.className = "rzp-intent-status warn";
+              statusEl.textContent = "Network error while preparing UPI link. Please scan the QR code below.";
+            }
+            this.toggleSection("upi-qr", true);
+            return;
+          }
+        }
+
+        const result = await this.launchDeepLink(intentUrl);
+        if (result === "likely_failed") {
+          if (statusEl) {
+            statusEl.className = "rzp-intent-status warn";
+            statusEl.textContent = "Could not open UPI app. Please scan the UPI QR code below or copy the UPI ID to pay.";
           }
           this.toggleSection("upi-qr", true);
         } else {
@@ -1843,6 +1948,8 @@
           this.isExpired = false;
           this.remainingSeconds = Number(data.timeInSeconds || 300);
           if (data.qrDataUrl) document.getElementById("qr-image").src = data.qrDataUrl;
+        if (typeof data.signedUpiIntent === "string") this.signedUpiIntent = data.signedUpiIntent;
+          if (typeof data.signedUpiIntent === "string") this.signedUpiIntent = data.signedUpiIntent;
           document.getElementById("qr-expired-overlay").classList.remove("show");
           document.getElementById("poll-status-text").textContent = "Waiting for payment";
           this.renderTimer();
@@ -1860,6 +1967,8 @@
           document.getElementById("payable-amount").textContent = data.amount.toLocaleString("en-IN");
           const ptmBtnAmt = document.getElementById("paytm-btn-amount");
           if (ptmBtnAmt) ptmBtnAmt.textContent = data.amount.toLocaleString("en-IN");
+          const upiBtnAmt = document.getElementById("upi-intent-btn-amount");
+          if (upiBtnAmt) upiBtnAmt.textContent = data.amount.toLocaleString("en-IN");
           document.getElementById("sum-total").textContent = data.amount;
           this.updateSplit();
         }

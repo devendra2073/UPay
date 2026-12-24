@@ -13,7 +13,7 @@ import {
   isPaytmEmailVerificationReady
 } from "../utils/paytmGmail.js";
 import { verifyPaytmPaymentViaImap } from "../utils/paytmImap.js";
-import { createSignedPaytmIntent } from "../utils/paytmSigner.js";
+import { createSignedUpiIntent } from "../utils/paytmSigner.js";
 
 const expireOrderIfNeeded = async (info) => {
   if (!info || info.isPaid) return false;
@@ -35,6 +35,41 @@ const buildUpiQr = async (info) => {
   const intent = `upi://pay?${commonParams}`;
   const obj = await QRCode.toDataURL(intent, { width: 320, margin: 2 });
   return { upi, commonParams, intent, obj };
+};
+
+const tryBuildSignedUpiIntent = (req, info, merchant) => {
+  try {
+    if (!info || info.isPaid || info.isDisabled || info.status === "EXPIRED") return "";
+    const merchantVpa =
+      info.paytm?.UPI ||
+      merchant?.paytm?.UPI ||
+      process.env.PAYTM_MERCHANT_VPA ||
+      process.env.UPI_ID ||
+      "";
+    if (!merchantVpa) return "";
+    const merchantName =
+      merchant?.paytm?.payeeName ||
+      merchant?.company ||
+      info.company ||
+      process.env.PAYTM_MERCHANT_NAME ||
+      "UPay Merchant";
+    const returnPageUrl = resolvePaymentPageUrl(req, info.order);
+    const { intentUrl } = createSignedUpiIntent({
+      orderId: info.order,
+      amount: Number(info.amount),
+      pa: merchantVpa,
+      pn: merchantName,
+      mc: process.env.PAYTM_MCC || "5641",
+      url: returnPageUrl,
+      mode: "02",
+      purpose: "00",
+      orgid: process.env.PAYTM_ORG_ID || "159002"
+    });
+    return intentUrl;
+  } catch (err) {
+    console.warn("[UpiSigner] Pre-sign skipped:", err.message);
+    return "";
+  }
 };
 
 // Helper to store screenshot via Cloudinary if configured, or keep base64 data URI
@@ -131,7 +166,8 @@ export const paymentPage = async (req, res) => {
       customerNote: info.customerNote || "",
       selectedTheme: info.selectedTheme || checkoutConfig.defaultTheme || "upay2",
       checkoutConfig,
-      upiParams: commonParams.replace(/&amp;/g, "&")
+      upiParams: commonParams.replace(/&amp;/g, "&"),
+      signedUpiIntent: isExpiredOrDisabled ? "" : tryBuildSignedUpiIntent(req, info, merchant)
     });
   } catch (error) {
     console.error("paymentPage error:", error);
@@ -180,7 +216,8 @@ export const applyCoupon = async (req, res) => {
         couponCode: "",
         qrDataUrl: qr.obj,
         intent: qr.intent,
-        upiParams: qr.commonParams
+        upiParams: qr.commonParams,
+        signedUpiIntent: tryBuildSignedUpiIntent(req, info, null)
       });
     }
 
@@ -236,7 +273,8 @@ export const applyCoupon = async (req, res) => {
       couponCode: info.couponCode,
       qrDataUrl: qr.obj,
       intent: qr.intent,
-      upiParams: qr.commonParams
+      upiParams: qr.commonParams,
+      signedUpiIntent: tryBuildSignedUpiIntent(req, info, merchant)
     });
   } catch (e) {
     console.error("applyCoupon error:", e);
@@ -270,7 +308,8 @@ export const applyTip = async (req, res) => {
       feeAmount: info.feeAmount || 0,
       qrDataUrl: qr.obj,
       intent: qr.intent,
-      upiParams: qr.commonParams
+      upiParams: qr.commonParams,
+      signedUpiIntent: tryBuildSignedUpiIntent(req, info, null)
     });
   } catch (e) {
     return res.status(500).json({ status: false, message: "Failed to update tip" });
@@ -340,7 +379,8 @@ export const refreshPaymentQr = async (req, res) => {
       amount: info.amount,
       qrDataUrl: qr.obj,
       intent: qr.intent,
-      upiParams: qr.commonParams
+      upiParams: qr.commonParams,
+      signedUpiIntent: tryBuildSignedUpiIntent(req, info, null)
     });
   } catch (e) {
     return res.status(500).json({ status: false, message: "Failed to refresh QR session" });
@@ -779,7 +819,7 @@ export const createUpiIntent = async (req, res) => {
 
     const returnPageUrl = resolvePaymentPageUrl(req, info.order);
 
-    const { intentUrl, verified } = createSignedPaytmIntent({
+    const { intentUrl, verified } = createSignedUpiIntent({
       orderId: info.order,
       amount: numericAmount,
       pa: merchantVpa,
@@ -788,8 +828,7 @@ export const createUpiIntent = async (req, res) => {
       url: returnPageUrl,
       mode: "02",
       purpose: "00",
-      orgid: process.env.PAYTM_ORG_ID || "159002",
-      featuretype: "money_transfer"
+      orgid: process.env.PAYTM_ORG_ID || "159002"
     });
 
     return res.status(200).json({
