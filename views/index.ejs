@@ -637,6 +637,222 @@
       line-height: 1.35;
     }
 
+    /* ===== Recommended Paytm & Disabled GPay inside UPI Apps ===== */
+    .rzp-upi-detect-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #1E40AF;
+      background: #EFF6FF;
+      border: 1px solid #DBEAFE;
+      border-radius: 9px;
+      padding: 7px 10px;
+      margin-bottom: 10px;
+    }
+    .rzp-upi-app-tile.recommended-tile {
+      grid-column: span 2;
+      border: 1.5px solid #00BAF2;
+      background: linear-gradient(135deg, #F0FBFF 0%, #FFFFFF 100%);
+      box-shadow: 0 4px 12px rgba(0, 186, 242, 0.14);
+      padding: 11px 12px;
+    }
+    .rzp-upi-app-tile.recommended-tile:hover {
+      border-color: #0095D9;
+      background: #E6F8FF;
+    }
+    .rzp-rec-badge {
+      font-size: 9px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: #00BAF2;
+      color: #FFFFFF;
+      margin-left: 6px;
+      vertical-align: middle;
+    }
+    .rzp-upi-app-tile.disabled-tile {
+      opacity: 0.52;
+      background: #F8FAFC;
+      border-color: #E2E8F0;
+      cursor: not-allowed;
+    }
+    .rzp-upi-app-tile.disabled-tile:hover {
+      border-color: #E2E8F0;
+      background: #F8FAFC;
+      box-shadow: none;
+      transform: none;
+    }
+
+    /* ===== Netbanking Search & Bank Dropdown ===== */
+    .rzp-nb-body {
+      padding: 14px;
+      background: #FFFFFF;
+    }
+    .rzp-nb-popular {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .rzp-nb-pop-tile {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 9px 6px;
+      border-radius: 10px;
+      border: 1px solid #DCE5F2;
+      background: #FFFFFF;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.15s;
+    }
+    .rzp-nb-pop-tile:hover, .rzp-nb-pop-tile.selected {
+      border-color: #0760F0;
+      background: #F0F6FF;
+    }
+    .rzp-nb-pop-tile img {
+      width: 24px;
+      height: 24px;
+      object-fit: contain;
+      border-radius: 5px;
+    }
+    .rzp-nb-pop-tile span {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--rzp-text);
+      text-align: center;
+      line-height: 1.15;
+    }
+    .rzp-nb-search-wrap {
+      position: relative;
+      margin-bottom: 8px;
+    }
+    .rzp-nb-search-wrap i {
+      position: absolute;
+      left: 11px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #64748B;
+      font-size: 13px;
+    }
+    .rzp-nb-search-wrap .rzp-input {
+      padding-left: 34px;
+    }
+    .rzp-nb-list {
+      max-height: 180px;
+      overflow-y: auto;
+      border: 1px solid #DCE5F2;
+      border-radius: 10px;
+      background: #FFFFFF;
+    }
+    .rzp-nb-item {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 9px;
+      padding: 9px 11px;
+      border: none;
+      border-bottom: 1px solid #EEF2F7;
+      background: #FFFFFF;
+      cursor: pointer;
+      font-family: inherit;
+      text-align: left;
+      transition: background 0.12s;
+    }
+    .rzp-nb-item:last-child { border-bottom: none; }
+    .rzp-nb-item:hover { background: #F4F8FF; }
+    .rzp-nb-item.selected { background: #EDF4FF; }
+    .rzp-nb-item-left {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+    .rzp-nb-item-left img {
+      width: 22px;
+      height: 22px;
+      border-radius: 5px;
+      object-fit: contain;
+      background: #FFF;
+      border: 1px solid #E5E9F0;
+      padding: 2px;
+      flex-shrink: 0;
+    }
+    .rzp-nb-item-name {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--rzp-text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .rzp-nb-selected-pill {
+      margin-top: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #0760F0;
+      min-height: 16px;
+    }
+
+    /* ===== Pay with Crypto Section ===== */
+    .rzp-crypto-body {
+      padding: 14px;
+      background: #FFFFFF;
+    }
+    .rzp-crypto-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 9px;
+    }
+    .rzp-crypto-tile {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 10px 11px;
+      border-radius: 11px;
+      border: 1px solid #DCE5F2;
+      background: #FFFFFF;
+      cursor: pointer;
+      font-family: inherit;
+      text-align: left;
+      transition: all 0.15s;
+    }
+    .rzp-crypto-tile:hover, .rzp-crypto-tile.selected {
+      border-color: #0760F0;
+      background: #F4F8FF;
+    }
+    .rzp-crypto-ico {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #FFFFFF;
+      font-size: 12px;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+    .rzp-crypto-name {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--rzp-text);
+      line-height: 1.15;
+    }
+    .rzp-crypto-net {
+      font-size: 10.5px;
+      color: var(--rzp-muted);
+      margin-top: 2px;
+    }
+
     /* ===== QR Body inside UPI QR Option ===== */
     .rzp-qr-body {
       padding: 16px 14px 14px;
@@ -1219,62 +1435,22 @@
         <!-- Razorpay-Style Payment Options List: ONLY UPI QR Enabled, Rest Disabled -->
         <div class="rzp-options-list">
 
-          <!-- 1. UPI One-Tap (Paytm Only Enabled) -->
+          <!-- 1. UPI Apps (Expanded: Installed Check + Paytm Recommended + GPay Disabled + Signed UPI Intents) -->
           <div class="rzp-option-item">
-            <button type="button" class="rzp-option-row active-option collapsible-trigger" onclick="CheckoutApp.toggleSection('upi-onetap')">
+            <button type="button" class="rzp-option-row active-option collapsible-trigger" onclick="CheckoutApp.toggleSection('upi-intent')">
               <div class="rzp-option-left">
                 <div class="rzp-method-ico"><i class="fa-solid fa-bolt"></i></div>
                 <div>
                   <div class="rzp-option-title">
-                    <span>UPI</span>
-                    <span class="rzp-pill-active">One-Tap</span>
+                    <span>UPI Apps</span>
+                    <span class="rzp-pill-active">Instant</span>
                   </div>
-                  <div class="rzp-option-sub">Instant 1-tap payment with Paytm</div>
+                  <div class="rzp-option-sub">Paytm Recommended • Tap any installed UPI app</div>
                 </div>
               </div>
               <div class="rzp-row-right">
                 <div class="rzp-mini-logos" aria-hidden="true">
                   <img src="/assets/logos/paytm-upi.jpg" alt="Paytm" class="rzp-mini-logo" />
-                </div>
-                <i id="chev-upi-onetap" class="fa-solid fa-chevron-up rzp-chevron" style="color:#0760F0;"></i>
-              </div>
-            </button>
-
-            <div id="body-upi-onetap" class="rzp-collapsible-body">
-              <div class="rzp-paytm-onetap-wrap">
-                <button type="button" id="paytm-onetap-btn" class="rzp-paytm-btn" onclick="CheckoutApp.payWithPaytm()">
-                  <span class="rzp-paytm-btn-left">
-                    <span class="rzp-paytm-logo-pill">
-                      <img src="/assets/logos/paytm-upi.jpg" alt="Paytm" />
-                    </span>
-                    <span>Pay with Paytm</span>
-                  </span>
-                  <span style="display:inline-flex;align-items:center;gap:6px;font-size:13px;">
-                    <span>₹<span id="paytm-btn-amount"><%= Number(amount).toLocaleString('en-IN') %></span></span>
-                    <i class="fa-solid fa-chevron-right" style="font-size:11px;"></i>
-                  </span>
-                </button>
-                <div id="paytm-intent-status" class="rzp-intent-status"></div>
-              </div>
-            </div>
-          </div>
-
-          <!-- 1b. UPI Intent (Expanded by default: 6 Popular UPI Apps + All Installed UPI Apps) -->
-          <div class="rzp-option-item">
-            <button type="button" class="rzp-option-row active-option collapsible-trigger" onclick="CheckoutApp.toggleSection('upi-intent')">
-              <div class="rzp-option-left">
-                <div class="rzp-method-ico"><i class="fa-solid fa-paper-plane"></i></div>
-                <div>
-                  <div class="rzp-option-title">
-                    <span>UPI Apps</span>
-                    <span class="rzp-pill-active">Signed</span>
-                  </div>
-                  <div class="rzp-option-sub">Choose your installed UPI app to pay instantly</div>
-                </div>
-              </div>
-              <div class="rzp-row-right">
-                <div class="rzp-mini-logos" aria-hidden="true">
-                  <img src="/assets/logos/gpay.png" alt="GPay" class="rzp-mini-logo" />
                   <img src="/assets/logos/phonepe.png" alt="PhonePe" class="rzp-mini-logo" />
                   <img src="/assets/logos/bhim-upi.png" alt="BHIM" class="rzp-mini-logo" />
                 </div>
@@ -1284,16 +1460,24 @@
 
             <div id="body-upi-intent" class="rzp-collapsible-body">
               <div class="rzp-paytm-onetap-wrap">
-                <div class="rzp-upi-apps-grid">
-                  <button type="button" class="rzp-upi-app-tile" onclick="CheckoutApp.payWithUpiIntent('gpay')">
+                <div id="upi-detect-bar" class="rzp-upi-detect-bar">
+                  <span><i class="fa-solid fa-mobile-screen-button"></i> <span id="upi-detect-text">Checking installed UPI apps on your phone...</span></span>
+                </div>
+
+                <div id="upi-apps-grid" class="rzp-upi-apps-grid">
+                  <!-- Paytm: Recommended (uses exact original working Paytm One-Tap flow) -->
+                  <button type="button" id="paytm-onetap-btn" class="rzp-upi-app-tile recommended-tile" data-upi-app="paytm" onclick="CheckoutApp.payWithPaytm()">
                     <span class="rzp-upi-app-tile-left">
-                      <img src="/assets/logos/gpay.png" alt="Google Pay" class="rzp-upi-app-icon" />
-                      <span class="rzp-upi-app-name">Google Pay</span>
+                      <img src="/assets/logos/paytm-upi.jpg" alt="Paytm" class="rzp-upi-app-icon" />
+                      <span>
+                        <span class="rzp-upi-app-name">Paytm<span class="rzp-rec-badge">Recommended</span></span>
+                        <div style="font-size:11px;color:#0369A1;font-weight:600;margin-top:1px;">Fastest 1-tap UPI payment • ₹<span id="paytm-btn-amount"><%= Number(amount).toLocaleString('en-IN') %></span></div>
+                      </span>
                     </span>
-                    <i class="fa-solid fa-chevron-right" style="font-size:10px;color:#94A3B8;"></i>
+                    <i class="fa-solid fa-chevron-right" style="font-size:12px;color:#0095D9;"></i>
                   </button>
 
-                  <button type="button" class="rzp-upi-app-tile" onclick="CheckoutApp.payWithUpiIntent('phonepe')">
+                  <button type="button" class="rzp-upi-app-tile" data-upi-app="phonepe" onclick="CheckoutApp.payWithUpiIntent('phonepe')">
                     <span class="rzp-upi-app-tile-left">
                       <img src="/assets/logos/phonepe.png" alt="PhonePe" class="rzp-upi-app-icon" />
                       <span class="rzp-upi-app-name">PhonePe</span>
@@ -1301,15 +1485,7 @@
                     <i class="fa-solid fa-chevron-right" style="font-size:10px;color:#94A3B8;"></i>
                   </button>
 
-                  <button type="button" class="rzp-upi-app-tile" onclick="CheckoutApp.payWithUpiIntent('paytm')">
-                    <span class="rzp-upi-app-tile-left">
-                      <img src="/assets/logos/paytm-upi.jpg" alt="Paytm UPI" class="rzp-upi-app-icon" />
-                      <span class="rzp-upi-app-name">Paytm UPI</span>
-                    </span>
-                    <i class="fa-solid fa-chevron-right" style="font-size:10px;color:#94A3B8;"></i>
-                  </button>
-
-                  <button type="button" class="rzp-upi-app-tile" onclick="CheckoutApp.payWithUpiIntent('bhim')">
+                  <button type="button" class="rzp-upi-app-tile" data-upi-app="bhim" onclick="CheckoutApp.payWithUpiIntent('bhim')">
                     <span class="rzp-upi-app-tile-left">
                       <img src="/assets/logos/bhim-upi.png" alt="BHIM UPI" class="rzp-upi-app-icon" />
                       <span class="rzp-upi-app-name">BHIM UPI</span>
@@ -1317,7 +1493,7 @@
                     <i class="fa-solid fa-chevron-right" style="font-size:10px;color:#94A3B8;"></i>
                   </button>
 
-                  <button type="button" class="rzp-upi-app-tile" onclick="CheckoutApp.payWithUpiIntent('amazonpay')">
+                  <button type="button" class="rzp-upi-app-tile" data-upi-app="amazonpay" onclick="CheckoutApp.payWithUpiIntent('amazonpay')">
                     <span class="rzp-upi-app-tile-left">
                       <img src="/assets/logos/amazonpay.png" alt="Amazon Pay" class="rzp-upi-app-icon" />
                       <span class="rzp-upi-app-name">Amazon Pay</span>
@@ -1325,12 +1501,24 @@
                     <i class="fa-solid fa-chevron-right" style="font-size:10px;color:#94A3B8;"></i>
                   </button>
 
-                  <button type="button" class="rzp-upi-app-tile" onclick="CheckoutApp.payWithUpiIntent('navi')">
+                  <button type="button" class="rzp-upi-app-tile" data-upi-app="navi" onclick="CheckoutApp.payWithUpiIntent('navi')">
                     <span class="rzp-upi-app-tile-left">
                       <img src="/assets/logos/navi.png" alt="Navi UPI" class="rzp-upi-app-icon" />
                       <span class="rzp-upi-app-name">Navi UPI</span>
                     </span>
                     <i class="fa-solid fa-chevron-right" style="font-size:10px;color:#94A3B8;"></i>
+                  </button>
+
+                  <!-- Google Pay: Disabled -->
+                  <button type="button" class="rzp-upi-app-tile disabled-tile" data-upi-app="gpay" disabled aria-disabled="true" title="Google Pay is currently disabled">
+                    <span class="rzp-upi-app-tile-left">
+                      <img src="/assets/logos/gpay.png" alt="Google Pay" class="rzp-upi-app-icon" style="filter:grayscale(100%);" />
+                      <span>
+                        <span class="rzp-upi-app-name" style="color:#64748B;">Google Pay</span>
+                        <div style="font-size:9.5px;color:#94A3B8;font-weight:700;text-transform:uppercase;">Disabled</div>
+                      </span>
+                    </span>
+                    <i class="fa-solid fa-lock" style="font-size:10px;color:#94A3B8;"></i>
                   </button>
                 </div>
 
@@ -1339,14 +1527,15 @@
                     <span class="rzp-paytm-logo-pill">
                       <img src="/assets/logos/upi.png" alt="UPI" />
                     </span>
-                    <span>All Installed UPI Apps</span>
+                    <span>Show All Installed UPI Apps</span>
                   </span>
                   <span style="display:inline-flex;align-items:center;gap:6px;font-size:13px;">
                     <span>₹<span id="upi-intent-btn-amount"><%= Number(amount).toLocaleString('en-IN') %></span></span>
                     <i class="fa-solid fa-chevron-right" style="font-size:11px;"></i>
                   </span>
                 </button>
-                <div id="upi-intent-status" class="rzp-intent-status"></div>
+                <div id="paytm-intent-status" class="rzp-intent-status"></div>
+                <div id="upi-intent-status" class="rzp-intent-status" style="margin-top:2px;"></div>
               </div>
             </div>
           </div>
@@ -1519,17 +1708,17 @@
             </div>
           </div>
 
-          <!-- 4. Netbanking with real bank.json logos (DISABLED) -->
+          <!-- 4. Netbanking (ENABLED Dropdown + Search Bank; Proceed button temporarily disabled) -->
           <div class="rzp-option-item">
-            <button type="button" class="rzp-option-row disabled-option" aria-disabled="true" onclick="CheckoutApp.disabledNotice('Netbanking')">
+            <button type="button" class="rzp-option-row active-option collapsible-trigger" onclick="CheckoutApp.toggleSection('netbanking')">
               <div class="rzp-option-left">
                 <div class="rzp-method-ico"><i class="fa-solid fa-building-columns"></i></div>
                 <div>
                   <div class="rzp-option-title">
                     <span>Netbanking</span>
-                    <span class="rzp-pill-soon">Disabled</span>
+                    <span class="rzp-pill-active">Active</span>
                   </div>
-                  <div class="rzp-option-sub">All Indian banks supported</div>
+                  <div class="rzp-option-sub">All Indian banks • Search &amp; select your bank</div>
                 </div>
               </div>
               <div class="rzp-row-right">
@@ -1539,9 +1728,63 @@
                   <img src="https://cdn.jsdelivr.net/npm/banks-in-india@0.2.0/icons/private_sector_banks/bi_hdfcbank.png" alt="HDFC" class="rzp-mini-logo" />
                   <img src="https://cdn.jsdelivr.net/npm/banks-in-india@0.2.0/icons/private_sector_banks/bi_axisbank.png" alt="Axis" class="rzp-mini-logo" />
                 </div>
-                <i class="fa-solid fa-lock rzp-chevron"></i>
+                <i id="chev-netbanking" class="fa-solid fa-chevron-up rzp-chevron rotated" style="color:#0760F0;"></i>
               </div>
             </button>
+
+            <div id="body-netbanking" class="rzp-collapsible-body collapsed">
+              <div class="rzp-nb-body">
+                <div class="rzp-nb-popular">
+                  <button type="button" class="rzp-nb-pop-tile" onclick="CheckoutApp.selectBank('State Bank of India', this)">
+                    <img src="https://cdn.jsdelivr.net/npm/banks-in-india@0.2.0/icons/public_sector_banks/bi_sbi.png" alt="SBI" />
+                    <span>SBI</span>
+                  </button>
+                  <button type="button" class="rzp-nb-pop-tile" onclick="CheckoutApp.selectBank('HDFC Bank Ltd.', this)">
+                    <img src="https://cdn.jsdelivr.net/npm/banks-in-india@0.2.0/icons/private_sector_banks/bi_hdfcbank.png" alt="HDFC" />
+                    <span>HDFC</span>
+                  </button>
+                  <button type="button" class="rzp-nb-pop-tile" onclick="CheckoutApp.selectBank('ICICI Bank Ltd.', this)">
+                    <img src="https://cdn.jsdelivr.net/npm/banks-in-india@0.2.0/icons/private_sector_banks/bi_icicibank.png" alt="ICICI" />
+                    <span>ICICI</span>
+                  </button>
+                  <button type="button" class="rzp-nb-pop-tile" onclick="CheckoutApp.selectBank('Axis Bank Ltd.', this)">
+                    <img src="https://cdn.jsdelivr.net/npm/banks-in-india@0.2.0/icons/private_sector_banks/bi_axisbank.png" alt="Axis" />
+                    <span>Axis</span>
+                  </button>
+                  <button type="button" class="rzp-nb-pop-tile" onclick="CheckoutApp.selectBank('Kotak Mahindra Bank Ltd.', this)">
+                    <img src="https://cdn.jsdelivr.net/npm/banks-in-india@0.2.0/icons/private_sector_banks/bi_kotak.png" alt="Kotak" />
+                    <span>Kotak</span>
+                  </button>
+                  <button type="button" class="rzp-nb-pop-tile" onclick="CheckoutApp.selectBank('Punjab National Bank', this)">
+                    <img src="https://cdn.jsdelivr.net/npm/banks-in-india@0.2.0/icons/public_sector_banks/bi_pnbindia.png" alt="PNB" />
+                    <span>PNB</span>
+                  </button>
+                </div>
+
+                <div class="rzp-nb-search-wrap">
+                  <i class="fa-solid fa-magnifying-glass"></i>
+                  <input
+                    type="text"
+                    id="netbanking-search-input"
+                    class="rzp-input"
+                    placeholder="Search your bank (e.g. SBI, Canara, BOI)..."
+                    oninput="CheckoutApp.filterBanks(this.value)"
+                  />
+                </div>
+
+                <div id="netbanking-bank-list" class="rzp-nb-list"></div>
+                <div id="netbanking-selected-label" class="rzp-nb-selected-pill"></div>
+
+                <button type="button" id="netbanking-proceed-btn" class="rzp-card-proceed-btn" disabled aria-disabled="true">
+                  <i class="fa-solid fa-lock"></i>
+                  <span>Proceed to Pay ₹<span id="nb-btn-amount"><%= Number(amount).toLocaleString('en-IN') %></span></span>
+                </button>
+                <div class="rzp-card-temp-note">
+                  <i class="fa-solid fa-circle-info"></i>
+                  <span>Netbanking proceed is temporarily disabled. Please complete payment using UPI Apps or QR above.</span>
+                </div>
+              </div>
+            </div>
           </div>
 
           <!-- 5. Wallet (DISABLED) -->
@@ -1566,6 +1809,90 @@
                 <i class="fa-solid fa-lock rzp-chevron"></i>
               </div>
             </button>
+          </div>
+
+          <!-- 6. Pay with Crypto (NEW SECTION) -->
+          <div class="rzp-option-item">
+            <button type="button" class="rzp-option-row active-option collapsible-trigger" onclick="CheckoutApp.toggleSection('crypto')">
+              <div class="rzp-option-left">
+                <div class="rzp-method-ico" style="background:#FEF3C7;color:#D97706;"><i class="fa-brands fa-bitcoin"></i></div>
+                <div>
+                  <div class="rzp-option-title">
+                    <span>Pay with Crypto</span>
+                    <span class="rzp-pill-active" style="background:#FEF3C7;color:#B45309;">New</span>
+                  </div>
+                  <div class="rzp-option-sub">USDT, Bitcoin, Ethereum, Solana &amp; USDC</div>
+                </div>
+              </div>
+              <div class="rzp-row-right">
+                <div style="display:flex;align-items:center;">
+                  <span class="rzp-card-badge" style="color:#0D9488;">USDT</span>
+                  <span class="rzp-card-badge" style="color:#D97706;">BTC</span>
+                  <span class="rzp-card-badge" style="color:#4F46E5;">ETH</span>
+                </div>
+                <i id="chev-crypto" class="fa-solid fa-chevron-up rzp-chevron rotated" style="color:#0760F0;"></i>
+              </div>
+            </button>
+
+            <div id="body-crypto" class="rzp-collapsible-body collapsed">
+              <div class="rzp-crypto-body">
+                <div class="rzp-crypto-grid">
+                  <button type="button" class="rzp-crypto-tile selected" onclick="CheckoutApp.selectCrypto('USDT (TRC20)', this)">
+                    <span class="rzp-crypto-ico" style="background:#26A17B;">₮</span>
+                    <span>
+                      <div class="rzp-crypto-name">USDT</div>
+                      <div class="rzp-crypto-net">TRC20 Network</div>
+                    </span>
+                  </button>
+                  <button type="button" class="rzp-crypto-tile" onclick="CheckoutApp.selectCrypto('USDT (BEP20)', this)">
+                    <span class="rzp-crypto-ico" style="background:#16A34A;">₮</span>
+                    <span>
+                      <div class="rzp-crypto-name">USDT</div>
+                      <div class="rzp-crypto-net">BEP20 (BSC)</div>
+                    </span>
+                  </button>
+                  <button type="button" class="rzp-crypto-tile" onclick="CheckoutApp.selectCrypto('Bitcoin (BTC)', this)">
+                    <span class="rzp-crypto-ico" style="background:#F7931A;">₿</span>
+                    <span>
+                      <div class="rzp-crypto-name">Bitcoin</div>
+                      <div class="rzp-crypto-net">BTC Mainnet</div>
+                    </span>
+                  </button>
+                  <button type="button" class="rzp-crypto-tile" onclick="CheckoutApp.selectCrypto('Ethereum (ETH)', this)">
+                    <span class="rzp-crypto-ico" style="background:#627EEA;">Ξ</span>
+                    <span>
+                      <div class="rzp-crypto-name">Ethereum</div>
+                      <div class="rzp-crypto-net">ERC20 Network</div>
+                    </span>
+                  </button>
+                  <button type="button" class="rzp-crypto-tile" onclick="CheckoutApp.selectCrypto('Solana (SOL)', this)">
+                    <span class="rzp-crypto-ico" style="background:#9945FF;">◎</span>
+                    <span>
+                      <div class="rzp-crypto-name">Solana</div>
+                      <div class="rzp-crypto-net">SOL Network</div>
+                    </span>
+                  </button>
+                  <button type="button" class="rzp-crypto-tile" onclick="CheckoutApp.selectCrypto('USDC (Polygon)', this)">
+                    <span class="rzp-crypto-ico" style="background:#2775CA;">$</span>
+                    <span>
+                      <div class="rzp-crypto-name">USDC</div>
+                      <div class="rzp-crypto-net">Polygon PoS</div>
+                    </span>
+                  </button>
+                </div>
+
+                <div id="crypto-selected-label" class="rzp-nb-selected-pill">Selected: USDT (TRC20)</div>
+
+                <button type="button" id="crypto-proceed-btn" class="rzp-card-proceed-btn" disabled aria-disabled="true">
+                  <i class="fa-solid fa-lock"></i>
+                  <span>Proceed with Crypto (₹<span id="crypto-btn-amount"><%= Number(amount).toLocaleString('en-IN') %></span>)</span>
+                </button>
+                <div class="rzp-card-temp-note">
+                  <i class="fa-solid fa-circle-info"></i>
+                  <span>Crypto checkout is temporarily disabled while wallet settlement is being finalized. Please use UPI above.</span>
+                </div>
+              </div>
+            </div>
           </div>
 
         </div>
@@ -1904,6 +2231,9 @@
       company: <%- JSON.stringify(company) %>,
       redirect: <%- JSON.stringify(redirect) %>,
       signedUpiIntent: <%- JSON.stringify(typeof signedUpiIntent !== "undefined" ? signedUpiIntent : "") %>,
+      banks: <%- JSON.stringify(typeof banks !== "undefined" && Array.isArray(banks) ? banks : []) %>,
+      selectedBank: "",
+      selectedCrypto: "USDT (TRC20)",
       amount: <%= Number(amount) %>,
       remainingSeconds: <%= Number(remainingSeconds || 300) %>,
       isExpired: <%= Boolean(isExpired || isDisabled) %>,
@@ -1913,10 +2243,106 @@
 
       init() {
         this.renderTimer();
+        this.detectInstalledUpiApps();
+        this.renderBanksList("");
         if (!this.isExpired) {
           this.startCountdown();
           this.startPolling();
         }
+      },
+
+      async detectInstalledUpiApps() {
+        const textEl = document.getElementById("upi-detect-text");
+        const ua = navigator.userAgent || "";
+        const isMobile = /Android|iPhone|iPad|iPod/i.test(ua);
+        const isAndroid = /Android/i.test(ua);
+
+        // Best-effort browser API check where supported (Chrome Android)
+        let relatedApps = [];
+        try {
+          if (typeof navigator.getInstalledRelatedApps === "function") {
+            relatedApps = await navigator.getInstalledRelatedApps();
+          }
+        } catch {}
+
+        // In-app browser hint check
+        const detectedHints = [];
+        if (/Paytm/i.test(ua)) detectedHints.push("paytm");
+        if (/PhonePe/i.test(ua)) detectedHints.push("phonepe");
+        if (/Amazon/i.test(ua)) detectedHints.push("amazonpay");
+
+        if (!isMobile) {
+          if (textEl) {
+            textEl.textContent = "Desktop detected — open on phone for installed UPI apps, or scan UPI QR below.";
+          }
+          return;
+        }
+
+        if (relatedApps.length > 0 || detectedHints.length > 0) {
+          if (textEl) {
+            textEl.textContent = "Installed UPI apps ready • Paytm Recommended (or tap All Installed UPI Apps below)";
+          }
+        } else if (isAndroid) {
+          if (textEl) {
+            textEl.textContent = "Android ready • Tap Paytm (Recommended) or 'Show All Installed UPI Apps' for your phone's full list";
+          }
+        } else {
+          if (textEl) {
+            textEl.textContent = "Tap Paytm (Recommended) or any installed UPI app below";
+          }
+        }
+      },
+
+      renderBanksList(query = "") {
+        const listEl = document.getElementById("netbanking-bank-list");
+        if (!listEl) return;
+        const q = String(query || "").trim().toLowerCase();
+        const filtered = (this.banks || []).filter((b) => {
+          if (!q) return true;
+          return (
+            String(b.name || "").toLowerCase().includes(q) ||
+            String(b.ifsc || "").toLowerCase().includes(q)
+          );
+        });
+
+        if (filtered.length === 0) {
+          listEl.innerHTML = '<div style="padding:12px;text-align:center;font-size:12px;color:#64748B;">No matching bank found</div>';
+          return;
+        }
+
+        listEl.innerHTML = filtered
+          .map((b) => {
+            const safeName = String(b.name || "").replace(/"/g, "&quot;");
+            const isSel = this.selectedBank === b.name;
+            return `<button type="button" class="rzp-nb-item ${isSel ? "selected" : ""}" data-bank="${safeName}" onclick="CheckoutApp.selectBank(this.dataset.bank, this)">
+              <span class="rzp-nb-item-left">
+                <img src="${b.icon || ""}" alt="" onerror="this.style.display='none'" />
+                <span class="rzp-nb-item-name">${b.name || ""}</span>
+              </span>
+              <span style="font-size:10.5px;color:#64748B;font-family:monospace;">${b.ifsc || ""}</span>
+            </button>`;
+          })
+          .join("");
+      },
+
+      filterBanks(query) {
+        this.renderBanksList(query);
+      },
+
+      selectBank(bankName, btnEl) {
+        this.selectedBank = bankName;
+        document.querySelectorAll(".rzp-nb-pop-tile, .rzp-nb-item").forEach((el) => el.classList.remove("selected"));
+        if (btnEl) btnEl.classList.add("selected");
+        const lbl = document.getElementById("netbanking-selected-label");
+        if (lbl) lbl.textContent = `Selected Bank: ${bankName}`;
+      },
+
+      selectCrypto(coinLabel, btnEl) {
+        this.selectedCrypto = coinLabel;
+        document.querySelectorAll(".rzp-crypto-tile").forEach((el) => el.classList.remove("selected"));
+        if (btnEl) btnEl.classList.add("selected");
+        const lbl = document.getElementById("crypto-selected-label");
+        if (lbl) lbl.textContent = `Selected: ${coinLabel}`;
       },
 
       disabledNotice(methodName) {
@@ -2041,6 +2467,9 @@
       },
 
       async payWithUpiIntent(appKey = "any") {
+        if (appKey === "gpay") {
+          return this.toast("Google Pay is currently disabled — please use Paytm (Recommended) or another UPI app.", "error");
+        }
         if (this.isExpired) {
           this.toggleSection("upi-qr", true);
           return this.toast("Session expired. Click Generate Fresh QR to renew.", "error");
@@ -2366,6 +2795,10 @@
           if (upiBtnAmt) upiBtnAmt.textContent = data.amount.toLocaleString("en-IN");
           const cardBtnAmt = document.getElementById("card-btn-amount");
           if (cardBtnAmt) cardBtnAmt.textContent = data.amount.toLocaleString("en-IN");
+          const nbBtnAmt = document.getElementById("nb-btn-amount");
+          if (nbBtnAmt) nbBtnAmt.textContent = data.amount.toLocaleString("en-IN");
+          const cryptoBtnAmt = document.getElementById("crypto-btn-amount");
+          if (cryptoBtnAmt) cryptoBtnAmt.textContent = data.amount.toLocaleString("en-IN");
           document.getElementById("sum-total").textContent = data.amount;
           this.updateSplit();
         }

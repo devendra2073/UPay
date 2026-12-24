@@ -14,6 +14,7 @@ import {
 } from "../utils/paytmGmail.js";
 import { verifyPaytmPaymentViaImap } from "../utils/paytmImap.js";
 import { createSignedUpiIntent } from "../utils/paytmSigner.js";
+import getBanks from "../utils/getBanks.js";
 
 const expireOrderIfNeeded = async (info) => {
   if (!info || info.isPaid) return false;
@@ -167,7 +168,8 @@ export const paymentPage = async (req, res) => {
       selectedTheme: info.selectedTheme || checkoutConfig.defaultTheme || "upay2",
       checkoutConfig,
       upiParams: commonParams.replace(/&amp;/g, "&"),
-      signedUpiIntent: isExpiredOrDisabled ? "" : tryBuildSignedUpiIntent(req, info, merchant)
+      signedUpiIntent: isExpiredOrDisabled ? "" : tryBuildSignedUpiIntent(req, info, merchant),
+      banks: await (async () => { const b = await getBanks(); return Array.isArray(b) ? b : []; })()
     });
   } catch (error) {
     console.error("paymentPage error:", error);
