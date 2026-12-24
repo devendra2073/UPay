@@ -20,6 +20,7 @@ import {
   testImapConnection,
   fetchLatestPaytmEmailViaImap
 } from "../utils/paytmImap.js";
+import { DEFAULT_UPI_APPS, mergeUpiAppsConfig } from "../utils/upiAppsCatalog.js";
 
 const ORDER_QR_TTL_MS = 5 * 60 * 1000;
 import {
@@ -211,9 +212,11 @@ export const verifyPage = async (req, res) => {
 
 export const dashboard = async (req, res) => {
   const list = await banks();
+  const upiAppsCatalog = mergeUpiAppsConfig(req.user?.checkoutConfig?.upiApps);
   res.render("dashboard", {
     user: req.user,
     list: Array.isArray(list) ? list : [],
+    upiAppsCatalog
   });
 };
 
@@ -407,7 +410,8 @@ export const saveThemeConfig = async (req, res) => {
       passFeeToCustomer: passFeeToCustomer !== undefined ? Boolean(passFeeToCustomer) : false,
       convenienceFeePercent: Math.min(10, Math.max(0, parseFloat(convenienceFeePercent || 0))),
       supportEmail: supportEmail || "",
-      supportWhatsapp: supportWhatsapp || ""
+      supportWhatsapp: supportWhatsapp || "",
+      upiApps: Array.isArray(usr.checkoutConfig?.upiApps) ? usr.checkoutConfig.upiApps : []
     };
 
     await usr.save();
@@ -1586,5 +1590,42 @@ export const paytmTestLatestEmail = async (req, res) => {
     });
   } catch (err) {
     return res.json({ status: false, message: `Email check failed: ${err.message}` });
+  }
+};
+
+// Admin Feature: Configure In-Market UPI Apps (Enable / Disable / Recommended)
+export const saveUpiAppsConfig = async (req, res) => {
+  try {
+    const usr = await user.findOne({ email: req.user.email });
+    if (!usr) return res.status(404).json({ status: false, message: "Merchant not found" });
+
+    const incoming = Array.isArray(req.body?.upiApps) ? req.body.upiApps : [];
+    const validIds = new Set(DEFAULT_UPI_APPS.map((a) => a.id));
+    const sanitized = [];
+
+    for (const item of incoming) {
+      if (!item || !validIds.has(String(item.id))) continue;
+      const enabled = Boolean(item.enabled);
+      const recommended = enabled ? Boolean(item.recommended) : false;
+      sanitized.push({
+        id: String(item.id),
+        enabled,
+        recommended
+      });
+    }
+
+    if (!usr.checkoutConfig) usr.checkoutConfig = {};
+    usr.checkoutConfig.upiApps = sanitized;
+    usr.markModified("checkoutConfig");
+    await usr.save();
+
+    return res.json({
+      status: true,
+      message: "UPI Apps configuration saved! Live checkout updated.",
+      upiApps: mergeUpiAppsConfig(usr.checkoutConfig.upiApps)
+    });
+  } catch (e) {
+    console.error("saveUpiAppsConfig error:", e);
+    return res.status(500).json({ status: false, message: "Failed to save UPI apps config" });
   }
 };

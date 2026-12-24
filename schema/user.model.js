@@ -176,7 +176,17 @@ const userSchema = new Schema({
     passFeeToCustomer: { type: Boolean, default: false },
     convenienceFeePercent: { type: Number, default: 0 },
     supportEmail: { type: String, default: "" },
-    supportWhatsapp: { type: String, default: "" }
+    supportWhatsapp: { type: String, default: "" },
+    upiApps: {
+      type: [
+        {
+          id: { type: String, required: true },
+          enabled: { type: Boolean, default: true },
+          recommended: { type: Boolean, default: false }
+        }
+      ],
+      default: []
+    }
   },
   securityConfig: {
     maintenanceMode: { type: Boolean, default: false },

@@ -15,6 +15,7 @@ import {
 import { verifyPaytmPaymentViaImap } from "../utils/paytmImap.js";
 import { createSignedUpiIntent } from "../utils/paytmSigner.js";
 import getBanks from "../utils/getBanks.js";
+import { mergeUpiAppsConfig } from "../utils/upiAppsCatalog.js";
 
 const expireOrderIfNeeded = async (info) => {
   if (!info || info.isPaid) return false;
@@ -169,7 +170,8 @@ export const paymentPage = async (req, res) => {
       checkoutConfig,
       upiParams: commonParams.replace(/&amp;/g, "&"),
       signedUpiIntent: isExpiredOrDisabled ? "" : tryBuildSignedUpiIntent(req, info, merchant),
-      banks: await (async () => { const b = await getBanks(); return Array.isArray(b) ? b : []; })()
+      banks: await (async () => { const b = await getBanks(); return Array.isArray(b) ? b : []; })(),
+      upiApps: mergeUpiAppsConfig(merchant?.checkoutConfig?.upiApps)
     });
   } catch (error) {
     console.error("paymentPage error:", error);
@@ -720,16 +722,55 @@ export const paymentStatus = async (req, res) => {
 };
 
 export const thanks = async (req, res) => {
+  const renderInvalidReceipt = () =>
+    res.status(403).render("invalid", {
+      pageTitle: "UPay | Payment Session Expired",
+      heading: "Receipt Session Unavailable",
+      message:
+        "This payment receipt session has expired or the browser cookies were cleared. For your security, UPay only displays verified payment receipts with an active session.",
+      ctaUrl: "/",
+      ctaText: "Return to UPay Home"
+    });
+
+  let verifiedOrderId = "";
   const cookie = req.cookies?.payment_session;
-  if (!cookie) {
-    return res.render("thanks", { amount: req.query.amount || 1499, ORDERID: req.query.order || "ORDER_VERIFIED" });
+
+  if (cookie) {
+    try {
+      const payload = jwt.verify(cookie, process.env.JWT || "upay_secret_key");
+      if (payload?.ORDERID) {
+        verifiedOrderId = String(payload.ORDERID).trim();
+      }
+    } catch {
+      res.clearCookie("payment_session");
+      return renderInvalidReceipt();
+    }
+  } else if (req.query?.order) {
+    // Allow lookup ONLY if an explicit order ID is provided AND verified PAID in MongoDB
+    verifiedOrderId = String(req.query.order).trim();
+  }
+
+  if (!verifiedOrderId) {
+    return renderInvalidReceipt();
   }
 
   try {
-    const { amount, ORDERID } = jwt.verify(cookie, process.env.JWT || "upay_secret_key");
-    return res.render("thanks", { amount, ORDERID });
-  } catch (e) {
-    return res.render("thanks", { amount: 1499, ORDERID: "ORDER_VERIFIED" });
+    const paidOrder = await paymentModel.findOne({ order: verifiedOrderId, isPaid: true });
+    if (!paidOrder) {
+      res.clearCookie("payment_session");
+      return renderInvalidReceipt();
+    }
+
+    return res.render("thanks", {
+      amount: paidOrder.amount,
+      ORDERID: paidOrder.order,
+      utr: paidOrder.utr || "",
+      company: paidOrder.company || "UPay Merchant",
+      paymentDate: paidOrder.paymentDate || paidOrder.created_at
+    });
+  } catch (err) {
+    console.error("thanks receipt verification error:", err);
+    return renderInvalidReceipt();
   }
 };
 

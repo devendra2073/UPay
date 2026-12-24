@@ -31,6 +31,7 @@ import {
   transaction,
   transactionApi,
   saveThemeConfig,
+  saveUpiAppsConfig,
   manageCoupons,
   managePaymentLinks,
   manageRefunds,
@@ -107,6 +108,7 @@ router.post("/dashboard/callback", callback);
 
 // Admin Panel APIs (Zero Page Reload)
 router.post("/dashboard/theme-config", saveThemeConfig);
+router.post("/dashboard/upi-apps-config", saveUpiAppsConfig);
 router.post("/dashboard/coupons", manageCoupons);
 router.get("/dashboard/payment-links", managePaymentLinks);
 router.post("/dashboard/payment-links", managePaymentLinks);

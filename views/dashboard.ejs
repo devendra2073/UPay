@@ -1078,6 +1078,7 @@
                         <button onclick="Terminal.subProfile('identity')" id="sub-nav-identity" class="sub-trigger px-4 py-2 rounded-xl font-extrabold text-xs bg-white shadow-xs text-[#2B5AE2] transition-all cursor-pointer">Logo & Merchant Identity</button>
                         <button onclick="Terminal.subProfile('banking')" id="sub-nav-banking" class="sub-trigger px-4 py-2 rounded-xl font-extrabold text-xs text-slate-600 hover:text-[#2B5AE2] transition-all cursor-pointer">Settlement Bank</button>
                         <button onclick="Terminal.subProfile('paytm')" id="sub-nav-paytm" class="sub-trigger px-4 py-2 rounded-xl font-extrabold text-xs text-slate-600 hover:text-[#2B5AE2] transition-all cursor-pointer">Paytm UPI & App Password</button>
+                        <button onclick="Terminal.subProfile('upiapps')" id="sub-nav-upiapps" class="sub-trigger px-4 py-2 rounded-xl font-extrabold text-xs text-slate-600 hover:text-[#2B5AE2] transition-all cursor-pointer">UPI Apps Control</button>
                     </div>
 
                     <!-- Sub-pane 1: Logo Upload & Identity -->
@@ -1262,6 +1263,51 @@
                             <img id="paytm-test-qr" src="" alt="Test QR" class="w-40 h-40 mx-auto rounded-lg bg-white p-2 border border-blue-200">
                         </div>
                     </div>
+
+                    <!-- Sub-pane 4: Admin UPI Apps Control (Enable / Disable / Recommended for all In-Market UPI Apps) -->
+                    <div id="sub-view-upiapps" class="sub-pane pp-card p-6 sm:p-8 hidden">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5 pb-4 border-b border-slate-100">
+                            <div>
+                                <h3 class="text-base font-extrabold text-slate-900">Checkout UPI Apps Control</h3>
+                                <p class="text-xs text-slate-500 mt-0.5">Enable, disable, or mark any in-market Indian UPI app as Recommended on your live checkout page.</p>
+                            </div>
+                            <div class="flex items-center gap-2 shrink-0">
+                                <button type="button" onclick="Terminal.toggleAllUpiApps(true)" class="px-3 py-1.5 rounded-lg border border-slate-200 text-[11px] font-bold text-slate-700 hover:border-[#2B5AE2] hover:text-[#2B5AE2] cursor-pointer">Enable All</button>
+                                <button type="button" onclick="Terminal.toggleAllUpiApps(false)" class="px-3 py-1.5 rounded-lg border border-slate-200 text-[11px] font-bold text-slate-700 hover:border-red-400 hover:text-red-600 cursor-pointer">Disable All</button>
+                            </div>
+                        </div>
+
+                        <div id="admin-upi-apps-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6">
+                            <% (typeof upiAppsCatalog !== 'undefined' ? upiAppsCatalog : []).forEach((app) => { %>
+                            <div class="upi-app-admin-card flex items-center justify-between gap-3 p-3.5 rounded-xl border border-slate-200 bg-white hover:border-blue-300 transition" data-app-id="<%= app.id %>">
+                                <div class="flex items-center gap-3 min-w-0">
+                                    <img src="<%= app.icon %>" alt="<%= app.name %>" class="w-10 h-10 rounded-xl object-contain bg-white border border-slate-200 p-1 shrink-0" />
+                                    <div class="min-w-0">
+                                        <div class="text-xs font-extrabold text-slate-900 truncate"><%= app.name %></div>
+                                        <div class="text-[10px] text-slate-400 mono truncate"><%= app.pkg %></div>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-2 shrink-0">
+                                    <button type="button"
+                                        class="upi-rec-toggle px-2 py-1 rounded-lg text-[10px] font-extrabold border transition cursor-pointer <%= app.recommended ? 'bg-amber-50 border-amber-300 text-amber-700' : 'bg-slate-50 border-slate-200 text-slate-400 hover:text-amber-600' %>"
+                                        data-recommended="<%= app.recommended ? 'true' : 'false' %>"
+                                        onclick="Terminal.toggleUpiRecommended(this)"
+                                        title="Mark as Recommended">
+                                        ★ Rec
+                                    </button>
+                                    <label class="inline-flex items-center cursor-pointer" title="Enable or Disable on Checkout">
+                                        <input type="checkbox" class="upi-enable-toggle sr-only peer" <%= app.enabled ? 'checked' : '' %> onchange="Terminal.onUpiEnableChange(this)">
+                                        <div class="w-10 h-5 bg-slate-200 rounded-full peer peer-checked:bg-[#2B5AE2] relative transition after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-5"></div>
+                                    </label>
+                                </div>
+                            </div>
+                            <% }) %>
+                        </div>
+
+                        <button type="button" id="save-upi-apps-btn" onclick="Terminal.saveUpiAppsConfig()" class="w-full pp-btn-primary py-3 text-xs font-extrabold">
+                            Save UPI Apps Configuration
+                        </button>
+                    </div>
                 </section>
 
             </div>
@@ -1411,7 +1457,7 @@
             },
 
             subProfile(subId, updateHash = true) {
-                const validSubs = ['identity', 'banking', 'paytm'];
+                const validSubs = ['identity', 'banking', 'paytm', 'upiapps'];
                 if (!validSubs.includes(subId)) subId = 'identity';
                 if (updateHash) {
                     const desired = `#profile/${subId}`;
@@ -2224,6 +2270,74 @@
             copyText(txt, msg) {
                 if (!txt) return this.notify('Nothing to copy', 'warn');
                 navigator.clipboard?.writeText(txt).then(() => this.notify(msg || 'Copied!')).catch(() => this.notify('Copy failed', 'warn'));
+            },
+
+            toggleUpiRecommended(btnEl) {
+                const card = btnEl.closest('.upi-app-admin-card');
+                const enableChk = card?.querySelector('.upi-enable-toggle');
+                const next = btnEl.dataset.recommended !== 'true';
+                if (next && enableChk && !enableChk.checked) {
+                    enableChk.checked = true;
+                }
+                btnEl.dataset.recommended = next ? 'true' : 'false';
+                btnEl.className = next
+                    ? 'upi-rec-toggle px-2 py-1 rounded-lg text-[10px] font-extrabold border transition cursor-pointer bg-amber-50 border-amber-300 text-amber-700'
+                    : 'upi-rec-toggle px-2 py-1 rounded-lg text-[10px] font-extrabold border transition cursor-pointer bg-slate-50 border-slate-200 text-slate-400 hover:text-amber-600';
+            },
+
+            onUpiEnableChange(chkEl) {
+                const card = chkEl.closest('.upi-app-admin-card');
+                const recBtn = card?.querySelector('.upi-rec-toggle');
+                if (!chkEl.checked && recBtn && recBtn.dataset.recommended === 'true') {
+                    recBtn.dataset.recommended = 'false';
+                    recBtn.className = 'upi-rec-toggle px-2 py-1 rounded-lg text-[10px] font-extrabold border transition cursor-pointer bg-slate-50 border-slate-200 text-slate-400 hover:text-amber-600';
+                }
+            },
+
+            toggleAllUpiApps(state) {
+                document.querySelectorAll('#admin-upi-apps-list .upi-app-admin-card').forEach((card) => {
+                    const chk = card.querySelector('.upi-enable-toggle');
+                    if (chk) {
+                        chk.checked = Boolean(state);
+                        this.onUpiEnableChange(chk);
+                    }
+                });
+            },
+
+            async saveUpiAppsConfig() {
+                const btn = document.getElementById('save-upi-apps-btn');
+                const origText = btn ? btn.textContent : '';
+                if (btn) {
+                    btn.disabled = true;
+                    btn.textContent = 'Saving UPI Apps...';
+                }
+                const upiApps = [];
+                document.querySelectorAll('#admin-upi-apps-list .upi-app-admin-card').forEach((card) => {
+                    const id = card.dataset.appId;
+                    const enabled = Boolean(card.querySelector('.upi-enable-toggle')?.checked);
+                    const recommended = enabled && card.querySelector('.upi-rec-toggle')?.dataset.recommended === 'true';
+                    if (id) upiApps.push({ id, enabled, recommended });
+                });
+                try {
+                    const res = await fetch('/user/dashboard/upi-apps-config', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ upiApps })
+                    });
+                    const data = await res.json();
+                    if (data.status) {
+                        this.toast(data.message || 'UPI Apps configuration saved!', 'success');
+                    } else {
+                        this.toast(data.message || 'Could not save UPI Apps config', 'error');
+                    }
+                } catch {
+                    this.toast('Network error while saving UPI Apps config', 'error');
+                } finally {
+                    if (btn) {
+                        btn.disabled = false;
+                        btn.textContent = origText || 'Save UPI Apps Configuration';
+                    }
+                }
             },
 
             async savePaytmImap() {
