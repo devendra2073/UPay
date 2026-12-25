@@ -62,7 +62,7 @@ export const DEFAULT_UPI_APPS = [
   {
     id: "cred",
     name: "CRED UPI",
-    icon: "/assets/logos/cred.svg",
+    icon: "/assets/logos/cred.png",
     pkg: "com.dreamplug.androidapp",
     scheme: "credpay://upi/pay?",
     enabled: false,
@@ -71,7 +71,7 @@ export const DEFAULT_UPI_APPS = [
   {
     id: "supermoney",
     name: "super.money",
-    icon: "/assets/logos/supermoney.svg",
+    icon: "/assets/logos/supermoney.png",
     pkg: "money.super.payments",
     scheme: "upi://pay?",
     enabled: false,
@@ -80,7 +80,7 @@ export const DEFAULT_UPI_APPS = [
   {
     id: "whatsapp",
     name: "WhatsApp Pay",
-    icon: "/assets/logos/whatsapp.svg",
+    icon: "/assets/logos/whatsapp.png",
     pkg: "com.whatsapp",
     scheme: "upi://pay?",
     enabled: false,
@@ -89,7 +89,7 @@ export const DEFAULT_UPI_APPS = [
   {
     id: "mobikwik",
     name: "MobiKwik",
-    icon: "/assets/logos/mobikwik.svg",
+    icon: "/assets/logos/mobikwik.png",
     pkg: "com.mobikwik_new",
     scheme: "upi://pay?",
     enabled: false,
@@ -98,7 +98,7 @@ export const DEFAULT_UPI_APPS = [
   {
     id: "freecharge",
     name: "Freecharge",
-    icon: "/assets/logos/freecharge.svg",
+    icon: "/assets/logos/freecharge.png",
     pkg: "com.freecharge.android",
     scheme: "upi://pay?",
     enabled: false,
@@ -107,7 +107,7 @@ export const DEFAULT_UPI_APPS = [
   {
     id: "airtel",
     name: "Airtel Thanks",
-    icon: "/assets/logos/airtel.svg",
+    icon: "/assets/logos/airtel.png",
     pkg: "com.myairtelapp",
     scheme: "upi://pay?",
     enabled: false,
@@ -116,7 +116,7 @@ export const DEFAULT_UPI_APPS = [
   {
     id: "fampay",
     name: "FamApp (FamPay)",
-    icon: "/assets/logos/fampay.svg",
+    icon: "/assets/logos/fampay.png",
     pkg: "com.fampay.in",
     scheme: "upi://pay?",
     enabled: false,
@@ -125,7 +125,7 @@ export const DEFAULT_UPI_APPS = [
   {
     id: "slice",
     name: "Slice UPI",
-    icon: "/assets/logos/slice.svg",
+    icon: "/assets/logos/slice.png",
     pkg: "indwin.c3.shareapp",
     scheme: "upi://pay?",
     enabled: false,
@@ -134,7 +134,7 @@ export const DEFAULT_UPI_APPS = [
   {
     id: "pop",
     name: "POP UPI",
-    icon: "/assets/logos/pop.svg",
+    icon: "/assets/logos/pop.png",
     pkg: "com.popclub.android",
     scheme: "upi://pay?",
     enabled: false,
@@ -143,7 +143,7 @@ export const DEFAULT_UPI_APPS = [
   {
     id: "jupiter",
     name: "Jupiter",
-    icon: "/assets/logos/jupiter.svg",
+    icon: "/assets/logos/jupiter.png",
     pkg: "money.jupiter",
     scheme: "upi://pay?",
     enabled: false,
