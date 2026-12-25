@@ -1,5 +1,15 @@
 import { Schema, model } from "mongoose";
 
+const auditEventSchema = new Schema(
+  {
+    event: { type: String, required: true },
+    detail: { type: String, default: "" },
+    ip: { type: String, default: "" },
+    at: { type: Date, default: Date.now }
+  },
+  { _id: false }
+);
+
 const paymentSchema = new Schema({
   order: {
     type: String,
@@ -136,7 +146,7 @@ const paymentSchema = new Schema({
   },
   selectedTheme: {
     type: String,
-    default: "razorpay"
+    default: "upay2"
   },
   feedback: {
     rating: { type: Number, default: 0 },
@@ -151,10 +161,15 @@ const paymentSchema = new Schema({
     status: { type: String, enum: ["NONE", "OPEN", "RESOLVED", "REFUNDED", "REJECTED"], default: "NONE" },
     adminNote: { type: String, default: "" },
     createdAt: { type: Date }
+  },
+  auditEvents: {
+    type: [auditEventSchema],
+    default: []
   }
 });
 
 paymentSchema.index({ MID: 1, provider: 1, isPaid: 1, isDisabled: 1, expiresAt: 1, amount: 1 });
+paymentSchema.index({ MID: 1, created_at: -1 });
 
 const paymentModel = model("payment", paymentSchema);
 export default paymentModel;

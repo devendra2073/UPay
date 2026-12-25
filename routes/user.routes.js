@@ -3,6 +3,7 @@ import { auth, order, resendOtp } from "../middlewares/auth.middleware.js";
 import recaptcha from "../middlewares/recaptcha.middleware.js";
 import pay from "../controllers/payment.controller.js";
 import unauth from "../middlewares/unauth.middleware.js";
+import { createRateLimiter } from "../utils/security.js";
 import {
   loginPage,
   register,
@@ -41,7 +42,9 @@ import {
   withdrawFunds,
   getCustomersList,
   simulateSandboxPayment,
-  getAnalyticsSummary
+  getAnalyticsSummary,
+  getLiveMonitorSnapshot,
+  streamLiveMonitor
 } from "../controllers/user.controller.js";
 import {
   get2FAStatus,
@@ -62,35 +65,38 @@ import { PENDING_2FA_COOKIE } from "../utils/twoFactor.js";
 import SignIn from "../controllers/GOauth.js";
 
 const router = Router();
+const authLimiter = createRateLimiter({ windowMs: 15 * 60_000, max: 30, keyPrefix: "user-auth" });
 
 router.get("/login", unauth, loginPage);
-router.post("/login", unauth, recaptcha, login);
+router.post("/login", authLimiter, unauth, recaptcha, login);
 
 // 2FA Login Challenge Routes
-router.post("/2fa/verify-totp", verifyLoginTotp);
-router.post("/2fa/passkey-options", loginPasskeyOptions);
-router.post("/2fa/verify-passkey", verifyLoginPasskey);
+router.post("/2fa/verify-totp", authLimiter, verifyLoginTotp);
+router.post("/2fa/passkey-options", authLimiter, loginPasskeyOptions);
+router.post("/2fa/verify-passkey", authLimiter, verifyLoginPasskey);
 router.post("/2fa/cancel", cancelLogin2FA);
 
 router.get("/verify", verifyPage);
-router.post("/verify", verify);
+router.post("/verify", authLimiter, verify);
 router.get("/logout", logout);
 router.post("/logout", (req, res) => {
   res.clearCookie("session", { path: "/" });
   res.clearCookie(PENDING_2FA_COOKIE, { path: "/" });
   res.json({ status: true, redirect: "/user/login" });
 });
-router.post("/SignInWithGoogle", SignIn);
+router.post("/SignInWithGoogle", authLimiter, SignIn);
 router.get("/reset/:token", reset);
-router.use("/register", recaptcha);
+router.use("/register", authLimiter, recaptcha);
 router.post("/register", register);
-router.post("/reset-password-action", updatePassword);
-router.use("/resend-otp", resendOtp);
+router.post("/reset-password-action", authLimiter, updatePassword);
+router.use("/resend-otp", authLimiter, resendOtp);
 router.post("/resend-otp", resend);
 
 // Authenticated Admin Dashboard & SPA API Endpoints
 router.use("/dashboard", auth);
 router.get("/dashboard", dashboard);
+router.get("/dashboard/live-monitor", getLiveMonitorSnapshot);
+router.get("/dashboard/live-stream", streamLiveMonitor);
 router.get("/dashboard/transections", transections);
 router.get("/dashboard/paytm", paytmconf);
 router.post("/dashboard/paytm", paytmcnf);
@@ -136,7 +142,7 @@ router.use("/dashboard/create-order", order);
 router.post("/dashboard/create-order", pay);
 
 router.get("/forgot-password", forgot);
-router.use("/forgot-password/submit", recaptcha);
+router.use("/forgot-password/submit", authLimiter, recaptcha);
 router.use("/forgot-password/submit", sendResetMail);
 
 export default router;

@@ -12,25 +12,29 @@ import {
   submitPaymentFeedback,
   raisePaymentDispute,
   setPaymentTheme,
-  createUpiIntent
+  createUpiIntent,
+  captureClientTelemetry
 } from "../controllers/pay.controller.js";
+import { createRateLimiter } from "../utils/security.js";
 
 const router = express.Router();
+const apiLimiter = createRateLimiter({ windowMs: 60_000, max: 60, keyPrefix: "pay-api" });
 
 router.get("/thanks", thanks);
 router.get("/:tid", paymentPage);
 router.get("/status/:ORDERID", paymentStatus);
 
 // Customer Checkout Interactive APIs (Zero Page Reload)
-router.post("/api/:tid/coupon", applyCoupon);
-router.post("/api/:tid/tip", applyTip);
-router.post("/api/:tid/verify-utr", submitManualUtr);
-router.post("/api/:tid/refresh-qr", refreshPaymentQr);
-router.post("/api/:tid/expire", expireOrder);
-router.post("/api/:tid/customer-info", updateCustomerInfo);
-router.post("/api/:tid/feedback", submitPaymentFeedback);
-router.post("/api/:tid/dispute", raisePaymentDispute);
-router.post("/api/:tid/theme", setPaymentTheme);
-router.post("/api/:tid/create-upi-intent", createUpiIntent);
+router.post("/api/:tid/telemetry", apiLimiter, captureClientTelemetry);
+router.post("/api/:tid/coupon", apiLimiter, applyCoupon);
+router.post("/api/:tid/tip", apiLimiter, applyTip);
+router.post("/api/:tid/verify-utr", apiLimiter, submitManualUtr);
+router.post("/api/:tid/refresh-qr", apiLimiter, refreshPaymentQr);
+router.post("/api/:tid/expire", apiLimiter, expireOrder);
+router.post("/api/:tid/customer-info", apiLimiter, updateCustomerInfo);
+router.post("/api/:tid/feedback", apiLimiter, submitPaymentFeedback);
+router.post("/api/:tid/dispute", apiLimiter, raisePaymentDispute);
+router.post("/api/:tid/theme", apiLimiter, setPaymentTheme);
+router.post("/api/:tid/create-upi-intent", apiLimiter, createUpiIntent);
 
 export default router;

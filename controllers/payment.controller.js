@@ -2,6 +2,13 @@ import crypto from "node:crypto";
 import QRCode from "qrcode";
 import paymentModel from "../schema/payment.model.js";
 import { isPaytmEmailVerificationReady } from "../utils/paytmGmail.js";
+import {
+  asCleanString,
+  extractClientIp,
+  getTrustedBaseUrl,
+  isSafeExternalUrl,
+  isSafeRedirectUrl
+} from "../utils/security.js";
 
 const ORDER_QR_TTL_MS = 5 * 60 * 1000;
 
@@ -44,8 +51,8 @@ const createOrder = async (req, res) => {
       });
     }
 
-    const rawAmount = parseFloat(req.amount || req.body.amount || 0);
-    if (!rawAmount || rawAmount <= 0) {
+    const rawAmount = parseFloat(req.amount || req.body?.amount || 0);
+    if (!Number.isFinite(rawAmount) || rawAmount <= 0) {
       return res.json({ status: false, message: "Invalid Order Amount" });
     }
 
@@ -64,28 +71,37 @@ const createOrder = async (req, res) => {
     }
     const finalAmount = Number((rawAmount + feeAmount).toFixed(2));
     const expiresAt = new Date(Date.now() + ORDER_QR_TTL_MS);
-    const mode = req.body.mode || req.mode || "UPI DEPOSIT";
+    const mode = asCleanString(req.body?.mode || req.mode || "UPI DEPOSIT", 40) || "UPI DEPOSIT";
 
     const isApiOrder = req.mode === "PORTAL";
-    const resolvedRedirect = isApiOrder
-      ? (req.body.redirect || redirect || "/pay/thanks")
+    const candidateRedirect = isApiOrder
+      ? asCleanString(req.body?.redirect || redirect || "/pay/thanks", 1000)
       : "/pay/thanks";
+    const resolvedRedirect = isSafeRedirectUrl(candidateRedirect) ? candidateRedirect : "/pay/thanks";
+
+    const candidateCallback = isApiOrder
+      ? asCleanString(callback || "", 1000)
+      : asCleanString(req.body?.callback || callback || "", 1000);
+    const resolvedCallback = candidateCallback && isSafeExternalUrl(candidateCallback) ? candidateCallback : "";
 
     req.customer = req.customer
       ? req.customer
       : {
-          customerName: req.body.customerName || req.user.firstname,
-          customerEmail: req.body.customerEmail || req.user.email,
-          customerMobile: req.body.customerMobile || req.user.mobile || "Not Given"
+          customerName: asCleanString(req.body?.customerName || req.user.firstname, 120),
+          customerEmail: asCleanString(req.body?.customerEmail || req.user.email, 160),
+          customerMobile: asCleanString(req.body?.customerMobile || req.user.mobile || "Not Given", 30)
         };
     const { customerName, customerMobile, customerEmail } = req.customer;
 
-    const buff = crypto.randomBytes(10);
-    const upaytr = buff.toString("hex");
+    const upaytr = crypto.randomBytes(10).toString("hex");
     const logo = pic
       ? pic
       : `https://ui-avatars.com/api/?background=0760F0&color=fff&size=128&name=${encodeURIComponent(company)}`;
-    const order = `ORDER${Date.now()}${Math.floor(Math.random() * 1000)}`;
+    const order = `ORDER${Date.now()}${crypto.randomInt(100, 1000)}`;
+    const defaultTheme =
+      checkoutConfig?.defaultTheme && checkoutConfig.defaultTheme !== "razorpay"
+        ? checkoutConfig.defaultTheme
+        : "upay2";
 
     const pay = new paymentModel({
       order,
@@ -99,16 +115,24 @@ const createOrder = async (req, res) => {
       provider,
       company,
       redirect: resolvedRedirect,
-      callback: isApiOrder ? callback : (req.body.callback || callback),
+      callback: resolvedCallback,
       customerName,
       customerPhone: customerMobile,
       customerEmail,
-      customerNote: req.body.customerNote || "",
+      customerNote: asCleanString(req.body?.customerNote || "", 300),
       upaytr,
       expiresAt,
       isDisabled: false,
       paytm: paytmdata,
-      selectedTheme: checkoutConfig?.defaultTheme || "razorpay"
+      selectedTheme: defaultTheme,
+      auditEvents: [
+        {
+          event: "ORDER_CREATED",
+          detail: `Order initialized (${mode}) for ₹${finalAmount.toFixed(2)}`,
+          ip: extractClientIp(req),
+          at: new Date()
+        }
+      ]
     });
     await pay.save();
 
@@ -117,7 +141,7 @@ const createOrder = async (req, res) => {
     const intent = `upi://pay?${commonParams}`;
     const qrDataUrl = await QRCode.toDataURL(intent, { width: 280, margin: 2 });
 
-    const hostUrl = "https://u-pay-seven.vercel.app";
+    const hostUrl = getTrustedBaseUrl(req) || "https://u-pay-seven.vercel.app";
 
     return res.json({
       status: true,

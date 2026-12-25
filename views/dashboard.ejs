@@ -40,7 +40,7 @@
 
         .mono { font-family: 'JetBrains Mono', monospace; }
 
-        /* Razorpay Sidebar Styling */
+        /* Deep Navy Sidebar Styling */
         .rzp-sidebar {
             background: var(--rzp-sidebar);
             color: #CBD5E1;
@@ -70,7 +70,7 @@
             color: #FFFFFF !important;
         }
 
-        /* Razorpay Crisp Bordered Cards */
+        /* Crisp Bordered Cards */
         .pp-card {
             background: var(--pp-surface);
             border: 1px solid var(--pp-border);
@@ -136,7 +136,7 @@
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
-        /* Floating Razorpay Help Pill */
+        /* Floating Help Pill */
         .rzp-help-fab {
             position: fixed;
             right: 22px;
@@ -166,12 +166,13 @@
       const customTheme = cfg.customTheme || { primary: '#2B5AE2', secondary: '#0760F0', surface: '#ffffff', background: '#f5f0ff', text: '#0f172a', radius: '24px' };
       const sec = user.securityConfig || { maintenanceMode: false, ipWhitelist: '', minOrderAmount: 1, maxOrderAmount: 100000, autoSettleEnabled: false, autoSettleThreshold: 5000 };
       const twofa = user.twoFactor || { enabled: false, appEnabled: false, passkeys: [], trustedDevices: [] };
-      const curDefaultTheme = (cfg.defaultTheme === 'phonepe' || !cfg.defaultTheme) ? 'upay2' : cfg.defaultTheme;
+      const curDefaultTheme = (cfg.defaultTheme === 'phonepe' || cfg.defaultTheme === 'razorpay' || !cfg.defaultTheme) ? 'upay2' : cfg.defaultTheme;
+      const pm = Object.assign({ upiApps: true, upiQr: true, cards: false, netbanking: false, wallet: false, crypto: false }, cfg.paymentMethods || {});
     %>
 
     <div class="flex h-screen w-full">
 
-        <!-- Razorpay-Style Dark Navy Desktop Sidebar -->
+        <!-- Dark Navy Desktop Sidebar -->
         <aside class="rzp-sidebar hidden lg:flex w-64 flex-col shrink-0">
             <!-- White Brand Wordmark Header -->
             <div class="px-5 py-4 flex items-center gap-2.5 border-b border-white/10">
@@ -187,7 +188,7 @@
                 </div>
             </div>
 
-            <!-- Razorpay Blue Banner ("Settlements Enabled / Personalise your Account ->") -->
+            <!-- Merchant Status Banner -->
             <button type="button" onclick="Terminal.nav('profile')" class="w-full bg-[#2B5AE2] hover:bg-[#234ECA] px-5 py-3 text-left flex items-center justify-between transition cursor-pointer">
                 <div>
                     <div class="text-xs font-bold text-white leading-tight">Settlements Enabled</div>
@@ -260,7 +261,7 @@
         <!-- Main Workspace Scroller -->
         <main id="view-scroller" class="flex-1 overflow-y-auto no-scrollbar relative pb-28 lg:pb-12">
 
-            <!-- Sticky Razorpay-Style Top Bar -->
+            <!-- Sticky Top Bar -->
             <header class="sticky top-0 z-40 bg-white px-5 lg:px-8 py-3 flex items-center justify-between border-b border-slate-200">
                 <div class="flex items-center gap-3">
                     <div class="lg:hidden w-8 h-8 rounded-md bg-[#1B223C] text-white flex items-center justify-center font-black text-sm">
@@ -275,10 +276,11 @@
                 </div>
 
                 <div class="flex items-center gap-2.5 sm:gap-3.5">
-                    <div class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold">
-                        <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-                        <span>Live Mode</span>
-                    </div>
+                    <button type="button" id="live-monitor-pill" onclick="Terminal.toggleLiveMonitor()" title="Click to pause/resume zero-reload real-time monitoring" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold cursor-pointer hover:bg-emerald-100 transition">
+                        <span id="live-monitor-dot" class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                        <span id="live-monitor-label">Live Monitor</span>
+                        <span id="live-monitor-clock" class="mono text-[10px] text-emerald-600/80"></span>
+                    </button>
                     <button onclick="openpop()" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#2B5AE2] hover:bg-[#1D4ED8] text-white font-semibold text-xs transition cursor-pointer">
                         <span>+ Quick Collect</span>
                     </button>
@@ -378,6 +380,50 @@
                                 <p class="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">Coupons</p>
                                 <p id="kpi-coupons-count" class="text-lg font-black text-[#2B5AE2] mt-0.5"><%=(user.coupons || []).length%></p>
                                 <p class="text-[10px] text-[#2B5AE2] font-bold">Manage &rarr;</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Real-Time Live Monitoring Panel (Zero Page Reload via SSE + Auto-Fallback) -->
+                    <div id="live-monitor-panel" class="pp-card overflow-hidden">
+                        <div class="px-4 py-3 bg-[#0A1128] text-white flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex items-center gap-2.5">
+                                <span class="relative flex h-2.5 w-2.5">
+                                    <span id="lm-ping" class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                                    <span id="lm-dot" class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
+                                </span>
+                                <h3 class="text-xs sm:text-sm font-extrabold tracking-tight">Real-Time Live Monitoring</h3>
+                                <span id="lm-transport-badge" class="mono text-[10px] px-2 py-0.5 rounded bg-white/10 text-blue-200">Connecting...</span>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-3 text-[11px]">
+                                <span class="text-slate-300">Active Checkouts (5m): <strong id="lm-active-clients" class="text-emerald-300 mono">0</strong></span>
+                                <span class="text-slate-300">Paid Today: <strong id="lm-paid-today" class="text-white mono">0</strong> (<strong id="lm-today-volume" class="text-emerald-300 mono">&#8377;0</strong>)</span>
+                                <span class="text-slate-300">Pending: <strong id="lm-pending-count" class="text-amber-300 mono">0</strong></span>
+                                <span class="text-slate-300">Open Disputes: <strong id="lm-disputes-count" class="text-rose-300 mono">0</strong></span>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-slate-200">
+                            <!-- Live Customer Telemetry Feed -->
+                            <div class="lg:col-span-6 p-4">
+                                <div class="flex items-center justify-between mb-2.5">
+                                    <p class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Live Checkout Visitors &amp; Client Telemetry</p>
+                                    <span class="text-[10px] text-slate-400 font-semibold">Auto-updates without reload</span>
+                                </div>
+                                <div id="lm-sessions-feed" class="space-y-2 max-h-[250px] overflow-y-auto pr-1">
+                                    <p class="text-xs text-slate-400 py-6 text-center">Waiting for live checkout sessions...</p>
+                                </div>
+                            </div>
+
+                            <!-- Live Incoming Orders Stream -->
+                            <div class="lg:col-span-6 p-4">
+                                <div class="flex items-center justify-between mb-2.5">
+                                    <p class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Live Orders &amp; Settlement Stream</p>
+                                    <button type="button" onclick="Terminal.nav('history')" class="text-[11px] font-bold text-[#2B5AE2] hover:underline cursor-pointer">Full Ledger &rarr;</button>
+                                </div>
+                                <div id="lm-orders-feed" class="space-y-2 max-h-[250px] overflow-y-auto pr-1">
+                                    <p class="text-xs text-slate-400 py-6 text-center">Syncing recent orders...</p>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -614,10 +660,103 @@
                             </div>
                         </div>
 
+                        <!-- 3. Payment Methods Enable / Disable Controls -->
+                        <div class="mt-8 p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-4">
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                <div>
+                                    <h4 class="text-sm font-extrabold text-slate-900">3. Payment Methods Control (Enable / Disable on Payment Page)</h4>
+                                    <p class="text-xs text-slate-500">Toggle which payment methods appear on your live checkout page.</p>
+                                </div>
+                                <span class="text-[11px] font-bold text-[#2B5AE2]">Instant Live Sync</span>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                                <label class="flex items-center justify-between p-3.5 rounded-xl border border-slate-200 bg-white cursor-pointer hover:border-[#2B5AE2] transition">
+                                    <div>
+                                        <p class="text-xs font-extrabold text-slate-900">UPI Apps (One-Tap)</p>
+                                        <p class="text-[10.5px] text-slate-500">Paytm, GPay, PhonePe, BHIM &amp; more</p>
+                                    </div>
+                                    <input type="checkbox" id="pm-upiApps" <%=pm.upiApps ? 'checked' : ''%> class="accent-[#2B5AE2] w-4 h-4">
+                                </label>
+                                <label class="flex items-center justify-between p-3.5 rounded-xl border border-slate-200 bg-white cursor-pointer hover:border-[#2B5AE2] transition">
+                                    <div>
+                                        <p class="text-xs font-extrabold text-slate-900">Dynamic UPI QR Code</p>
+                                        <p class="text-[10.5px] text-slate-500">Scan &amp; Pay QR + Download QR</p>
+                                    </div>
+                                    <input type="checkbox" id="pm-upiQr" <%=pm.upiQr ? 'checked' : ''%> class="accent-[#2B5AE2] w-4 h-4">
+                                </label>
+                                <label class="flex items-center justify-between p-3.5 rounded-xl border border-slate-200 bg-white cursor-pointer hover:border-[#2B5AE2] transition">
+                                    <div>
+                                        <p class="text-xs font-extrabold text-slate-900">Credit / Debit Cards</p>
+                                        <p class="text-[10.5px] text-slate-500">Visa, Mastercard, RuPay option</p>
+                                    </div>
+                                    <input type="checkbox" id="pm-cards" <%=pm.cards ? 'checked' : ''%> class="accent-[#2B5AE2] w-4 h-4">
+                                </label>
+                                <label class="flex items-center justify-between p-3.5 rounded-xl border border-slate-200 bg-white cursor-pointer hover:border-[#2B5AE2] transition">
+                                    <div>
+                                        <p class="text-xs font-extrabold text-slate-900">Netbanking</p>
+                                        <p class="text-[10.5px] text-slate-500">Major Indian retail banks</p>
+                                    </div>
+                                    <input type="checkbox" id="pm-netbanking" <%=pm.netbanking ? 'checked' : ''%> class="accent-[#2B5AE2] w-4 h-4">
+                                </label>
+                                <label class="flex items-center justify-between p-3.5 rounded-xl border border-slate-200 bg-white cursor-pointer hover:border-[#2B5AE2] transition">
+                                    <div>
+                                        <p class="text-xs font-extrabold text-slate-900">Wallets</p>
+                                        <p class="text-[10.5px] text-slate-500">Paytm, Amazon Pay, Mobikwik</p>
+                                    </div>
+                                    <input type="checkbox" id="pm-wallet" <%=pm.wallet ? 'checked' : ''%> class="accent-[#2B5AE2] w-4 h-4">
+                                </label>
+                                <label class="flex items-center justify-between p-3.5 rounded-xl border border-slate-200 bg-white cursor-pointer hover:border-[#2B5AE2] transition">
+                                    <div>
+                                        <p class="text-xs font-extrabold text-slate-900">Crypto</p>
+                                        <p class="text-[10.5px] text-slate-500">USDT / Web3 checkout option</p>
+                                    </div>
+                                    <input type="checkbox" id="pm-crypto" <%=pm.crypto ? 'checked' : ''%> class="accent-[#2B5AE2] w-4 h-4">
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- 4. UPI Apps Control (Enable / Disable / Recommended) -->
+                        <div class="mt-8 p-5 rounded-2xl bg-white border border-slate-200 space-y-4">
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                <div>
+                                    <h4 class="text-sm font-extrabold text-slate-900">4. Payment Apps Control (UPI Apps Enable / Disable / Recommended)</h4>
+                                    <p class="text-xs text-slate-500">Enable, disable, or highlight any UPI app right from Payment Page Studio.</p>
+                                </div>
+                                <div class="flex items-center gap-2 shrink-0">
+                                    <button type="button" onclick="Terminal.toggleStudioUpiApps(true)" class="px-3 py-1.5 rounded-lg border border-slate-200 text-[11px] font-bold text-slate-700 hover:border-[#2B5AE2] hover:text-[#2B5AE2] cursor-pointer">Enable All</button>
+                                    <button type="button" onclick="Terminal.toggleStudioUpiApps(false)" class="px-3 py-1.5 rounded-lg border border-slate-200 text-[11px] font-bold text-slate-700 hover:border-red-400 hover:text-red-600 cursor-pointer">Disable All</button>
+                                </div>
+                            </div>
+                            <div id="studio-upi-apps-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                                <% (typeof upiAppsCatalog !== 'undefined' ? upiAppsCatalog : []).forEach((app) => { %>
+                                <div class="studio-upi-card flex items-center justify-between gap-2.5 p-3 rounded-xl border border-slate-200 bg-slate-50/40 hover:border-blue-300 transition" data-app-id="<%= app.id %>">
+                                    <div class="flex items-center gap-2.5 min-w-0">
+                                        <img src="<%= app.icon %>" alt="<%= app.name %>" class="w-8 h-8 rounded-lg object-contain bg-white border border-slate-200 p-1 shrink-0" />
+                                        <div class="min-w-0">
+                                            <div class="text-xs font-extrabold text-slate-900 truncate"><%= app.name %></div>
+                                            <div class="text-[10px] text-slate-400 mono truncate"><%= app.id %></div>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center gap-1.5 shrink-0">
+                                        <button type="button"
+                                            class="studio-upi-rec px-2 py-1 rounded-md text-[10px] font-extrabold border transition cursor-pointer <%= app.recommended ? 'bg-amber-50 border-amber-300 text-amber-700' : 'bg-white border-slate-200 text-slate-400 hover:text-amber-600' %>"
+                                            data-recommended="<%= app.recommended ? 'true' : 'false' %>"
+                                            onclick="Terminal.toggleStudioUpiRec(this)"
+                                            title="Mark as Recommended">★</button>
+                                        <label class="inline-flex items-center cursor-pointer" title="Enable or Disable on Checkout">
+                                            <input type="checkbox" class="studio-upi-enable sr-only peer" <%= app.enabled ? 'checked' : '' %> onchange="Terminal.onStudioUpiEnableChange(this)">
+                                            <div class="w-9 h-5 bg-slate-200 rounded-full peer peer-checked:bg-[#2B5AE2] relative transition after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-4"></div>
+                                        </label>
+                                    </div>
+                                </div>
+                                <% }) %>
+                            </div>
+                        </div>
+
                         <!-- Customer Checkout Features & Fee Pass-Through Controls -->
                         <div class="mt-8 grid grid-cols-1 md:grid-cols-2 gap-6">
                             <div class="space-y-4">
-                                <h4 class="text-sm font-extrabold text-slate-900">3. Checkout Interactive Widgets</h4>
+                                <h4 class="text-sm font-extrabold text-slate-900">5. Checkout Interactive Widgets</h4>
                                 <div>
                                     <label class="text-[10px] font-bold text-slate-500 uppercase">Merchant Checkout Tagline</label>
                                     <input type="text" id="cfg-tagline" value="<%=(cfg.tagline || 'UPay 2.0 • 100% Safe & Instant UPI Checkout').replace(/PhonePe/gi, 'UPay 2.0')%>" class="pp-input mt-1">
@@ -647,7 +786,7 @@
                             </div>
 
                             <div class="space-y-4">
-                                <h4 class="text-sm font-extrabold text-slate-900">4. Fee Pass-Through & Customer Support</h4>
+                                <h4 class="text-sm font-extrabold text-slate-900">6. Fee Pass-Through & Customer Support</h4>
                                 <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
                                     <label class="flex items-center justify-between cursor-pointer">
                                         <div>
@@ -1414,6 +1553,7 @@
                 this.renderCoupons();
                 this.loadPaymentLinks();
                 this.renderWithdrawals();
+                this.startLiveMonitor();
             },
 
             nav(viewId, updateHash = true) {
@@ -1524,6 +1664,47 @@
                 });
             },
 
+            toggleStudioUpiRec(btn) {
+                const card = btn.closest('.studio-upi-card');
+                const en = card?.querySelector('.studio-upi-enable');
+                const next = btn.getAttribute('data-recommended') !== 'true';
+                if (next && en && !en.checked) en.checked = true;
+                btn.setAttribute('data-recommended', next ? 'true' : 'false');
+                btn.className = next
+                    ? 'studio-upi-rec px-2 py-1 rounded-md text-[10px] font-extrabold border transition cursor-pointer bg-amber-50 border-amber-300 text-amber-700'
+                    : 'studio-upi-rec px-2 py-1 rounded-md text-[10px] font-extrabold border transition cursor-pointer bg-white border-slate-200 text-slate-400 hover:text-amber-600';
+            },
+
+            onStudioUpiEnableChange(chk) {
+                if (!chk.checked) {
+                    const card = chk.closest('.studio-upi-card');
+                    const recBtn = card?.querySelector('.studio-upi-rec');
+                    if (recBtn) {
+                        recBtn.setAttribute('data-recommended', 'false');
+                        recBtn.className = 'studio-upi-rec px-2 py-1 rounded-md text-[10px] font-extrabold border transition cursor-pointer bg-white border-slate-200 text-slate-400 hover:text-amber-600';
+                    }
+                }
+            },
+
+            toggleStudioUpiApps(enable) {
+                document.querySelectorAll('#studio-upi-apps-list .studio-upi-card').forEach(card => {
+                    const chk = card.querySelector('.studio-upi-enable');
+                    if (chk) chk.checked = Boolean(enable);
+                    if (!enable) this.onStudioUpiEnableChange(chk);
+                });
+            },
+
+            collectStudioUpiApps() {
+                const list = [];
+                document.querySelectorAll('#studio-upi-apps-list .studio-upi-card').forEach(card => {
+                    const id = card.getAttribute('data-app-id');
+                    const enabled = Boolean(card.querySelector('.studio-upi-enable')?.checked);
+                    const recommended = enabled && card.querySelector('.studio-upi-rec')?.getAttribute('data-recommended') === 'true';
+                    if (id) list.push({ id, enabled, recommended });
+                });
+                return list;
+            },
+
             async saveThemeStudio() {
                 const payload = {
                     defaultTheme: document.getElementById('cfg-default-theme').value,
@@ -1537,6 +1718,15 @@
                     convenienceFeePercent: document.getElementById('cfg-fee-percent').value,
                     supportEmail: document.getElementById('cfg-support-email').value,
                     supportWhatsapp: document.getElementById('cfg-support-wa').value,
+                    paymentMethods: {
+                        upiApps: Boolean(document.getElementById('pm-upiApps')?.checked),
+                        upiQr: Boolean(document.getElementById('pm-upiQr')?.checked),
+                        cards: Boolean(document.getElementById('pm-cards')?.checked),
+                        netbanking: Boolean(document.getElementById('pm-netbanking')?.checked),
+                        wallet: Boolean(document.getElementById('pm-wallet')?.checked),
+                        crypto: Boolean(document.getElementById('pm-crypto')?.checked)
+                    },
+                    upiApps: this.collectStudioUpiApps(),
                     customTheme: {
                         primary: document.getElementById('cust-primary').value,
                         secondary: document.getElementById('cust-secondary').value,
@@ -1558,6 +1748,214 @@
                     this.notify(data.message);
                 } else {
                     this.notify(data.message || 'Error saving theme', 'warn');
+                }
+            },
+
+            // =================================================================
+            // REAL-TIME LIVE MONITORING ENGINE (SSE + ZERO-RELOAD POLL FALLBACK)
+            // =================================================================
+            live: {
+                enabled: true,
+                es: null,
+                pollTimer: null,
+                knownPaidIds: new Set(),
+                initialized: false
+            },
+
+            escHtml(s) {
+                return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+            },
+
+            startLiveMonitor() {
+                if (!this.live.enabled) return;
+                this.stopLiveMonitor(false);
+
+                const badge = document.getElementById('lm-transport-badge');
+                if (typeof EventSource !== 'undefined') {
+                    try {
+                        const es = new EventSource('/user/dashboard/live-stream');
+                        this.live.es = es;
+                        es.addEventListener('snapshot', (ev) => {
+                            try {
+                                const snap = JSON.parse(ev.data);
+                                if (badge) badge.textContent = 'SSE LIVE';
+                                this.applyLiveSnapshot(snap);
+                            } catch (_) {}
+                        });
+                        es.onerror = () => {
+                            if (badge) badge.textContent = 'LIVE SYNC';
+                            // Fallback poll while SSE reconnects
+                            this.fetchLiveSnapshotOnce();
+                        };
+                    } catch (_) {
+                        this.startLivePollFallback();
+                    }
+                } else {
+                    this.startLivePollFallback();
+                }
+
+                // Lightweight backup heartbeat every 8s when tab visible
+                this.live.pollTimer = setInterval(() => {
+                    if (this.live.enabled && !document.hidden && (!this.live.es || this.live.es.readyState !== 1)) {
+                        this.fetchLiveSnapshotOnce();
+                    }
+                }, 8000);
+            },
+
+            startLivePollFallback() {
+                const badge = document.getElementById('lm-transport-badge');
+                if (badge) badge.textContent = 'LIVE POLL';
+                this.fetchLiveSnapshotOnce();
+                if (this.live.pollTimer) clearInterval(this.live.pollTimer);
+                this.live.pollTimer = setInterval(() => {
+                    if (this.live.enabled && !document.hidden) this.fetchLiveSnapshotOnce();
+                }, 4000);
+            },
+
+            stopLiveMonitor(updateUi = true) {
+                if (this.live.es) {
+                    try { this.live.es.close(); } catch (_) {}
+                    this.live.es = null;
+                }
+                if (this.live.pollTimer) {
+                    clearInterval(this.live.pollTimer);
+                    this.live.pollTimer = null;
+                }
+                if (updateUi) {
+                    const badge = document.getElementById('lm-transport-badge');
+                    if (badge) badge.textContent = 'PAUSED';
+                }
+            },
+
+            toggleLiveMonitor() {
+                this.live.enabled = !this.live.enabled;
+                const dot = document.getElementById('live-monitor-dot');
+                const lbl = document.getElementById('live-monitor-label');
+                const ping = document.getElementById('lm-ping');
+                const lmDot = document.getElementById('lm-dot');
+                if (this.live.enabled) {
+                    if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
+                    if (lbl) lbl.textContent = 'Live Monitor';
+                    if (ping) ping.classList.remove('hidden');
+                    if (lmDot) lmDot.className = 'relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500';
+                    this.startLiveMonitor();
+                    this.notify('Real-time monitoring resumed');
+                } else {
+                    if (dot) dot.className = 'w-2 h-2 rounded-full bg-slate-400';
+                    if (lbl) lbl.textContent = 'Paused';
+                    if (ping) ping.classList.add('hidden');
+                    if (lmDot) lmDot.className = 'relative inline-flex rounded-full h-2.5 w-2.5 bg-slate-400';
+                    this.stopLiveMonitor(true);
+                    this.notify('Real-time monitoring paused', 'warn');
+                }
+            },
+
+            async fetchLiveSnapshotOnce() {
+                try {
+                    const res = await fetch('/user/dashboard/live-monitor', { headers: { 'Accept': 'application/json' } });
+                    if (res.ok) {
+                        const snap = await res.json();
+                        if (snap && snap.status) this.applyLiveSnapshot(snap);
+                    }
+                } catch (_) {}
+            },
+
+            applyLiveSnapshot(snap) {
+                if (!snap || !snap.status) return;
+                const clock = document.getElementById('live-monitor-clock');
+                if (clock) {
+                    clock.textContent = new Date().toLocaleTimeString('en-IN', { hour12: false, timeZone: 'Asia/Kolkata' });
+                }
+
+                // Update Wallet Balance without reload
+                if (typeof snap.wallet === 'number' && !Number.isNaN(snap.wallet)) {
+                    this.state.balance = snap.wallet;
+                    const balEl = document.getElementById('stat-balance');
+                    if (balEl) {
+                        balEl.textContent = '₹' + snap.wallet.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                    }
+                }
+
+                // Update Live Counters
+                const m = snap.metrics || {};
+                const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+                setTxt('lm-active-clients', m.activeClients ?? 0);
+                setTxt('lm-paid-today', m.paidToday ?? 0);
+                setTxt('lm-today-volume', '₹' + Number(m.todayVolume || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 }));
+                setTxt('lm-pending-count', m.activePending ?? 0);
+                setTxt('lm-disputes-count', m.disputedOpen ?? 0);
+
+                // Detect Newly Paid Orders (zero-reload alert + sound)
+                const orders = Array.isArray(snap.recentOrders) ? snap.recentOrders : [];
+                let hasNewPaid = false;
+                for (const o of orders) {
+                    if (o.isPaid) {
+                        if (this.live.initialized && !this.live.knownPaidIds.has(o.upaytr)) {
+                            hasNewPaid = true;
+                            this.notify(`New Payment Received: ₹${Number(o.amount || 0).toLocaleString('en-IN')} (#${o.order})`);
+                            try { new Audio('/assets/done.mp3').play().catch(() => {}); } catch (_) {}
+                        }
+                        this.live.knownPaidIds.add(o.upaytr);
+                    }
+                }
+                this.live.initialized = true;
+                if (hasNewPaid) {
+                    this.loadAnalytics();
+                    this.refreshHistory();
+                }
+
+                // Render Live Customer Telemetry Sessions
+                const sBox = document.getElementById('lm-sessions-feed');
+                const sessions = Array.isArray(snap.liveSessions) ? snap.liveSessions : [];
+                if (sBox) {
+                    if (!sessions.length) {
+                        sBox.innerHTML = '<p class="text-xs text-slate-400 py-6 text-center">No active checkout telemetry yet.</p>';
+                    } else {
+                        sBox.innerHTML = sessions.slice(0, 10).map(s => {
+                            const ago = s.lastSeenAt ? Math.max(0, Math.round((Date.now() - new Date(s.lastSeenAt).getTime()) / 1000)) : null;
+                            const agoStr = ago === null ? '' : (ago < 60 ? `${ago}s ago` : (ago < 3600 ? `${Math.floor(ago / 60)}m ago` : `${Math.floor(ago / 3600)}h ago`));
+                            const loc = [s.city, s.country].filter(x => x && x !== 'Unknown').join(', ') || 'Locating...';
+                            return `
+                                <div class="p-2.5 rounded-lg border border-slate-200/80 bg-slate-50/60 hover:border-[#2B5AE2]/50 transition flex items-center justify-between gap-2">
+                                    <div class="min-w-0">
+                                        <div class="flex items-center gap-1.5 flex-wrap">
+                                            <span class="mono text-[11px] font-bold text-slate-900">${this.escHtml(s.ip || '—')}</span>
+                                            ${s.isProxy ? '<span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 text-[9px] font-extrabold">PROXY</span>' : ''}
+                                            <span class="px-1.5 py-0.5 rounded bg-blue-50 text-[#2B5AE2] mono text-[9px] font-bold">${this.escHtml(s.lastAction || 'OPENED')}</span>
+                                            ${agoStr ? `<span class="text-[10px] text-slate-400">${this.escHtml(agoStr)}</span>` : ''}
+                                        </div>
+                                        <p class="text-[11px] text-slate-600 truncate mt-0.5">${this.escHtml(loc)} • ${this.escHtml(s.device || 'Device')} • ${this.escHtml(s.browser || '')}${s.screen ? ' (' + this.escHtml(s.screen) + ')' : ''}</p>
+                                    </div>
+                                    <a href="/user/dashboard/transaction/${encodeURIComponent(s.upaytr)}" target="_blank" class="px-2 py-1 rounded bg-white border border-slate-200 hover:border-[#2B5AE2] text-[10px] font-bold text-[#2B5AE2] shrink-0">Audit &nearr;</a>
+                                </div>
+                            `;
+                        }).join('');
+                    }
+                }
+
+                // Render Live Orders Stream
+                const oBox = document.getElementById('lm-orders-feed');
+                if (oBox) {
+                    if (!orders.length) {
+                        oBox.innerHTML = '<p class="text-xs text-slate-400 py-6 text-center">No recent orders yet.</p>';
+                    } else {
+                        oBox.innerHTML = orders.slice(0, 10).map(o => `
+                            <div onclick="Terminal.openAuditDrawer('${this.escHtml(o.upaytr)}')" class="p-2.5 rounded-lg border border-slate-200/80 bg-white hover:bg-blue-50/40 cursor-pointer transition flex items-center justify-between gap-2">
+                                <div class="min-w-0">
+                                    <div class="flex items-center gap-1.5">
+                                        <span class="w-2 h-2 rounded-full ${o.isPaid ? 'bg-emerald-500' : 'bg-amber-400'}"></span>
+                                        <span class="text-xs font-extrabold text-slate-900 truncate">${this.escHtml(o.customerName || 'Guest')}</span>
+                                        <span class="mono text-[10px] text-[#2B5AE2]">#${this.escHtml(o.order)}</span>
+                                    </div>
+                                    <p class="mono text-[10px] text-slate-400 truncate mt-0.5">UTR: ${this.escHtml(o.utr || o.submittedUtr || 'Pending')} • ${this.escHtml(o.mode || 'UPI')}</p>
+                                </div>
+                                <div class="text-right shrink-0">
+                                    <p class="mono text-xs font-extrabold ${o.isPaid ? 'text-emerald-600' : 'text-slate-800'}">₹${Number(o.amount || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}</p>
+                                    <span class="text-[9px] font-extrabold uppercase ${o.isPaid ? 'text-emerald-600' : 'text-amber-600'}">${o.isPaid ? 'PAID' : (o.status || 'PENDING')}</span>
+                                </div>
+                            </div>
+                        `).join('');
+                    }
                 }
             },
 
@@ -2667,11 +3065,15 @@
                     </div>
                     ` : ''}
                     <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-100 space-y-1.5">
-                        <p class="text-[10px] font-extrabold uppercase text-slate-400">Device & Network Telemetry</p>
-                        <p><strong>Client IP:</strong> <span class="mono">${t.ip}</span> (${t.isp})</p>
-                        <p><strong>Device:</strong> ${t.deviceBrand} ${t.deviceModel} (${t.deviceType})</p>
-                        <p><strong>OS / Browser:</strong> ${t.osName} ${t.osVersion} • ${t.browserName}</p>
-                        <p><strong>Geo Location:</strong> ${t.city}, ${t.region}, ${t.country} (${t.zip})</p>
+                        <div class="flex items-center justify-between">
+                            <p class="text-[10px] font-extrabold uppercase text-slate-400">Device & Network Telemetry</p>
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${(data.risk?.score ?? 100) >= 80 ? 'bg-emerald-100 text-emerald-700' : ((data.risk?.score ?? 100) >= 50 ? 'bg-amber-100 text-amber-700' : 'bg-rose-100 text-rose-700')}">Trust ${data.risk?.score ?? 100}/100</span>
+                        </div>
+                        <p><strong>Client IP:</strong> <span class="mono">${t.ip}</span> (${t.isp})${t.isProxy ? ' • <span class="text-rose-600 font-bold">Proxy/VPN</span>' : ''}</p>
+                        <p><strong>Device:</strong> ${t.deviceBrand} ${t.deviceModel} (${t.deviceType})${t.screenWidth ? ` • ${t.screenWidth}×${t.screenHeight}` : ''}</p>
+                        <p><strong>OS / Browser:</strong> ${t.osName} ${t.osVersion} • ${t.browserName} (${t.browserEngine || 'Engine'})</p>
+                        <p><strong>Network:</strong> ${t.effectiveType || '—'}${t.downlinkMbps != null ? ` • ${t.downlinkMbps} Mbps` : ''}${t.rttMs != null ? ` • ${t.rttMs} ms` : ''}</p>
+                        <p><strong>Geo Location:</strong> ${t.city}, ${t.region}, ${t.country} (${t.zip || '—'})</p>
                     </div>
                 `;
 

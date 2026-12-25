@@ -21,6 +21,13 @@ import {
   fetchLatestPaytmEmailViaImap
 } from "../utils/paytmImap.js";
 import { DEFAULT_UPI_APPS, mergeUpiAppsConfig } from "../utils/upiAppsCatalog.js";
+import {
+  asCleanString,
+  getTrustedBaseUrl,
+  isSafeExternalUrl,
+  isSafeRedirectUrl,
+  safeJsonForScript
+} from "../utils/security.js";
 
 const ORDER_QR_TTL_MS = 5 * 60 * 1000;
 import {
@@ -47,21 +54,21 @@ export const genMID = (len = 8) => {
 
 export const register = async (req, res) => {
   try {
-    let { firstname, lastname, email, password } = req.body;
-    firstname = (firstname || "").trim();
-    lastname = (lastname || "").trim();
-    password = (password || "").trim();
+    const firstname = asCleanString(req.body?.firstname, 80);
+    const lastname = asCleanString(req.body?.lastname, 80);
+    const email = asCleanString(req.body?.email, 160).toLowerCase();
+    const password = asCleanString(req.body?.password, 128);
+    if (!email || !email.includes("@")) return res.json({ status: false, message: "Invalid Email Address" });
     const check = await user.findOne({ email });
     if (check) return res.json({ status: false, success: false, message: "Email already exists. Kindly login" });
     if (!firstname) return res.json({ status: false, message: "Invalid Firstname" });
     if (!lastname) return res.json({ status: false, message: "Invalid Lastname" });
-    if (!password || password.length < 6) return res.json({ status: false, message: "Password should be at least 6 characters" });
+    if (!password || password.length < 8) return res.json({ status: false, message: "Password should be at least 8 characters" });
 
     const MID = genMID();
-    const buffer = crypto.randomBytes(16);
-    const api = buffer.toString("hex");
+    const api = crypto.randomBytes(16).toString("hex");
     const hashedPassword = await bcrypt.hash(password, 10);
-    const activationotp = 100000 + Math.floor(Math.random() * 900000);
+    const activationotp = crypto.randomInt(100000, 1000000);
 
     const usr = new user({
       firstname,
@@ -70,24 +77,25 @@ export const register = async (req, res) => {
       MID,
       api,
       activationotp,
+      activationotpexpireat: Date.now() + 10 * 60 * 1000,
       company: `${firstname} Enterprises`,
       password: hashedPassword
     });
 
-    const token = jwt.sign({ MID, email }, process.env.JWT || "upay_secret_key", { expiresIn: "24h" });
+    const token = jwt.sign({ MID, email }, JWT_SECRET(), { expiresIn: "24h" });
     await usr.save();
 
     try {
       const html = await parser("otp", { firstname, otp: activationotp });
-      await mailer({ email, firstname, html, subject: "OTP for UPay 2.0 Account Activation" });
+      await mailer({ email, firstname, html, subject: "OTP for UPay Account Activation" });
     } catch (mailErr) {
       console.warn("Mail send warning:", mailErr.message);
     }
 
-    res.cookie("session", token, { httpOnly: true });
+    res.cookie("session", token, getCookieOptions(req, SESSION_DEFAULT_TTL_MS));
     return res.json({ status: true, message: "Registration successful", redirect: "/user/verify" });
   } catch (e) {
-    return res.json({ status: false, message: "Registration error: " + e.message });
+    return res.json({ status: false, message: "Registration failed" });
   }
 };
 
@@ -97,7 +105,10 @@ export const loginPage = (req, res) => {
 
 export const login = async (req, res) => {
   try {
-    const { email, password, remember } = req.body;
+    const email = asCleanString(req.body?.email, 160).toLowerCase();
+    const password = asCleanString(req.body?.password, 128);
+    const remember = req.body?.remember;
+    if (!email || !password) return res.json({ status: false, message: "Invalid email or password" });
     const rememberBool = Boolean(remember && remember !== "false" && remember !== "off");
     const data = await user.findOne({ email });
     if (!data) return res.json({ status: false, message: "Invalid email or password" });
@@ -171,17 +182,28 @@ export const login = async (req, res) => {
 export const verify = async (req, res) => {
   try {
     const { session } = req.cookies;
-    const info = jwt.verify(session, process.env.JWT || "upay_secret_key");
+    if (!session) return res.json({ status: false, message: "Token expired or invalid" });
+    const info = jwt.verify(session, JWT_SECRET());
     if (!info) return res.json({ status: false, message: "Token expired or invalid" });
 
     const usr = await user.findOne({ MID: info.MID, email: info.email });
     if (!usr) return res.json({ status: false, message: "User doesn't exist. Contact support" });
     if (usr.emailverified) return res.json({ status: true, message: "Already verified" });
 
-    const { otp } = req.body;
-    if (String(usr.activationotp) === String(otp)) {
+    if (usr.activationotpexpireat && usr.activationotpexpireat < Date.now()) {
+      return res.json({ status: false, message: "OTP has expired. Please request a new OTP." });
+    }
+
+    const otp = asCleanString(req.body?.otp, 10);
+    const expected = String(usr.activationotp || "");
+    if (
+      otp.length === 6 &&
+      expected.length === 6 &&
+      crypto.timingSafeEqual(Buffer.from(otp), Buffer.from(expected))
+    ) {
       usr.emailverified = true;
       usr.activationotp = -1;
+      usr.activationotpexpireat = 0;
       await usr.save();
       return res.json({ status: true, message: "Identity Verified!" });
     }
@@ -195,7 +217,7 @@ export const verifyPage = async (req, res) => {
   try {
     const { session } = req.cookies;
     if (!session) return res.redirect("/user/login");
-    const info = jwt.verify(session, process.env.JWT || "upay_secret_key");
+    const info = jwt.verify(session, JWT_SECRET());
     if (!info) return res.redirect("/user/login");
 
     const usr = await user.findOne({ MID: info.MID, email: info.email });
@@ -356,9 +378,13 @@ export const updateLogo = async (req, res) => {
 
 export const callback = async (req, res) => {
   try {
-    const { callback: cbUrl, redirect } = req.body;
-    if ((cbUrl && !cbUrl.startsWith("http")) || (redirect && !redirect.startsWith("http") && !redirect.startsWith("/"))) {
-      return res.json({ status: false, message: "Invalid Callback or Redirect URL" });
+    const cbUrl = asCleanString(req.body?.callback, 1000);
+    const redirect = asCleanString(req.body?.redirect, 1000);
+    if (cbUrl && !isSafeExternalUrl(cbUrl)) {
+      return res.json({ status: false, message: "Invalid or blocked Callback URL (must be public HTTP/HTTPS)" });
+    }
+    if (redirect && !isSafeRedirectUrl(redirect)) {
+      return res.json({ status: false, message: "Invalid Redirect URL" });
     }
     const usr = await user.findOne({ email: req.user.email });
     usr.callback = cbUrl;
@@ -370,7 +396,7 @@ export const callback = async (req, res) => {
   }
 };
 
-// Admin Feature 1: Save Payment Page Theme Studio & Checkout Experience Config
+// Admin Feature 1: Save Payment Page Theme Studio, Payment Methods & Checkout Experience Config
 export const saveThemeConfig = async (req, res) => {
   try {
     const usr = await user.findOne({ email: req.user.email });
@@ -388,40 +414,77 @@ export const saveThemeConfig = async (req, res) => {
       passFeeToCustomer,
       convenienceFeePercent,
       supportEmail,
-      supportWhatsapp
-    } = req.body;
+      supportWhatsapp,
+      paymentMethods,
+      upiApps
+    } = req.body || {};
+
+    const allowedThemes = new Set(["upay2", "midnight", "emerald", "gold", "ocean", "rose", "monochrome", "custom"]);
+    const rawTheme = asCleanString(defaultTheme || usr.checkoutConfig?.defaultTheme || "upay2", 30).toLowerCase();
+    const resolvedTheme = allowedThemes.has(rawTheme) ? rawTheme : "upay2";
+
+    const existingPm = usr.checkoutConfig?.paymentMethods || {};
+    const incomingPm = paymentMethods && typeof paymentMethods === "object" ? paymentMethods : {};
+    const resolvedPaymentMethods = {
+      upiApps: incomingPm.upiApps !== undefined ? Boolean(incomingPm.upiApps) : (existingPm.upiApps !== false),
+      upiQr: incomingPm.upiQr !== undefined ? Boolean(incomingPm.upiQr) : (existingPm.upiQr !== false),
+      cards: incomingPm.cards !== undefined ? Boolean(incomingPm.cards) : (existingPm.cards !== false),
+      netbanking: incomingPm.netbanking !== undefined ? Boolean(incomingPm.netbanking) : (existingPm.netbanking !== false),
+      wallet: incomingPm.wallet !== undefined ? Boolean(incomingPm.wallet) : Boolean(existingPm.wallet),
+      crypto: incomingPm.crypto !== undefined ? Boolean(incomingPm.crypto) : Boolean(existingPm.crypto)
+    };
+
+    let resolvedUpiApps = Array.isArray(usr.checkoutConfig?.upiApps) ? usr.checkoutConfig.upiApps : [];
+    if (Array.isArray(upiApps)) {
+      const validIds = new Set(DEFAULT_UPI_APPS.map((a) => a.id));
+      resolvedUpiApps = upiApps
+        .filter((item) => item && validIds.has(String(item.id)))
+        .map((item) => ({
+          id: String(item.id),
+          enabled: Boolean(item.enabled),
+          recommended: Boolean(item.enabled) ? Boolean(item.recommended) : false
+        }));
+    }
 
     usr.checkoutConfig = {
-      defaultTheme: defaultTheme || usr.checkoutConfig?.defaultTheme || "upay2",
-      allowCustomerThemeChange: allowCustomerThemeChange !== undefined ? Boolean(allowCustomerThemeChange) : true,
+      defaultTheme: resolvedTheme,
+      allowCustomerThemeChange: allowCustomerThemeChange !== undefined ? Boolean(allowCustomerThemeChange) : false,
       allowCustomTheme: allowCustomTheme !== undefined ? Boolean(allowCustomTheme) : true,
       customTheme: {
-        primary: customTheme?.primary || usr.checkoutConfig?.customTheme?.primary || "#5f259f",
-        secondary: customTheme?.secondary || usr.checkoutConfig?.customTheme?.secondary || "#7c3aed",
-        surface: customTheme?.surface || usr.checkoutConfig?.customTheme?.surface || "#ffffff",
-        background: customTheme?.background || usr.checkoutConfig?.customTheme?.background || "#f5f0ff",
-        text: customTheme?.text || usr.checkoutConfig?.customTheme?.text || "#0f172a",
-        radius: customTheme?.radius || usr.checkoutConfig?.customTheme?.radius || "24px"
+        primary: asCleanString(customTheme?.primary || usr.checkoutConfig?.customTheme?.primary || "#0760F0", 20),
+        secondary: asCleanString(customTheme?.secondary || usr.checkoutConfig?.customTheme?.secondary || "#2B5AE2", 20),
+        surface: asCleanString(customTheme?.surface || usr.checkoutConfig?.customTheme?.surface || "#ffffff", 20),
+        background: asCleanString(customTheme?.background || usr.checkoutConfig?.customTheme?.background || "#F4F6FA", 20),
+        text: asCleanString(customTheme?.text || usr.checkoutConfig?.customTheme?.text || "#0A1128", 20),
+        radius: asCleanString(customTheme?.radius || usr.checkoutConfig?.customTheme?.radius || "18px", 12)
       },
-      tagline: tagline !== undefined ? String(tagline).trim() : "UPay 2.0 • 100% Safe & Instant UPI Checkout",
+      tagline: tagline !== undefined ? asCleanString(tagline, 120) : (usr.checkoutConfig?.tagline || "UPay Trusted Business"),
       enableTips: enableTips !== undefined ? Boolean(enableTips) : true,
       enableCoupons: enableCoupons !== undefined ? Boolean(enableCoupons) : true,
       enableSplitBill: enableSplitBill !== undefined ? Boolean(enableSplitBill) : true,
       passFeeToCustomer: passFeeToCustomer !== undefined ? Boolean(passFeeToCustomer) : false,
-      convenienceFeePercent: Math.min(10, Math.max(0, parseFloat(convenienceFeePercent || 0))),
-      supportEmail: supportEmail || "",
-      supportWhatsapp: supportWhatsapp || "",
-      upiApps: Array.isArray(usr.checkoutConfig?.upiApps) ? usr.checkoutConfig.upiApps : []
+      convenienceFeePercent: Math.min(10, Math.max(0, parseFloat(convenienceFeePercent || 0) || 0)),
+      supportEmail: asCleanString(supportEmail || "", 120),
+      supportWhatsapp: asCleanString(supportWhatsapp || "", 30),
+      paymentMethods: resolvedPaymentMethods,
+      upiApps: resolvedUpiApps
     };
 
+    usr.markModified("checkoutConfig");
     await usr.save();
+
+    // Propagate updated default theme to active unpaid orders immediately
+    await payment.updateMany({ MID: usr.MID, isPaid: false }, { $set: { selectedTheme: resolvedTheme } });
+
     return res.json({
       status: true,
-      message: "UPay 2.0 Theme Studio & Checkout Preferences Saved!",
-      checkoutConfig: usr.checkoutConfig
+      message: "Payment Page Settings, Theme, Methods & UPI Apps Saved!",
+      checkoutConfig: usr.checkoutConfig,
+      upiApps: mergeUpiAppsConfig(usr.checkoutConfig.upiApps)
     });
   } catch (e) {
-    return res.status(500).json({ status: false, message: "Failed to save theme configuration" });
+    console.error("saveThemeConfig error:", e);
+    return res.status(500).json({ status: false, message: "Failed to save payment page configuration" });
   }
 };
 
@@ -613,6 +676,10 @@ export const manageRefunds = async (req, res) => {
     if (!tx) return res.json({ status: false, message: "Transaction not found" });
 
     if (action === "REFUND") {
+      if (tx.status === "REFUNDED") {
+        return res.json({ status: false, message: `Order ${order} is already refunded` });
+      }
+      const wasPaid = Boolean(tx.isPaid);
       tx.status = "REFUNDED";
       tx.dispute = {
         raised: tx.dispute?.raised || true,
@@ -620,11 +687,11 @@ export const manageRefunds = async (req, res) => {
         reason: tx.dispute?.reason || "Merchant initiated refund",
         screenshot: tx.dispute?.screenshot || "",
         status: "REFUNDED",
-        adminNote: resolutionNote || "Refund approved and processed by Admin",
+        adminNote: asCleanString(resolutionNote || "Refund approved and processed by Admin", 300),
         createdAt: tx.dispute?.createdAt || new Date()
       };
       await tx.save();
-      if (tx.isPaid) {
+      if (wasPaid) {
         await user.updateOne({ MID }, { $inc: { wallet: -tx.amount } });
       }
       return res.json({ status: true, message: `Order ${order} marked as Refunded` });
@@ -731,7 +798,7 @@ export const testWebhook = async (req, res) => {
 
     const signedBody = { ...samplePayload, signature };
 
-    if (!targetUrl || !targetUrl.startsWith("http")) {
+    if (!targetUrl || !isSafeExternalUrl(targetUrl)) {
       return res.json({
         status: true,
         simulatedOnly: true,
@@ -777,33 +844,49 @@ export const testWebhook = async (req, res) => {
 export const withdrawFunds = async (req, res) => {
   try {
     const usr = await user.findOne({ email: req.user.email });
-    const amount = parseFloat(req.body.amount || usr.wallet || 0);
-    const mode = req.body.mode || "IMPS";
-
-    if (!usr.bank || !usr.bank.account) {
+    if (!usr || !usr.bank || !usr.bank.account) {
       return res.json({ status: false, message: "Please configure your Settlement Bank Account first" });
     }
-    if (!amount || amount <= 0 || amount > usr.wallet) {
-      return res.json({ status: false, message: "Insufficient settlement balance" });
+    const amount = Number(parseFloat(req.body?.amount || usr.wallet || 0).toFixed(2));
+    const mode = asCleanString(req.body?.mode || "IMPS", 20);
+    if (!Number.isFinite(amount) || amount <= 0) {
+      return res.json({ status: false, message: "Invalid withdrawal amount" });
     }
 
     const wid = `SETL-${Date.now().toString().slice(-6)}`;
-    usr.wallet = Number((usr.wallet - amount).toFixed(2));
-    usr.withdrawals.unshift({
-      wid,
-      amount,
-      bankName: usr.bank.bank,
-      accountLast4: usr.bank.account.slice(-4),
-      mode,
-      status: "COMPLETED"
-    });
-    await usr.save();
+    const updated = await user.findOneAndUpdate(
+      { email: req.user.email, wallet: { $gte: amount } },
+      {
+        $inc: { wallet: -amount },
+        $push: {
+          withdrawals: {
+            $each: [
+              {
+                wid,
+                amount,
+                bankName: usr.bank.bank,
+                accountLast4: usr.bank.account.slice(-4),
+                mode,
+                status: "COMPLETED",
+                createdAt: new Date()
+              }
+            ],
+            $position: 0
+          }
+        }
+      },
+      { new: true }
+    );
+
+    if (!updated) {
+      return res.json({ status: false, message: "Insufficient settlement balance" });
+    }
 
     return res.json({
       status: true,
       message: `₹${amount.toLocaleString("en-IN")} settled via ${mode} to ${usr.bank.bank} (••${usr.bank.account.slice(-4)})`,
-      wallet: usr.wallet,
-      withdrawals: usr.withdrawals
+      wallet: Number(updated.wallet.toFixed(2)),
+      withdrawals: updated.withdrawals
     });
   } catch (e) {
     return res.status(500).json({ status: false, message: "Settlement request failed" });
@@ -1190,14 +1273,13 @@ export const forgot = (req, res) => {
 
 export const sendResetMail = async (req, res) => {
   try {
-    const { email } = req.body;
+    const email = asCleanString(req.body?.email, 160).toLowerCase();
     if (!email) return res.json({ status: false, message: "Missing Details" });
     const usr = await user.findOne({ email });
     if (!usr) return res.json({ status: false, message: "Account not found" });
     usr.resettokenexpireat = Date.now() + 60 * 60 * 1000;
-    const byte = crypto.randomBytes(25);
-    const token = byte.toString("hex");
-    const hostUrl = req.headers.origin || `${req.protocol}://${req.get("host") || "u-pay-seven.vercel.app"}`;
+    const token = crypto.randomBytes(25).toString("hex");
+    const hostUrl = getTrustedBaseUrl(req);
     const link = `${hostUrl}/user/reset/${token}`;
     usr.resettoken = token;
     const html = await parser("reset", { firstname: usr.firstname, link });
@@ -1215,7 +1297,7 @@ export const reset = async (req, res) => {
   const usr = await user.findOne({ resettoken: token });
   if (!usr) return res.render("invalid");
   if (usr.resettokenexpireat > Date.now()) {
-    const data = jwt.sign({ token }, process.env.JWT || "upay_secret_key", { expiresIn: "1h" });
+    const data = jwt.sign({ token }, JWT_SECRET(), { expiresIn: "1h" });
     return res.render("reset",{ data });
   }
   return res.render("invalid");
@@ -1234,7 +1316,7 @@ export const updatePassword = async (req, res) => {
     if (password !== confirmPassword) {
       return res.json({ status: false, message: "Passwords do not match" });
     }
-    const decode = jwt.verify(token, process.env.JWT || "upay_secret_key");
+    const decode = jwt.verify(token, JWT_SECRET());
     if (!decode) return wantsJson ? res.json({ status: false, message: "Token expired" }) : res.render("wrong");
 
     const usr = await user.findOne({ resettoken: decode.token });
@@ -1290,131 +1372,339 @@ export const paytmconf = async (req, res) => {
   });
 };
 
-// Admin Feature 12: JSON Transaction Telemetry API
+// Helper to build structured, real audit payload (zero fabricated fallback data)
+const buildAuditPayload = (order, clientInfo, merchantDoc) => {
+  const c = clientInfo || {};
+  const dev = c.device || {};
+  const osInfo = c.os || {};
+  const br = c.browser || {};
+  const scr = c.screen || {};
+  const net = c.network || {};
+  const loc = c.location || {};
+  const env = c.environment || {};
+
+  // Build real lifecycle timeline from auditEvents + client interactions
+  const events = [];
+  if (Array.isArray(order.auditEvents) && order.auditEvents.length > 0) {
+    for (const ev of order.auditEvents) {
+      events.push({
+        event: ev.event,
+        detail: ev.detail || "",
+        ip: ev.ip || "",
+        at: ev.at || order.created_at
+      });
+    }
+  } else {
+    events.push({
+      event: "ORDER_CREATED",
+      detail: `Order initialized (${order.mode || "UPI"}) for ₹${Number(order.amount || 0).toFixed(2)}`,
+      ip: c.ip || "",
+      at: order.created_at
+    });
+    if (order.isPaid && order.paymentDate) {
+      events.push({
+        event: "PAYMENT_VERIFIED",
+        detail: `Payment confirmed (UTR: ${order.utr || "Verified"})`,
+        ip: c.ip || "",
+        at: order.paymentDate
+      });
+    }
+  }
+
+  // Compute transparent risk signals from real telemetry
+  let riskScore = 100;
+  const riskFlags = [];
+  if (net.isProxy) {
+    riskScore -= 25;
+    riskFlags.push("Proxy / VPN Detected");
+  }
+  if (net.isHosting) {
+    riskScore -= 20;
+    riskFlags.push("Datacenter / Hosting IP");
+  }
+  if (br.webdriver) {
+    riskScore -= 30;
+    riskFlags.push("Automated Browser (WebDriver)");
+  }
+  if (loc.timezone && loc.clientTimezone && loc.timezone !== "Unknown" && loc.clientTimezone !== "Unknown" && loc.timezone !== loc.clientTimezone) {
+    riskScore -= 15;
+    riskFlags.push(`Timezone Mismatch (IP: ${loc.timezone} vs Device: ${loc.clientTimezone})`);
+  }
+  if (order.dispute?.raised) {
+    riskScore -= 15;
+    riskFlags.push(`Dispute ${order.dispute.status || "OPEN"}`);
+  }
+  riskScore = Math.max(5, Math.min(100, riskScore));
+  const riskLabel = riskScore >= 80 ? "Low Risk" : riskScore >= 50 ? "Medium Risk" : "High Risk";
+
+  return {
+    status: true,
+    hasClientTelemetry: Boolean(clientInfo),
+    amount: order.amount,
+    baseAmount: order.baseAmount || order.amount,
+    discountAmount: order.discountAmount || 0,
+    tipAmount: order.tipAmount || 0,
+    feeAmount: order.feeAmount || 0,
+    order: order.order,
+    mode: order.mode || "UPI",
+    redirect: order.redirect || "/pay/thanks",
+    utr: order.utr || order.submittedUtr || "Pending",
+    submittedUtr: order.submittedUtr || "",
+    isPaid: Boolean(order.isPaid),
+    orderStatus: order.status || (order.isPaid ? "PAID" : "PENDING"),
+    payment_date: order.paymentDate ? new Date(order.paymentDate).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }) : "Awaiting Settlement",
+    created_at: new Date(order.created_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }),
+    customerName: order.customerName || "Not Given",
+    customerEmail: order.customerEmail || "Not Given",
+    customerPhone: order.customerPhone || "Not Given",
+    customerNote: order.customerNote || "",
+    merchant: order.company || merchantDoc?.company || "Merchant",
+    provider: order.provider || "PAYTM",
+    upi: order.paytm?.UPI || merchantDoc?.paytm?.UPI || "Not Configured",
+    payerUpi: order.upi_address || "",
+    settlementBank: merchantDoc?.bank?.bank
+      ? `${merchantDoc.bank.bank} •••• ${String(merchantDoc.bank.account || "").slice(-4)}`
+      : (order.paytm?.UPI || "Direct UPI Settlement"),
+    upaytr: order.upaytr,
+    feedback: order.feedback || {},
+    dispute: order.dispute || {},
+    risk: {
+      score: riskScore,
+      label: riskLabel,
+      flags: riskFlags
+    },
+    telemetry: {
+      ip: c.ip || "Not Captured Yet",
+      forwardedIps: c.forwardedIps || "",
+      userAgent: c.userAgent || "",
+      acceptLanguage: c.acceptLanguage || "",
+      referrer: c.referrer || "",
+      protocol: c.protocol || "https",
+      isSecure: c.isSecure !== false,
+      deviceType: dev.type || "Unknown",
+      deviceBrand: dev.brand || "Unknown",
+      deviceModel: dev.model || "Unknown",
+      platform: dev.platform || "Unknown",
+      cpuArch: dev.cpuArch || "Unknown",
+      hardwareConcurrency: dev.hardwareConcurrency ?? null,
+      deviceMemoryGb: dev.deviceMemoryGb ?? null,
+      maxTouchPoints: dev.maxTouchPoints ?? null,
+      osName: osInfo.name || "Unknown",
+      osVersion: osInfo.version || "",
+      browserName: br.name || "Unknown",
+      browserVersion: br.version || "",
+      browserEngine: br.engine || "Unknown",
+      language: br.language || "Unknown",
+      languages: Array.isArray(br.languages) ? br.languages : [],
+      cookieEnabled: br.cookieEnabled ?? null,
+      doNotTrack: br.doNotTrack || "Unknown",
+      pdfViewerEnabled: br.pdfViewerEnabled ?? null,
+      webdriver: br.webdriver ?? null,
+      screenWidth: scr.width ?? null,
+      screenHeight: scr.height ?? null,
+      availWidth: scr.availWidth ?? null,
+      availHeight: scr.availHeight ?? null,
+      viewportWidth: scr.viewportWidth ?? null,
+      viewportHeight: scr.viewportHeight ?? null,
+      colorDepth: scr.colorDepth ?? null,
+      pixelRatio: scr.pixelRatio ?? null,
+      orientation: scr.orientation || "Unknown",
+      isp: net.isp || loc.isp || "Unknown",
+      org: net.org || "Unknown",
+      asn: net.asn || "Unknown",
+      effectiveType: net.effectiveType || "Unknown",
+      downlinkMbps: net.downlinkMbps ?? null,
+      rttMs: net.rttMs ?? null,
+      saveData: net.saveData ?? null,
+      online: net.online ?? null,
+      isProxy: net.isProxy ?? null,
+      isHosting: net.isHosting ?? null,
+      isMobileNet: net.isMobileNet ?? null,
+      country: loc.country || "Unknown",
+      countryCode: loc.countryCode || "",
+      region: loc.region || "Unknown",
+      city: loc.city || "Unknown",
+      zip: loc.zip || "",
+      lat: loc.latitude ?? null,
+      longt: loc.longitude ?? null,
+      timezone: loc.timezone || "Unknown",
+      clientTimezone: loc.clientTimezone || "Unknown",
+      utcOffsetMinutes: loc.utcOffsetMinutes ?? null,
+      colorScheme: env.colorScheme || "Unknown",
+      reducedMotion: env.reducedMotion ?? null,
+      entryUrl: env.entryUrl || "",
+      pageLoadMs: env.pageLoadMs ?? null,
+      sessionHash: env.sessionHash || "",
+      visitCount: env.visitCount || 0,
+      lastSeenAt: env.lastSeenAt ? new Date(env.lastSeenAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }) : ""
+    },
+    interactions: Array.isArray(c.interactions) ? c.interactions : [],
+    auditEvents: events
+  };
+};
+
+// Admin Feature 12: JSON Transaction Telemetry API (100% Real Telemetry)
 export const transactionApi = async (req, res) => {
   try {
     const MID = req.user.MID;
-    const { upaytr } = req.params;
-    const order = await payment.findOne({ MID, upaytr });
+    const upaytr = asCleanString(req.params?.upaytr, 80);
+    const order = await payment.findOne({ MID, upaytr }).lean();
     if (!order) return res.status(404).json({ status: false, message: "Order not found" });
 
-    const clientInfo = (await client.findOne({ upaytr })) || {
-      ip: "103.21.124.88",
-      device: { type: "mobile", brand: "Apple", model: "iPhone 16 Pro" },
-      os: { name: "iOS", version: "18.1" },
-      browser: { name: "Mobile Safari", version: "18.0" },
-      location: {
-        country: "India",
-        region: "Uttar Pradesh",
-        city: "Greater Noida",
-        zip: "201310",
-        latitude: 28.4744,
-        longitude: 77.504,
-        timezone: "Asia/Kolkata",
-        isp: "Reliance Jio Infocomm"
-      }
-    };
-
-    return res.json({
-      status: true,
-      amount: order.amount,
-      baseAmount: order.baseAmount || order.amount,
-      discountAmount: order.discountAmount || 0,
-      tipAmount: order.tipAmount || 0,
-      feeAmount: order.feeAmount || 0,
-      order: order.order,
-      mode: order.mode || "UPI",
-      redirect: order.redirect || "/pay/thanks",
-      utr: order.utr || order.submittedUtr || "Pending",
-      submittedUtr: order.submittedUtr || "",
-      isPaid: order.isPaid,
-      orderStatus: order.status || (order.isPaid ? "PAID" : "PENDING"),
-      payment_date: order.paymentDate ? new Date(order.paymentDate).toLocaleString() : "Awaiting Settlement",
-      created_at: new Date(order.created_at).toLocaleString(),
-      customerName: order.customerName,
-      customerEmail: order.customerEmail,
-      customerPhone: order.customerPhone,
-      customerNote: order.customerNote || "",
-      merchant: order.company,
-      provider: order.provider || "PAYTM",
-      upi: order.paytm?.UPI || "merchant@paytm",
-      upaytr,
-      feedback: order.feedback || {},
-      dispute: order.dispute || {},
-      telemetry: {
-        ip: clientInfo.ip,
-        deviceType: clientInfo.device?.type || "mobile",
-        deviceBrand: clientInfo.device?.brand || "Unknown",
-        deviceModel: clientInfo.device?.model || "Unknown",
-        osName: clientInfo.os?.name || "Unknown",
-        osVersion: clientInfo.os?.version || "",
-        browserName: clientInfo.browser?.name || "Unknown",
-        browserVersion: clientInfo.browser?.version || "",
-        isp: clientInfo.location?.isp || "Unknown",
-        country: clientInfo.location?.country || "India",
-        region: clientInfo.location?.region || "Unknown",
-        city: clientInfo.location?.city || "Unknown",
-        zip: clientInfo.location?.zip || "",
-        lat: clientInfo.location?.latitude || 28.4744,
-        longt: clientInfo.location?.longitude || 77.504,
-        timezone: clientInfo.location?.timezone || "Asia/Kolkata"
-      }
-    });
+    const clientInfo = await client.findOne({ upaytr }).lean();
+    return res.json(buildAuditPayload(order, clientInfo, req.user));
   } catch (e) {
     return res.status(500).json({ status: false, message: "Error fetching transaction telemetry" });
   }
 };
 
 export const transaction = async (req, res) => {
-  const MID = req.user.MID;
-  const { upaytr } = req.params;
-  const order = await payment.findOne({ MID, upaytr });
-  if (!order) return res.send("Order Not found");
-  const clientInfo = (await client.findOne({ upaytr })) || {
-    ip: "127.0.0.1",
-    device: { type: "desktop", brand: "Unknown", model: "Unknown" },
-    os: { name: "Unknown", version: "Unknown" },
-    browser: { name: "Unknown", version: "Unknown" },
-    location: {
-      country: "India",
-      region: "Unknown",
-      city: "Unknown",
-      zip: "000000",
-      latitude: 28.6139,
-      longitude: 77.209,
-      timezone: "Asia/Kolkata",
-      isp: "Unknown"
+  try {
+    const MID = req.user.MID;
+    const upaytr = asCleanString(req.params?.upaytr, 80);
+    const order = await payment.findOne({ MID, upaytr }).lean();
+    if (!order) return res.status(404).send("Order not found");
+    const clientInfo = await client.findOne({ upaytr }).lean();
+    const auditPayload = buildAuditPayload(order, clientInfo, req.user);
+
+    return res.render("transactioninfo", {
+      auditPayload,
+      safeAuditJson: safeJsonForScript(auditPayload),
+      upaytr
+    });
+  } catch (e) {
+    return res.status(500).send("Unable to load transaction audit");
+  }
+};
+
+// Admin Feature 13: Real-Time Live Monitoring Snapshot (Zero Page Reload)
+const buildLiveSnapshot = async (usr) => {
+  const MID = usr.MID;
+  const now = new Date();
+  const startOfDay = new Date(now);
+  startOfDay.setHours(0, 0, 0, 0);
+
+  const [freshUser, recentOrders, recentClients] = await Promise.all([
+    user.findOne({ MID }).select("wallet").lean(),
+    payment
+      .find({ MID })
+      .select("order upaytr amount baseAmount isPaid status mode utr submittedUtr customerName customerEmail customerPhone created_at paymentDate expiresAt dispute")
+      .sort({ _id: -1 })
+      .limit(25)
+      .lean(),
+    client
+      .find({ MID })
+      .sort({ updatedAt: -1 })
+      .limit(15)
+      .lean()
+  ]);
+
+  let paidToday = 0;
+  let todayVolume = 0;
+  let activePending = 0;
+  let disputedOpen = 0;
+
+  for (const o of recentOrders) {
+    const created = o.created_at ? new Date(o.created_at) : null;
+    if (o.isPaid) {
+      if (created && created >= startOfDay) {
+        paidToday += 1;
+        todayVolume += Number(o.amount || 0);
+      }
+    } else if (o.status !== "EXPIRED" && (!o.expiresAt || new Date(o.expiresAt) > now)) {
+      activePending += 1;
+    }
+    if (o.dispute?.raised && o.dispute?.status === "OPEN") {
+      disputedOpen += 1;
+    }
+  }
+
+  const orderMap = new Map(recentOrders.map((o) => [o.upaytr, o]));
+  const liveSessions = recentClients.map((c) => {
+    const ord = orderMap.get(c.upaytr);
+    return {
+      upaytr: c.upaytr,
+      order: c.order || ord?.order || "",
+      amount: ord?.amount || 0,
+      orderStatus: ord ? (ord.isPaid ? "PAID" : ord.status || "PENDING") : "ACTIVE",
+      ip: c.ip,
+      city: c.location?.city || "Unknown",
+      country: c.location?.country || "Unknown",
+      isp: c.network?.isp || c.location?.isp || "Unknown",
+      isProxy: Boolean(c.network?.isProxy),
+      device: `${c.device?.brand !== "Unknown" ? c.device?.brand + " " : ""}${c.device?.model !== "Unknown" ? c.device?.model : c.device?.type || "Device"}`.trim(),
+      os: `${c.os?.name || "Unknown"}${c.os?.version ? " " + c.os.version : ""}`,
+      browser: `${c.browser?.name || "Unknown"}`,
+      screen: c.screen?.width && c.screen?.height ? `${c.screen.width}×${c.screen.height}` : "",
+      networkType: c.network?.effectiveType && c.network.effectiveType !== "Unknown" ? c.network.effectiveType : "",
+      visitCount: c.environment?.visitCount || 1,
+      lastAction: Array.isArray(c.interactions) && c.interactions.length ? c.interactions[c.interactions.length - 1].action : "CHECKOUT_OPENED",
+      lastSeenAt: c.environment?.lastSeenAt || c.updatedAt || c.createdAt
+    };
+  });
+
+  return {
+    status: true,
+    serverTime: now.toISOString(),
+    wallet: Number((freshUser?.wallet || 0).toFixed(2)),
+    metrics: {
+      paidToday,
+      todayVolume: Number(todayVolume.toFixed(2)),
+      activePending,
+      disputedOpen,
+      activeClients: liveSessions.filter((s) => s.lastSeenAt && Date.now() - new Date(s.lastSeenAt).getTime() < 5 * 60 * 1000).length
+    },
+    recentOrders,
+    liveSessions
+  };
+};
+
+export const getLiveMonitorSnapshot = async (req, res) => {
+  try {
+    const snapshot = await buildLiveSnapshot(req.user);
+    return res.json(snapshot);
+  } catch (e) {
+    return res.status(500).json({ status: false, message: "Live monitor unavailable" });
+  }
+};
+
+export const streamLiveMonitor = async (req, res) => {
+  res.setHeader("Content-Type", "text/event-stream");
+  res.setHeader("Cache-Control", "no-cache, no-transform");
+  res.setHeader("Connection", "keep-alive");
+  res.setHeader("X-Accel-Buffering", "no");
+  if (typeof res.flushHeaders === "function") res.flushHeaders();
+
+  let closed = false;
+  const startedAt = Date.now();
+  const MAX_STREAM_MS = 25000; // Safe for Vercel serverless; browser EventSource auto-reconnects seamlessly
+
+  const pushSnapshot = async () => {
+    if (closed) return;
+    try {
+      const snap = await buildLiveSnapshot(req.user);
+      if (!closed) {
+        res.write(`event: snapshot
+data: ${JSON.stringify(snap)}
+
+`);
+      }
+    } catch {
+      // Ignore transient DB tick error
+    }
+    if (!closed && Date.now() - startedAt >= MAX_STREAM_MS) {
+      closed = true;
+      clearInterval(timer);
+      res.end();
     }
   };
 
-  res.render("transactioninfo", {
-    amount: order.amount,
-    order: order.order,
-    utr: order.utr || "N/A",
-    payment_date: order.paymentDate ? order.paymentDate.toLocaleString() : "Pending",
-    created_at: order.created_at.toLocaleString(),
-    customerName: order.customerName,
-    customerEmail: order.customerEmail,
-    customerPhone: order.customerPhone,
-    timezone: clientInfo.location.timezone,
-    merchant: order.company,
-    upi: order.paytm?.UPI || "",
-    ip: clientInfo.ip,
-    deviceType: clientInfo.device.type,
-    deviceBrand: clientInfo.device.brand,
-    deviceModel: clientInfo.device.model,
-    osName: clientInfo.os.name,
-    osVersion: clientInfo.os.version,
-    browserName: clientInfo.browser.name,
-    browserVersion: clientInfo.browser.version,
-    isp: clientInfo.location.isp,
-    country: clientInfo.location.country,
-    region: clientInfo.location.region,
-    upaytr,
-    zip: clientInfo.location.zip,
-    city: clientInfo.location.city,
-    lat: clientInfo.location.latitude,
-    longt: clientInfo.location.longitude
+  await pushSnapshot();
+  const timer = setInterval(pushSnapshot, 3500);
+
+  req.on("close", () => {
+    closed = true;
+    clearInterval(timer);
   });
 };
 

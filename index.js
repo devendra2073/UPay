@@ -1,6 +1,5 @@
 import express from "express";
 import dot from "dotenv";
-import fs from "fs";
 import cloudinary from "cloudinary";
 import mongoose from "mongoose";
 import path from "path";
@@ -10,6 +9,12 @@ import userRouter from "./routes/user.routes.js";
 import cookieParser from "cookie-parser";
 import payrouter from "./routes/pay.routes.js";
 import { createUpiIntent } from "./controllers/pay.controller.js";
+import {
+  securityHeaders,
+  createRateLimiter,
+  getTrustedBaseUrl,
+  extractClientIp
+} from "./utils/security.js";
 
 dot.config();
 const PORT = process.env.PORT || 3000;
@@ -26,7 +31,15 @@ if (URI) {
 }
 
 const app = express();
-app.use(cors());
+app.disable("x-powered-by");
+app.set("trust proxy", 1);
+app.use(securityHeaders);
+app.use(
+  cors({
+    origin: true,
+    credentials: true
+  })
+);
 app.use(cookieParser());
 // Allow up to 12MB JSON payloads for base64 dispute screenshots & merchant logo uploads
 app.use(express.json({ limit: "12mb" }));
@@ -37,14 +50,14 @@ app.set("views", path.join(import.meta.dirname, "views"));
 
 // Dynamic SEO Routes for Google & Meta Crawlers
 app.get("/robots.txt", (req, res) => {
-  const host = `${req.protocol}://${req.get("host") || "u-pay-seven.vercel.app"}`;
+  const host = getTrustedBaseUrl(req);
   res.type("text/plain").send(
-    `User-agent: *\nAllow: /\nAllow: /pay/\nAllow: /documentation.html\nAllow: /privacy.html\nAllow: /termsOfservices.html\nDisallow: /user/dashboard/api/\nSitemap: ${host}/sitemap.xml\n`
+    `User-agent: *\nAllow: /\nAllow: /pay/\nAllow: /documentation.html\nAllow: /privacy.html\nAllow: /termsOfservices.html\nDisallow: /user/dashboard/\nSitemap: ${host}/sitemap.xml\n`
   );
 });
 
 app.get("/sitemap.xml", (req, res) => {
-  const host = `${req.protocol}://${req.get("host") || "u-pay-seven.vercel.app"}`;
+  const host = getTrustedBaseUrl(req);
   const now = new Date().toISOString();
   res.type("application/xml").send(`<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
@@ -81,17 +94,15 @@ app.get("/sitemap.xml", (req, res) => {
 </urlset>`);
 });
 
-app.post("/api/payments/create-upi-intent", createUpiIntent);
+const intentLimiter = createRateLimiter({ windowMs: 60_000, max: 40, keyPrefix: "upi-intent" });
+app.post("/api/payments/create-upi-intent", intentLimiter, createUpiIntent);
 app.use("/api", apirouter);
 app.use("/pay", payrouter);
 app.use("/user", userRouter);
 
-app.get("/*path", async (req, res) => {
-  const info = `${req.method} ${req.path} : ${req.ip} : ${new Date().toLocaleString()}\n`;
-  fs.appendFile("system.log", info, (e) => {
-    if (e) console.log("Error in log");
-  });
-  res.status(403).render("403", { ip: req.ip });
+app.get("/*path", (req, res) => {
+  const ip = extractClientIp(req);
+  res.status(403).render("403", { ip });
 });
 
 app.listen(PORT, "0.0.0.0", () => {

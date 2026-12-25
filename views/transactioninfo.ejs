@@ -1,831 +1,633 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>UPay | Transaction & Audit Details</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <%- include('partials/seo', {
+        pageTitle: 'Payment Audit & Telemetry • UPay 2.0',
+        pageDesc: 'Detailed real-time payment audit trail, client network intelligence, device telemetry, and lifecycle timeline.',
+        canonicalUrl: 'https://u-pay-seven.vercel.app/user/dashboard',
+        robotsMeta: 'noindex, nofollow'
+    }) %>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
 
-    <!-- Primary Google & Meta SEO Tags -->
-    <meta name="description" content="UPay — UPay 2.0 Direct-to-Account UPI Payment Gateway for Indian Businesses. 0% transaction fees, 7+ customizable checkout themes, dynamic UPI QR intents, and real-time HMAC webhooks.">
-    <meta name="keywords" content="UPay, UPI payment gateway, UPay 2.0 checkout UI, zero fee UPI gateway, dynamic QR API, Paytm business webhook, instant settlement India">
-    <meta name="author" content="UPay Fintech Technologies">
-    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
-    <meta name="theme-color" content="#5f259f">
-    <link rel="canonical" href="https://u-pay-seven.vercel.app/">
-    <link rel="manifest" href="/site.webmanifest">
-    <link rel="icon" type="image/x-icon" href="/favicon.ico">
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-    <!-- Meta Open Graph -->
-    <meta property="og:type" content="website">
-    <meta property="og:site_name" content="UPay Payment Gateway">
-    <meta property="og:title" content="UPay — UPay 2.0-Style Direct UPI Payment Gateway (0% Fees)">
-    <meta property="og:description" content="Route instant UPI payments directly into your verified bank account with UPay 2.0-inspired checkout themes, promo coupons, split bill, and signed HMAC webhooks.">
-    <meta property="og:url" content="https://u-pay-seven.vercel.app/">
-    <meta property="og:image" content="https://u-pay-seven.vercel.app/upay.png">
-    <meta property="og:locale" content="en_IN">
-    <!-- Twitter Card -->
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="UPay — Direct UPI Payment Gateway for Builders">
-    <meta name="twitter:description" content="Accept UPI with zero middleman fees, 7+ themes, custom theme studio, and real-time webhooks.">
-    <meta name="twitter:image" content="https://u-pay-seven.vercel.app/upay.png">
-    <!-- JSON-LD Structured Data -->
-    <script type="application/ld+json">
-    {
-      "@context": "https://schema.org",
-      "@type": "FinancialService",
-      "name": "UPay",
-      "url": "https://u-pay-seven.vercel.app/",
-      "logo": "https://u-pay-seven.vercel.app/upay.png",
-      "description": "Direct-to-Account UPI Payment Gateway with UPay 2.0 UI, 7+ Checkout Themes, and Instant Settlement.",
-      "areaServed": "IN",
-      "currenciesAccepted": "INR",
-      "paymentAccepted": "UPI, UPay 2.0, Google Pay, Paytm, BHIM"
-    }
-    </script>
-    <script src="/js/money-loader.js"></script>
-
-  <!-- Tailwind CSS CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Google Fonts: Inter -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-  <!-- Lucide Icons -->
-  <script src="https://unpkg.com/lucide@latest"></script>
-  
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'sans-serif'],
-            mono: ['JetBrains Mono', 'monospace'],
-          },
-          colors: {
-            upay: {
-              50: '#eef2ff',
-              100: '#e0e7ff',
-              500: '#6366f1',
-              600: '#4f46e5',
-              700: '#4338ca',
-              accent: '#8b5cf6',
-              emerald: '#10b981',
-              dark: '#0b0f19',
-              card: '#111827',
-              border: '#1f293d',
-            }
-          }
+        :root {
+            --fin-navy: #0A1128;
+            --fin-navy-soft: #162044;
+            --fin-blue: #0760F0;
+            --fin-blue-hover: #1D4ED8;
+            --fin-canvas: #F4F6FA;
+            --fin-surface: #FFFFFF;
+            --fin-border: #E2E8F0;
+            --fin-text: #0F172A;
+            --fin-muted: #64748B;
         }
-      }
-    }
-  </script>
-  <style>
-    ::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
-    }
-    ::-webkit-scrollbar-track {
-      background: #0b0f19;
-    }
-    ::-webkit-scrollbar-thumb {
-      background: #27354f;
-      border-radius: 4px;
-    }
-    ::-webkit-scrollbar-thumb:hover {
-      background: #3b4d6e;
-    }
-    @media print {
-      .no-print {
-        display: none !important;
-      }
-      body {
-        background-color: white !important;
-        color: black !important;
-      }
-      .print-border {
-        border: 1px solid #e5e7eb !important;
-      }
-    }
-  </style>
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background-color: var(--fin-canvas);
+            color: var(--fin-text);
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .mono { font-family: 'JetBrains Mono', monospace; }
+        .tabular { font-variant-numeric: tabular-nums; }
+
+        .audit-card {
+            background: var(--fin-surface);
+            border: 1px solid var(--fin-border);
+            border-radius: 10px;
+            box-shadow: 0 1px 2px rgba(10, 17, 40, 0.04);
+        }
+
+        .audit-card-header {
+            padding: 14px 18px;
+            border-bottom: 1px solid #EEF2F7;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .kv-row {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 14px;
+            padding: 9px 0;
+            border-bottom: 1px dashed #EEF2F7;
+            font-size: 12.5px;
+        }
+        .kv-row:last-child { border-bottom: none; }
+        .kv-label { color: var(--fin-muted); font-weight: 500; flex-shrink: 0; }
+        .kv-val { color: var(--fin-text); font-weight: 600; text-align: right; word-break: break-word; }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 3px 9px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.02em;
+        }
+        .badge-paid { background: #DCFCE7; color: #15803D; border: 1px solid #BBF7D0; }
+        .badge-pending { background: #FEF3C7; color: #B45309; border: 1px solid #FDE68A; }
+        .badge-failed { background: #FEE2E2; color: #B91C1C; border: 1px solid #FECACA; }
+        .badge-blue { background: #EFF6FF; color: #1D4ED8; border: 1px solid #BFDBFE; }
+        .badge-neutral { background: #F1F5F9; color: #475569; border: 1px solid #E2E8F0; }
+
+        .spin { animation: auditSpin 0.8s linear infinite; }
+        @keyframes auditSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+        @media print {
+            .no-print { display: none !important; }
+            body { background: #fff; }
+            .audit-card { box-shadow: none; break-inside: avoid; }
+        }
+    </style>
 </head>
-<body class="bg-[#090d16] text-slate-100 font-sans antialiased selection:bg-indigo-500 selection:text-white min-h-screen flex flex-col justify-between">
+<body class="min-h-screen pb-12">
 
-  <!-- Toast Notification Container -->
-  <div id="toast" class="fixed bottom-6 right-6 z-50 transform translate-y-16 opacity-0 transition-all duration-300 pointer-events-none flex items-center gap-2.5 bg-slate-900/95 border border-indigo-500/40 text-slate-100 text-sm px-4 py-3 rounded-xl shadow-2xl backdrop-blur-md">
-    <i data-lucide="check-circle" class="w-4 h-4 text-emerald-400"></i>
-    <span id="toast-message" class="font-medium">Copied to clipboard</span>
-  </div>
-
-  <!-- Navigation Bar -->
-  <header class="border-b border-slate-800/80 bg-[#0c1220]/70 backdrop-blur-xl sticky top-0 z-40">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-      <!-- Logo & Status -->
-      <div class="flex items-center gap-3 sm:gap-4">
-        <a href="#" class="flex items-center gap-2.5 group">
-          <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-600 via-violet-600 to-emerald-400 p-[1.5px] shadow-lg shadow-indigo-500/20 group-hover:scale-105 transition-transform duration-200">
-            <div class="w-full h-full bg-[#0d1322] rounded-[10px] flex items-center justify-center">
-              <span class="text-transparent bg-clip-text bg-gradient-to-tr from-indigo-400 to-emerald-300 font-extrabold text-base tracking-tight">UP</span>
+    <!-- Deep Navy Fintech Top Bar -->
+    <header class="bg-[#0A1128] text-white border-b border-white/10 sticky top-0 z-40">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+                <a href="/user/dashboard#history" class="no-print inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-white/10 hover:bg-white/15 text-xs font-semibold text-slate-200 transition">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
+                    <span>Dashboard</span>
+                </a>
+                <div class="h-5 w-px bg-white/15 hidden sm:block"></div>
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2">
+                        <span class="text-sm font-extrabold tracking-tight text-white">Payment Audit</span>
+                        <span id="hdr-order" class="mono text-xs font-semibold px-2 py-0.5 rounded bg-[#0760F0]/30 border border-[#0760F0]/60 text-blue-200 truncate"></span>
+                        <span id="hdr-status-pill" class="badge badge-neutral">LOADING</span>
+                    </div>
+                    <p class="text-[11px] text-slate-400 mono truncate mt-0.5">Ref: <span id="hdr-upaytr"><%= upaytr %></span></p>
+                </div>
             </div>
-          </div>
-          <div class="flex flex-col">
-            <div class="flex items-center gap-1.5">
-              <span class="text-base font-bold tracking-tight text-white">UPay</span>
-              <span class="text-[10px] px-1.5 py-0.5 rounded-full font-mono uppercase bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">Audit</span>
-            </div>
-            <span class="text-[10px] text-slate-400 -mt-1 hidden sm:inline">Transaction Telemetry</span>
-          </div>
-        </a>
 
-        <div class="h-5 w-[1px] bg-slate-800 mx-1 hidden sm:block"></div>
-
-        <div class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-          <span id="nav-payment-status">Payment Settled</span>
-        </div>
-      </div>
-
-      <!-- Quick Action Buttons -->
-      <div class="flex items-center gap-2 sm:gap-3 no-print">
-        <button onclick="copyCurrentUrl()" class="p-2 sm:px-3 sm:py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white bg-slate-800/60 hover:bg-slate-800 border border-slate-700/60 transition-all flex items-center gap-1.5" title="Share / Copy Link">
-          <i data-lucide="share-2" class="w-3.5 h-3.5 text-slate-400"></i>
-          <span class="hidden md:inline">Share</span>
-        </button>
-
-        <button onclick="window.print()" class="p-2 sm:px-3 sm:py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white bg-slate-800/60 hover:bg-slate-800 border border-slate-700/60 transition-all flex items-center gap-1.5" title="Print Receipt">
-          <i data-lucide="printer" class="w-3.5 h-3.5 text-slate-400"></i>
-          <span class="hidden md:inline">Print Receipt</span>
-        </button>
-
-        <button onclick="toggleJsonModal(true)" class="p-2 sm:px-3 sm:py-1.5 rounded-lg text-xs font-medium text-indigo-300 hover:text-white bg-indigo-950/40 hover:bg-indigo-900/50 border border-indigo-500/30 transition-all flex items-center gap-1.5">
-          <i data-lucide="code-2" class="w-3.5 h-3.5 text-indigo-400"></i>
-          <span class="hidden sm:inline">Raw Payload</span>
-        </button>
-      </div>
-    </div>
-  </header>
-
-  <!-- Main Container -->
-  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 flex-1 w-full">
-
-    <!-- Top Banner: Transaction Summary Card -->
-    <section class="relative overflow-hidden rounded-2xl bg-gradient-to-r from-slate-900 via-[#0e1628] to-[#12112b] border border-slate-800 p-5 sm:p-7 shadow-xl shadow-black/40">
-      <div class="absolute -right-16 -top-16 w-56 h-56 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none"></div>
-      <div class="absolute right-1/3 -bottom-16 w-48 h-48 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none"></div>
-
-      <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-        <div>
-          <div class="flex flex-wrap items-center gap-2 mb-2">
-            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 inline-flex items-center gap-1.5">
-              <i data-lucide="check" class="w-3 h-3"></i> <span id="summary-status">Payment Successful</span>
-            </span>
-            <span class="text-xs text-slate-400 flex items-center gap-1 font-mono">
-              <i data-lucide="calendar" class="w-3 h-3 text-slate-500"></i> <span id="summary-date">Loading...</span>
-            </span>
-          </div>
-
-          <div class="flex items-baseline gap-3">
-            <h1 class="text-3xl sm:text-4xl font-extrabold text-white tracking-tight font-sans" id="summary-amount">
-              ₹0<span class="text-lg text-slate-400 font-normal">.00</span>
-            </h1>
-            <span class="text-xs font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700" id="summary-currency">INR</span>
-          </div>
-
-          <p class="text-xs text-slate-400 mt-1 flex items-center gap-1">
-            Order Reference: <span class="text-slate-200 font-mono font-medium" id="summary-order-id">ORD-XXXXXXXXXX</span>
-            <button id="btn-copy-order-id" class="hover:text-indigo-400 ml-1" title="Copy Order ID">
-              <i data-lucide="copy" class="w-3.5 h-3.5"></i>
-            </button>
-          </p>
-        </div>
-
-        <!-- Badges & Quick Stats -->
-        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 border-t md:border-t-0 md:border-l border-slate-800/80 pt-4 md:pt-0 md:pl-6 text-left">
-          <div class="bg-slate-900/60 p-3 rounded-xl border border-slate-800">
-            <p class="text-[11px] text-slate-400 uppercase tracking-wider font-semibold">Payment Mode</p>
-            <p class="text-sm font-semibold text-slate-100 flex items-center gap-1.5 mt-0.5">
-              <i data-lucide="smartphone" class="w-4 h-4 text-indigo-400"></i> <span id="quick-payment-mode">UPI</span>
-            </p>
-          </div>
-          <div class="bg-slate-900/60 p-3 rounded-xl border border-slate-800">
-            <p class="text-[11px] text-slate-400 uppercase tracking-wider font-semibold">Gateway Latency</p>
-            <p class="text-sm font-semibold text-emerald-400 flex items-center gap-1.5 mt-0.5">
-              <i data-lucide="zap" class="w-4 h-4 text-emerald-400"></i> <span id="quick-latency">184 ms</span>
-            </p>
-          </div>
-          <div class="bg-slate-900/60 p-3 rounded-xl border border-slate-800 col-span-2 sm:col-span-1">
-            <p class="text-[11px] text-slate-400 uppercase tracking-wider font-semibold">Risk Score</p>
-            <p class="text-sm font-semibold text-emerald-400 flex items-center gap-1.5 mt-0.5">
-              <i data-lucide="shield-check" class="w-4 h-4 text-emerald-400"></i> <span id="quick-risk-score">99/100 (Safe)</span>
-            </p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Main Content 2-Column Grid -->
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-
-      <!-- LEFT COLUMN: Payment Info & Audit Timeline (7 cols) -->
-      <div class="lg:col-span-7 space-y-6">
-
-        <!-- Payment Info Section -->
-        <section class="bg-slate-900/70 border border-slate-800/90 rounded-2xl p-5 sm:p-6 backdrop-blur-sm shadow-md">
-          <div class="flex items-center justify-between pb-4 border-b border-slate-800/80 mb-5">
-            <div class="flex items-center gap-2.5">
-              <div class="p-2 rounded-lg bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
-                <i data-lucide="credit-card" class="w-4 h-4"></i>
-              </div>
-              <h2 class="text-base font-semibold text-white">Payment Information</h2>
-            </div>
-            <span class="text-xs font-mono text-slate-400 bg-slate-800/70 px-2 py-1 rounded border border-slate-700/50" id="pg-id">PG_ID: UP-9921</span>
-          </div>
-
-          <!-- Key Identifiers Grid (UTR, Upay Txn ID) -->
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 mb-5">
-            <!-- UTR -->
-            <div class="p-3.5 rounded-xl bg-slate-950/60 border border-slate-800 hover:border-slate-700/80 transition-colors">
-              <div class="flex items-center justify-between text-xs text-slate-400 mb-1">
-                <span>Bank UTR Number</span>
-                <span class="text-[10px] text-emerald-400 bg-emerald-500/10 px-1.5 py-0.2 rounded font-mono">Verified</span>
-              </div>
-              <div class="flex items-center justify-between">
-                <span class="font-mono text-sm font-semibold text-slate-100 select-all tracking-wide" id="val-utr">--</span>
-                <button id="btn-copy-utr" class="p-1.5 text-slate-400 hover:text-indigo-400 hover:bg-slate-800 rounded-md transition-colors" title="Copy UTR">
-                  <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+            <div class="no-print flex items-center gap-2">
+                <button id="live-sync-toggle" onclick="AuditUI.toggleLiveSync()" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-xs font-semibold cursor-pointer">
+                    <span id="live-sync-dot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                    <span id="live-sync-label">Live Sync</span>
                 </button>
-              </div>
-            </div>
-
-            <!-- Upay Transaction ID -->
-            <div class="p-3.5 rounded-xl bg-slate-950/60 border border-slate-800 hover:border-slate-700/80 transition-colors">
-              <div class="flex items-center justify-between text-xs text-slate-400 mb-1">
-                <span>UPay Transaction ID</span>
-                <span class="text-[10px] text-indigo-400 bg-indigo-500/10 px-1.5 py-0.2 rounded font-mono">Unique</span>
-              </div>
-              <div class="flex items-center justify-between">
-                <span class="font-mono text-sm font-semibold text-slate-100 select-all tracking-wide" id="val-upay-txn-id">--</span>
-                <button id="btn-copy-upay-txn-id" class="p-1.5 text-slate-400 hover:text-indigo-400 hover:bg-slate-800 rounded-md transition-colors" title="Copy Upay ID">
-                  <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                <button onclick="AuditUI.refresh(true)" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-white/10 hover:bg-white/15 text-xs font-semibold text-white cursor-pointer">
+                    <svg id="refresh-icon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                    <span>Refresh</span>
                 </button>
-              </div>
-            </div>
-          </div>
-
-          <!-- Customer & Detailed Metadata list -->
-          <div class="divide-y divide-slate-800/80 text-sm">
-            <div class="py-3 flex items-center justify-between">
-              <span class="text-slate-400 flex items-center gap-2">
-                <i data-lucide="user" class="w-3.5 h-3.5 text-slate-500"></i> Customer Name
-              </span>
-              <span class="font-medium text-slate-100" id="val-customer-name">--</span>
-            </div>
-
-            <div class="py-3 flex items-center justify-between">
-              <span class="text-slate-400 flex items-center gap-2">
-                <i data-lucide="mail" class="w-3.5 h-3.5 text-slate-500"></i> Email Address
-              </span>
-              <div class="flex items-center gap-1.5">
-                <span class="font-medium text-slate-200 font-mono text-xs" id="val-customer-email">--</span>
-                <button id="btn-copy-email" class="text-slate-400 hover:text-indigo-400">
-                  <i data-lucide="copy" class="w-3 h-3"></i>
+                <button onclick="AuditUI.openJsonModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-white/10 hover:bg-white/15 text-xs font-semibold text-white cursor-pointer">
+                    <span>Raw JSON</span>
                 </button>
-              </div>
+                <button onclick="window.print()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#0760F0] hover:bg-[#1D4ED8] text-xs font-semibold text-white cursor-pointer">
+                    <span>Print</span>
+                </button>
             </div>
-
-            <div class="py-3 flex items-center justify-between">
-              <span class="text-slate-400 flex items-center gap-2">
-                <i data-lucide="phone" class="w-3.5 h-3.5 text-slate-500"></i> Phone Number
-              </span>
-              <span class="font-mono text-slate-200 text-xs" id="val-customer-phone">--</span>
-            </div>
-
-            <div class="py-3 flex items-center justify-between">
-              <span class="text-slate-400 flex items-center gap-2">
-                <i data-lucide="hash" class="w-3.5 h-3.5 text-slate-500"></i> Merchant Order ID
-              </span>
-              <span class="font-mono text-slate-200 text-xs" id="val-order-id">--</span>
-            </div>
-
-            <div class="py-3 flex items-center justify-between">
-              <span class="text-slate-400 flex items-center gap-2">
-                <i data-lucide="clock" class="w-3.5 h-3.5 text-slate-500"></i> Payment Date & Time
-              </span>
-              <span class="text-slate-200 font-mono text-xs" id="val-payment-date">--</span>
-            </div>
-
-            <div class="py-3 flex items-center justify-between">
-              <span class="text-slate-400 flex items-center gap-2">
-                <i data-lucide="building" class="w-3.5 h-3.5 text-slate-500"></i> Settlement Destination
-              </span>
-              <span class="text-slate-200 text-xs flex items-center gap-1.5" id="val-settlement-dest">
-                <span class="w-2 h-2 rounded-full bg-emerald-400"></span> HDFC Bank •••• 9104
-              </span>
-            </div>
-          </div>
-        </section>
-
-        <!-- Audit & Processing Timeline Section -->
-        <section class="bg-slate-900/70 border border-slate-800/90 rounded-2xl p-5 sm:p-6 backdrop-blur-sm shadow-md">
-          <div class="flex items-center justify-between pb-4 border-b border-slate-800/80 mb-5">
-            <div class="flex items-center gap-2.5">
-              <div class="p-2 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                <i data-lucide="git-commit" class="w-4 h-4"></i>
-              </div>
-              <h2 class="text-base font-semibold text-white">Audit & Lifecycle Logs</h2>
-            </div>
-            <span class="text-xs text-slate-400" id="val-timeline-count">4 Events</span>
-          </div>
-
-          <div id="timeline-container" class="relative pl-6 space-y-6 before:absolute before:left-2 before:top-2 before:bottom-2 before:w-0.5 before:bg-slate-800">
-            <!-- Timeline items rendered dynamically by JS -->
-          </div>
-        </section>
-
-      </div>
-
-      <!-- RIGHT COLUMN: Client Telemetry & Geolocation (5 cols) -->
-      <div class="lg:col-span-5 space-y-6">
-
-        <!-- Client & Device Section -->
-        <section class="bg-slate-900/70 border border-slate-800/90 rounded-2xl p-5 sm:p-6 backdrop-blur-sm shadow-md">
-          <div class="flex items-center justify-between pb-4 border-b border-slate-800/80 mb-5">
-            <div class="flex items-center gap-2.5">
-              <div class="p-2 rounded-lg bg-violet-500/10 text-violet-400 border border-violet-500/20">
-                <i data-lucide="cpu" class="w-4 h-4"></i>
-              </div>
-              <h2 class="text-base font-semibold text-white">Client & Device Telemetry</h2>
-            </div>
-            <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-violet-500/10 text-violet-300 border border-violet-500/20" id="val-tls-badge">Verified TLS</span>
-          </div>
-
-          <!-- IP Badge Card -->
-          <div class="p-3.5 rounded-xl bg-slate-950/70 border border-slate-800 flex items-center justify-between mb-4">
-            <div class="flex items-center gap-3">
-              <div class="p-2 rounded-lg bg-slate-800/80 text-indigo-400">
-                <i data-lucide="globe" class="w-4 h-4"></i>
-              </div>
-              <div>
-                <p class="text-[11px] text-slate-400 uppercase font-mono">IPv4 Address</p>
-                <p class="text-sm font-semibold font-mono text-slate-100" id="val-client-ip">--</p>
-              </div>
-            </div>
-            <button id="btn-copy-ip" class="p-1.5 text-slate-400 hover:text-indigo-400 hover:bg-slate-800 rounded-md transition-colors" title="Copy IP">
-              <i data-lucide="copy" class="w-3.5 h-3.5"></i>
-            </button>
-          </div>
-
-          <!-- Device Specs Grid -->
-          <div class="grid grid-cols-2 gap-3 mb-4">
-            <div class="p-3 rounded-xl bg-slate-950/40 border border-slate-800/70">
-              <span class="text-[11px] text-slate-400 flex items-center gap-1.5 mb-1">
-                <i data-lucide="smartphone" class="w-3.5 h-3.5 text-slate-500"></i> Device
-              </span>
-              <p class="text-xs font-semibold text-slate-200" id="val-device-brand-model">--</p>
-              <p class="text-[10px] text-slate-400 uppercase font-mono mt-0.5" id="val-device-type">Type: --</p>
-            </div>
-
-            <div class="p-3 rounded-xl bg-slate-950/40 border border-slate-800/70">
-              <span class="text-[11px] text-slate-400 flex items-center gap-1.5 mb-1">
-                <i data-lucide="layers" class="w-3.5 h-3.5 text-slate-500"></i> Operating System
-              </span>
-              <p class="text-xs font-semibold text-slate-200" id="val-device-os">--</p>
-              <p class="text-[10px] text-emerald-400 font-mono mt-0.5">Compatible</p>
-            </div>
-
-            <div class="p-3 rounded-xl bg-slate-950/40 border border-slate-800/70">
-              <span class="text-[11px] text-slate-400 flex items-center gap-1.5 mb-1">
-                <i data-lucide="compass" class="w-3.5 h-3.5 text-slate-500"></i> Browser
-              </span>
-              <p class="text-xs font-semibold text-slate-200" id="val-browser-name">--</p>
-              <p class="text-[10px] text-slate-400 font-mono truncate" id="val-browser-version" title="--">--</p>
-            </div>
-
-            <div class="p-3 rounded-xl bg-slate-950/40 border border-slate-800/70">
-              <span class="text-[11px] text-slate-400 flex items-center gap-1.5 mb-1">
-                <i data-lucide="wifi" class="w-3.5 h-3.5 text-slate-500"></i> Network / ISP
-              </span>
-              <p class="text-xs font-semibold text-slate-200 truncate" id="val-isp-name" title="--">--</p>
-              <p class="text-[10px] text-slate-400 font-mono mt-0.5" id="val-network-type">Cellular / Broadband</p>
-            </div>
-          </div>
-
-          <!-- Extra Security telemetry -->
-          <div class="border-t border-slate-800/80 pt-3 flex items-center justify-between text-xs text-slate-400">
-            <span class="flex items-center gap-1.5">
-              <i data-lucide="shield" class="w-3.5 h-3.5 text-emerald-400"></i> Device Fingerprint
-            </span>
-            <span class="font-mono text-slate-300" id="val-fingerprint">--</span>
-          </div>
-        </section>
-
-        <!-- Location & Geolocation Section -->
-        <section class="bg-slate-900/70 border border-slate-800/90 rounded-2xl p-5 sm:p-6 backdrop-blur-sm shadow-md">
-          <div class="flex items-center justify-between pb-4 border-b border-slate-800/80 mb-4">
-            <div class="flex items-center gap-2.5">
-              <div class="p-2 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                <i data-lucide="map-pin" class="w-4 h-4"></i>
-              </div>
-              <h2 class="text-base font-semibold text-white">Geolocation & Origin</h2>
-            </div>
-            <span class="text-xs font-mono text-slate-400" id="val-location-timezone-header">--</span>
-          </div>
-
-          <!-- Visual Map Pin Widget -->
-          <div class="relative w-full h-36 rounded-xl overflow-hidden border border-slate-800 bg-[#090e18] mb-4 flex items-center justify-center group">
-            <div class="absolute inset-0 bg-[linear-gradient(to_right,#1f293715_1px,transparent_1px),linear-gradient(to_bottom,#1f293715_1px,transparent_1px)] bg-[size:16px_16px]"></div>
-            <div class="absolute w-28 h-28 bg-indigo-500/20 rounded-full blur-xl pointer-events-none"></div>
-            <div class="absolute w-20 h-20 rounded-full border border-indigo-500/20 animate-ping"></div>
-            <div class="absolute w-12 h-12 rounded-full border border-emerald-500/30"></div>
-
-            <div class="relative z-10 flex flex-col items-center">
-              <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-indigo-600 to-emerald-400 p-0.5 shadow-lg shadow-indigo-500/40 flex items-center justify-center text-white">
-                <i data-lucide="map-pin" class="w-4 h-4 fill-white"></i>
-              </div>
-              <div class="mt-1.5 px-2 py-0.5 rounded-full bg-slate-900/90 border border-slate-700 text-[10px] font-mono text-emerald-300 font-medium" id="val-map-badge">
-                Pune, India
-              </div>
-            </div>
-
-            <!-- Coordinate float badge -->
-            <div class="absolute bottom-2 left-2 text-[10px] font-mono text-slate-400 bg-slate-900/80 px-2 py-0.5 rounded border border-slate-800" id="val-map-coords">
-              <%=lat%>° N, <%=longt%>° E
-            </div>
-            
-            <!-- Google Maps External Link button -->
-            <a id="link-external-map" href="https://www.google.com/maps/search/?api=1&query=<%=lat%>,<%=longt%>" target="_blank" rel="noopener noreferrer" class="absolute bottom-2 right-2 text-[10px] font-medium text-indigo-400 hover:text-indigo-300 bg-slate-900/90 hover:bg-slate-800 px-2 py-0.5 rounded border border-slate-800 flex items-center gap-1 transition-colors">
-              Open Map <i data-lucide="external-link" class="w-2.5 h-2.5"></i>
-            </a>
-          </div>
-
-          <!-- Geolocation Detailed Data -->
-          <div class="grid grid-cols-2 gap-y-3 gap-x-4 text-xs">
-            <div>
-              <span class="text-slate-400 block text-[11px]">City & Zipcode</span>
-              <p class="font-medium text-slate-200 mt-0.5" id="val-location-city-zip">--</p>
-            </div>
-
-            <div>
-              <span class="text-slate-400 block text-[11px]">Region & State</span>
-              <p class="font-medium text-slate-200 mt-0.5" id="val-location-region">--</p>
-            </div>
-
-            <div>
-              <span class="text-slate-400 block text-[11px]">Country</span>
-              <p class="font-medium text-slate-200 mt-0.5 flex items-center gap-1.5" id="val-location-country">
-                🇮🇳 India
-              </p>
-            </div>
-
-            <div>
-              <span class="text-slate-400 block text-[11px]">Timezone</span>
-              <p class="font-mono text-slate-200 mt-0.5" id="val-location-timezone">--</p>
-            </div>
-          </div>
-        </section>
-
-      </div>
-    </div>
-  </main>
-
-  <!-- Footer with Compliance & Support -->
-  <footer class="border-t border-slate-800/80 bg-[#090d16] py-6 mt-8 no-print">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
-      <div class="flex items-center gap-2">
-        <span class="font-bold text-slate-200">UPay Payment Technologies</span>
-        <span>•</span>
-        <span>PCI-DSS Level 1 Certified</span>
-        <span>•</span>
-        <span>256-bit SSL Encrypted</span>
-      </div>
-      <div class="flex items-center gap-4 text-slate-400">
-        <button onclick="toggleJsonModal(true)" class="hover:text-indigo-400 transition-colors">Audit Payload</button>
-        <a href="#" class="hover:text-indigo-400 transition-colors">Support & Dispute</a>
-        <a href="#" class="hover:text-indigo-400 transition-colors">Privacy Policy</a>
-      </div>
-    </div>
-  </footer>
-
-  <!-- Raw JSON Payload Modal -->
-  <div id="jsonModal" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm hidden items-center justify-center p-4">
-    <div class="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-2xl max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
-      <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between bg-slate-950/60">
-        <div class="flex items-center gap-2">
-          <i data-lucide="terminal" class="w-4 h-4 text-indigo-400"></i>
-          <h3 class="text-sm font-semibold text-white font-mono">transaction_telemetry_payload.json</h3>
         </div>
-        <div class="flex items-center gap-2">
-          <button onclick="copyRawJson()" class="px-2.5 py-1 text-xs font-mono text-indigo-300 bg-indigo-950/60 hover:bg-indigo-900/80 border border-indigo-500/30 rounded-md transition-colors flex items-center gap-1">
-            <i data-lucide="copy" class="w-3 h-3"></i> Copy
-          </button>
-          <button onclick="toggleJsonModal(false)" class="p-1 rounded-md text-slate-400 hover:text-white hover:bg-slate-800 transition-colors">
-            <i data-lucide="x" class="w-4 h-4"></i>
-          </button>
-        </div>
-      </div>
-      <div class="p-4 overflow-y-auto font-mono text-xs text-indigo-200 bg-[#070b13] flex-1">
-        <pre id="jsonPayloadDisplay" class="whitespace-pre overflow-x-auto leading-relaxed"></pre>
-      </div>
-    </div>
-  </div>
+    </header>
 
-  <!-- JAVASCRIPT: DATA SOURCE & AUTO-POPULATION LOGIC -->
-  <script>
-    /**
-     * ========================================================
-     * 1. MASTER JSON DATA (सिर्फ यहाँ डेटा अपडेट करें)
-     * ========================================================
-     * आप चाहें तो इसे API fetch() रिस्पॉन्स से सीधे रिप्लेस कर सकते हैं।
-     */
-    const telemetryData = {
-      transaction: {
-        amount: <%=amount%>,
-        currency: "INR",
-        status: "Payment Recieved",
-        status_subtext: "Payment Successful",
-        utr: "<%=utr%>",
-        upay_transaction_id: "<%=upaytr%>",
-        order_id: "<%=order%>",
-        payment_date: "<%=payment_date%>",
-        payment_date_precise: "<%=created_at%>",
-        payment_mode: "UPI",
-        vpa_provider: "Paytm",
-        merchant_id: "<%=merchant%>",
-        pg_id: "Unavailable",
-        latency: "184 ms",
-        settlement_destination: "<%=upi%>"
-      },
-      customer: {
-        name: "<%=customerName%>",
-        email: "<%=customerEmail%>",
-        phone: "<%=customerPhone%>"
-      },
-      client: {
-        ip: "<%=ip%>",
-        device: {
-          type: "<%=deviceType%>",
-          brand: "<%=deviceBrand%>",
-          model: "<%=deviceModel%>"
-        },
-        os: {
-          name: "<%=osName%>",
-          version: "<%=osVersion%>"
-        },
-        browser:{
-          name: "<%=browserName%>",
-          version: "<%=browserVersion%>"
-        },
-        isp: "<%=isp%>",
-        network_type: "Cellular"
-      },
-      location: {
-        country: "<%=country%>",
-        country_flag: "🇮🇳",
-        region: "<%=region%>",
-        city: "<%=city%>",
-        zip: "<%=zip%>",
-        latitude: "<%=lat%>",
-        longitude: "<%=longt%>",
-        timezone: "<%=timezone%>"
-      },
-      security: {
-        risk_score: 99,
-        risk_label: "99/100 (Safe)",
-        tls_version: "TLS 1.3",
-        fingerprint: "dfp_92b8a74e1d3e"
-      },
-      timeline: [
-        {
-          title: "Webhook Delivered Successfully",
-          time: "13:41:23.010 IST",
-          description: "Dispatched HTTP 200 payload to merchant webhook endpoint.",
-          color: "emerald"
-        },
-        {
-          title: "Gateway Confirmed (UTR Issued)",
-          time: "13:41:22.091 IST",
-          description: "NPCI / Bank clearing authorized debit. UTR: 429281749201.",
-          color: "emerald"
-        },
-        {
-          title: "UPI Intent Prompted",
-          time: "13:41:15.302 IST",
-          description: "Redirected client app to UPay 2.0 UPI handle via deep link.",
-          color: "indigo"
-        },
-        {
-          title: "Session & Order Created",
-          time: "13:40:58.411 IST",
-          description: "Client checkout session initialized from IP 223.228.42.108.",
-          color: "slate"
-        }
-      ]
-    };
+    <main class="max-w-6xl mx-auto px-4 sm:px-6 pt-6 space-y-5">
 
-    /**
-     * ========================================================
-     * 2. AUTOMATIC POPULATION FUNCTION
-     * ========================================================
-     */
-    function populateDetails(data) {
-      if (!data) return;
-
-      // Top Header & Status
-      document.getElementById('nav-payment-status').textContent = data.transaction?.status || "Success";
-      document.getElementById('summary-status').textContent = data.transaction?.status_subtext || "Payment Successful";
-      document.getElementById('summary-date').textContent = data.transaction?.payment_date || "--";
-
-      // Amount with cents split
-      const amount = data.transaction?.amount ?? 0;
-      const formattedAmount = Number(amount).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-      const [intPart, decimalPart] = formattedAmount.split('.');
-      document.getElementById('summary-amount').innerHTML = `₹${intPart}<span class="text-lg text-slate-400 font-normal">.${decimalPart}</span>`;
-      document.getElementById('summary-currency').textContent = data.transaction?.currency || "INR";
-
-      // Order Reference
-      const orderId = data.transaction?.order_id || "--";
-      document.getElementById('summary-order-id').textContent = orderId;
-      document.getElementById('btn-copy-order-id').onclick = () => copyToClipboard(orderId, 'Order Reference copied!');
-
-      // Quick Badges
-      document.getElementById('quick-payment-mode').textContent = data.transaction?.payment_mode || "UPI";
-      document.getElementById('quick-latency').textContent = data.transaction?.latency || "--";
-      document.getElementById('quick-risk-score').textContent = data.security?.risk_label || `${data.security?.risk_score || 0}/100`;
-
-      // Payment Info Column
-      document.getElementById('pg-id').textContent = `PG_ID: ${data.transaction?.pg_id || 'UP-XXXX'}`;
-      
-      const utr = data.transaction?.utr || "--";
-      document.getElementById('val-utr').textContent = utr;
-      document.getElementById('btn-copy-utr').onclick = () => copyToClipboard(utr, 'Bank UTR copied!');
-
-      const upayTxnId = data.transaction?.upay_transaction_id || "--";
-      document.getElementById('val-upay-txn-id').textContent = upayTxnId;
-      document.getElementById('btn-copy-upay-txn-id').onclick = () => copyToClipboard(upayTxnId, 'UPay Transaction ID copied!');
-
-      // Customer Details
-      document.getElementById('val-customer-name').textContent = data.customer?.name || "--";
-      
-      const email = data.customer?.email || "--";
-      document.getElementById('val-customer-email').textContent = email;
-      document.getElementById('btn-copy-email').onclick = () => copyToClipboard(email, 'Customer Email copied!');
-
-      document.getElementById('val-customer-phone').textContent = data.customer?.phone || "--";
-      document.getElementById('val-order-id').textContent = orderId;
-      document.getElementById('val-payment-date').textContent = data.transaction?.payment_date_precise || data.transaction?.payment_date || "--";
-      document.getElementById('val-settlement-dest').innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span> ${data.transaction?.settlement_destination || '--'}`;
-
-      // Client & Device Telemetry
-      const ip = data.client?.ip || "--";
-      document.getElementById('val-client-ip').textContent = ip;
-      document.getElementById('btn-copy-ip').onclick = () => copyToClipboard(ip, 'Client IP copied!');
-
-      document.getElementById('val-tls-badge').textContent = `Verified ${data.security?.tls_version || 'TLS'}`;
-      
-      const brand = data.client?.device?.brand || "";
-      const model = data.client?.device?.model || "";
-      document.getElementById('val-device-brand-model').textContent = `${brand} ${model}`.trim() || "Unknown Device";
-      document.getElementById('val-device-type').textContent = `Type: ${data.client?.device?.type || 'Desktop'}`;
-
-      const osName = data.client?.os?.name || "Unknown OS";
-      const osVer = data.client?.os?.version ? ` ${data.client?.os?.version}` : "";
-      document.getElementById('val-device-os').textContent = `${osName}${osVer}`;
-
-      document.getElementById('val-browser-name').textContent = data.client?.browser?.name || "Browser";
-      const browserVer = data.client?.browser?.version || "";
-      const browserVerElem = document.getElementById('val-browser-version');
-      browserVerElem.textContent = browserVer;
-      browserVerElem.setAttribute('title', browserVer);
-
-      const isp = data.client?.isp || "--";
-      const ispElem = document.getElementById('val-isp-name');
-      ispElem.textContent = isp;
-      ispElem.setAttribute('title', isp);
-      document.getElementById('val-network-type').textContent = data.client?.network_type || "Network / ISP";
-
-      document.getElementById('val-fingerprint').textContent = data.security?.fingerprint || "--";
-
-      // Geolocation
-      const city = data.location?.city || "--";
-      const zip = data.location?.zip ? `, ${data.location.zip}` : "";
-      document.getElementById('val-location-city-zip').textContent = `${city}${zip}`;
-      document.getElementById('val-location-region').textContent = data.location?.region || "--";
-      document.getElementById('val-location-country').innerHTML = `<span class="text-sm">${data.location?.country_flag || '🌐'}</span> ${data.location?.country || '--'}`;
-      document.getElementById('val-location-timezone').textContent = data.location?.timezone || "--";
-      document.getElementById('val-location-timezone-header').textContent = (data.location?.timezone || "UTC").split(' ')[0];
-
-      // Map Widget details
-      const lat = data.location?.latitude || 0;
-      const lon = data.location?.longitude || 0;
-      document.getElementById('val-map-badge').textContent = `${city}, ${data.location?.country || ''}`;
-      document.getElementById('val-map-coords').textContent = `${lat.toFixed(4)}° N, ${lon.toFixed(4)}° E`;
-      document.getElementById('link-external-map').href = `https://maps.google.com/?q=${lat},${lon}`;
-
-      // Render Dynamic Timeline Logs
-      const timelineContainer = document.getElementById('timeline-container');
-      const timelineList = data.timeline || [];
-      document.getElementById('val-timeline-count').textContent = `${timelineList.length} Events`;
-
-      timelineContainer.innerHTML = timelineList.map(item => {
-        let colorClass = "bg-slate-600";
-        let ringClass = "";
-        if (item.color === 'emerald') {
-          colorClass = "bg-emerald-500";
-          ringClass = "ring-2 ring-emerald-500/30";
-        } else if (item.color === 'indigo') {
-          colorClass = "bg-indigo-500";
-        }
-
-        return `
-          <div class="relative">
-            <div class="absolute -left-6 top-1 w-4 h-4 rounded-full ${colorClass} border-4 border-slate-900 ${ringClass}"></div>
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
-              <p class="text-xs font-semibold text-slate-100">${item.title}</p>
-              <time class="text-[11px] font-mono text-slate-400">${item.time}</time>
+        <!-- Hero Summary Banner -->
+        <section class="audit-card overflow-hidden">
+            <div class="bg-gradient-to-r from-[#0A1128] via-[#132357] to-[#0760F0] px-6 py-5 text-white">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div>
+                        <p class="text-[11px] uppercase tracking-wider text-blue-200 font-semibold">Transaction Amount</p>
+                        <div class="flex items-baseline gap-3 mt-1">
+                            <h1 id="sum-amount" class="text-3xl sm:text-4xl font-extrabold tabular tracking-tight">&#8377;0.00</h1>
+                            <span id="sum-mode-badge" class="px-2 py-0.5 rounded bg-white/15 text-xs font-bold uppercase tracking-wide">UPI</span>
+                        </div>
+                        <p id="sum-breakdown" class="text-xs text-blue-100/90 mt-1.5"></p>
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
+                        <div class="bg-white/10 border border-white/15 rounded-lg px-3.5 py-2.5">
+                            <p class="text-[10px] uppercase tracking-wider text-blue-200">Bank UTR / Ref</p>
+                            <p id="sum-utr" class="mono font-bold text-white mt-0.5 truncate max-w-[160px]">Pending</p>
+                        </div>
+                        <div class="bg-white/10 border border-white/15 rounded-lg px-3.5 py-2.5">
+                            <p class="text-[10px] uppercase tracking-wider text-blue-200">Created (IST)</p>
+                            <p id="sum-created" class="font-semibold text-white mt-0.5">-</p>
+                        </div>
+                        <div class="bg-white/10 border border-white/15 rounded-lg px-3.5 py-2.5 col-span-2 sm:col-span-1">
+                            <p class="text-[10px] uppercase tracking-wider text-blue-200">Settled (IST)</p>
+                            <p id="sum-paid-at" class="font-semibold text-white mt-0.5">-</p>
+                        </div>
+                    </div>
+                </div>
             </div>
-            <p class="text-xs text-slate-400 mt-0.5">${item.description}</p>
-          </div>
-        `;
-      }).join('');
 
-      // Update Raw JSON view
-      document.getElementById('jsonPayloadDisplay').textContent = JSON.stringify(data, null, 2);
+            <!-- Quick Telemetry & Risk Strip -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-200 bg-white">
+                <div class="p-4">
+                    <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Trust &amp; Risk Score</p>
+                    <div class="flex items-center gap-2 mt-1">
+                        <span id="risk-score" class="text-lg font-extrabold tabular text-slate-900">100/100</span>
+                        <span id="risk-pill" class="badge badge-paid">Low Risk</span>
+                    </div>
+                </div>
+                <div class="p-4">
+                    <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Client IP Address</p>
+                    <p id="strip-ip" class="mono text-sm font-bold text-slate-900 mt-1 truncate">-</p>
+                    <p id="strip-isp" class="text-[11px] text-slate-500 truncate">-</p>
+                </div>
+                <div class="p-4">
+                    <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Device &amp; Browser</p>
+                    <p id="strip-device" class="text-sm font-bold text-slate-900 mt-1 truncate">-</p>
+                    <p id="strip-browser" class="text-[11px] text-slate-500 truncate">-</p>
+                </div>
+                <div class="p-4">
+                    <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Location &amp; Network</p>
+                    <p id="strip-loc" class="text-sm font-bold text-slate-900 mt-1 truncate">-</p>
+                    <p id="strip-net" class="text-[11px] text-slate-500 truncate">-</p>
+                </div>
+            </div>
+        </section>
 
-      // Re-trigger icons if new icons added
-      if (window.lucide) {
-        lucide.createIcons();
-      }
-    }
+        <!-- Risk Signals Banner (Only visible when flags exist) -->
+        <section id="risk-flags-box" class="hidden audit-card p-4 border-l-4 border-l-amber-500 bg-amber-50/50">
+            <div class="flex flex-wrap items-center gap-2">
+                <span class="text-xs font-extrabold text-amber-800 uppercase tracking-wider">Risk Signals Detected:</span>
+                <div id="risk-flags-list" class="flex flex-wrap gap-1.5"></div>
+            </div>
+        </section>
 
-    // Initialize Page & Icons
-    window.addEventListener('DOMContentLoaded', () => {
-      populateDetails(telemetryData);
-      lucide.createIcons();
-    });
+        <!-- No Telemetry Notice -->
+        <section id="no-telemetry-notice" class="hidden audit-card p-4 border-l-4 border-l-[#0760F0] bg-blue-50/50">
+            <p class="text-xs font-semibold text-slate-700">
+                Client browser telemetry has not been recorded yet. As soon as the customer opens the checkout page, full device, network, screen, and geo telemetry will stream here automatically.
+            </p>
+        </section>
 
-    /**
-     * ========================================================
-     * 3. UTILITY FUNCTIONS (Clipboard, Modal, Toast)
-     * ========================================================
-     */
-    let toastTimeout;
-    function showToast(message) {
-      const toast = document.getElementById('toast');
-      const toastMessage = document.getElementById('toast-message');
-      
-      toastMessage.textContent = message || "Copied to clipboard";
-      toast.classList.remove('translate-y-16', 'opacity-0');
-      toast.classList.add('translate-y-0', 'opacity-100');
+        <!-- 2-Column Core Intelligence Grid -->
+        <section class="grid grid-cols-1 lg:grid-cols-2 gap-5">
 
-      clearTimeout(toastTimeout);
-      toastTimeout = setTimeout(() => {
-        toast.classList.remove('translate-y-0', 'opacity-100');
-        toast.classList.add('translate-y-16', 'opacity-0');
-      }, 2500);
-    }
+            <!-- Card 1: Order, Customer & Settlement Details -->
+            <div class="audit-card">
+                <div class="audit-card-header">
+                    <h2 class="text-sm font-extrabold text-slate-900">Order &amp; Customer Details</h2>
+                    <span id="provider-badge" class="badge badge-blue">UPI</span>
+                </div>
+                <div id="card-order-body" class="px-5 py-2"></div>
+            </div>
 
-    function copyToClipboard(text, customToastMsg) {
-      if (!text || text === '--') return;
-      const textArea = document.createElement("textarea");
-      textArea.value = text;
-      textArea.style.position = "fixed";
-      textArea.style.left = "-9999px";
-      document.body.appendChild(textArea);
-      textArea.select();
-      try {
-        document.execCommand('copy');
-        showToast(customToastMsg || `Copied "${text}"`);
-      } catch (err) {
-        showToast("Failed to copy");
-      }
-      document.body.removeChild(textArea);
-    }
+            <!-- Card 2: Network, IP & Proxy Intelligence -->
+            <div class="audit-card">
+                <div class="audit-card-header">
+                    <h2 class="text-sm font-extrabold text-slate-900">Network &amp; IP Intelligence</h2>
+                    <div id="net-badges" class="flex items-center gap-1.5"></div>
+                </div>
+                <div id="card-network-body" class="px-5 py-2"></div>
+            </div>
 
-    function copyCurrentUrl() {
-      copyToClipboard(window.location.href, "Receipt URL link copied!");
-    }
+            <!-- Card 3: Device, Hardware & Display Fingerprint -->
+            <div class="audit-card">
+                <div class="audit-card-header">
+                    <h2 class="text-sm font-extrabold text-slate-900">Device, Hardware &amp; Display</h2>
+                    <span id="device-type-badge" class="badge badge-neutral">Device</span>
+                </div>
+                <div id="card-device-body" class="px-5 py-2"></div>
+            </div>
 
-    function copyRawJson() {
-      const jsonStr = JSON.stringify(telemetryData, null, 2);
-      copyToClipboard(jsonStr, "Telemetry JSON copied!");
-    }
+            <!-- Card 4: Browser, Environment & Geolocation -->
+            <div class="audit-card">
+                <div class="audit-card-header">
+                    <h2 class="text-sm font-extrabold text-slate-900">Browser, Environment &amp; Geolocation</h2>
+                    <a id="geo-maps-link" href="#" target="_blank" rel="noopener" class="hidden text-xs font-bold text-[#0760F0] hover:underline">Open Map &nearr;</a>
+                </div>
+                <div id="card-browser-geo-body" class="px-5 py-2"></div>
+            </div>
+        </section>
 
-    function toggleJsonModal(open) {
-      const modal = document.getElementById('jsonModal');
-      if (open) {
-        modal.classList.remove('hidden');
-        modal.classList.add('flex');
-      } else {
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
-      }
-    }
+        <!-- Raw User-Agent & Entry Metadata -->
+        <section class="audit-card p-5 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+                <h2 class="text-sm font-extrabold text-slate-900">HTTP &amp; Session Metadata</h2>
+                <button onclick="AuditUI.copyText(AuditUI.data?.telemetry?.userAgent || '')" class="no-print px-2.5 py-1 rounded border border-slate-200 text-[11px] font-bold text-slate-600 hover:border-[#0760F0] hover:text-[#0760F0] cursor-pointer">Copy User-Agent</button>
+            </div>
+            <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 mono text-[11.5px] text-slate-700 break-all" id="meta-ua">-</div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+                <div class="p-3 rounded-lg bg-slate-50 border border-slate-200">
+                    <p class="text-[10px] font-bold uppercase text-slate-400">Entry URL</p>
+                    <p id="meta-entry" class="mono text-[11px] text-slate-700 break-all mt-0.5">-</p>
+                </div>
+                <div class="p-3 rounded-lg bg-slate-50 border border-slate-200">
+                    <p class="text-[10px] font-bold uppercase text-slate-400">Referrer</p>
+                    <p id="meta-ref" class="mono text-[11px] text-slate-700 break-all mt-0.5">-</p>
+                </div>
+                <div class="p-3 rounded-lg bg-slate-50 border border-slate-200">
+                    <p class="text-[10px] font-bold uppercase text-slate-400">Session Hash &amp; Visits</p>
+                    <p id="meta-session" class="mono text-[11px] text-slate-700 break-all mt-0.5">-</p>
+                </div>
+            </div>
+        </section>
 
-    document.getElementById('jsonModal').addEventListener('click', function(e) {
-      if (e.target === this) {
-        toggleJsonModal(false);
-      }
-    });
-  </script>
+        <!-- Dispute / Feedback Section (Hidden if empty) -->
+        <section id="dispute-feedback-section" class="hidden grid grid-cols-1 lg:grid-cols-2 gap-5"></section>
+
+        <!-- Lifecycle Timeline & Real Client Interactions -->
+        <section class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <div class="audit-card">
+                <div class="audit-card-header">
+                    <h2 class="text-sm font-extrabold text-slate-900">Payment Audit Timeline</h2>
+                    <span id="timeline-count" class="badge badge-neutral">0 events</span>
+                </div>
+                <div id="audit-timeline-list" class="p-5 space-y-3 max-h-[380px] overflow-y-auto"></div>
+            </div>
+
+            <div class="audit-card">
+                <div class="audit-card-header">
+                    <h2 class="text-sm font-extrabold text-slate-900">Checkout Interaction Log</h2>
+                    <span id="interactions-count" class="badge badge-neutral">0 actions</span>
+                </div>
+                <div id="interactions-list" class="p-5 space-y-2.5 max-h-[380px] overflow-y-auto"></div>
+            </div>
+        </section>
+
+        <footer class="text-center text-[11px] text-slate-400 pt-2">
+            UPay 2.0 Merchant Audit Engine &bull; Last synced <span id="last-sync-time" class="mono">-</span>
+        </footer>
+    </main>
+
+    <!-- Raw JSON Modal -->
+    <div id="json-modal" onclick="if(event.target===this) AuditUI.closeJsonModal()" class="no-print fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs hidden items-center justify-center p-4">
+        <div class="bg-white rounded-xl border border-slate-200 shadow-2xl max-w-3xl w-full max-h-[85vh] flex flex-col overflow-hidden">
+            <div class="px-5 py-3.5 bg-[#0A1128] text-white flex items-center justify-between">
+                <span class="text-xs font-extrabold uppercase tracking-wider">Raw Audit Telemetry Payload (JSON)</span>
+                <div class="flex items-center gap-2">
+                    <button onclick="AuditUI.copyJson()" class="px-2.5 py-1 rounded bg-[#0760F0] text-[11px] font-bold text-white cursor-pointer">Copy JSON</button>
+                    <button onclick="AuditUI.closeJsonModal()" class="px-2 py-1 rounded bg-white/10 text-xs font-bold text-white cursor-pointer">&times;</button>
+                </div>
+            </div>
+            <pre id="json-modal-pre" class="p-4 text-[11.5px] mono text-slate-800 bg-slate-50 overflow-auto flex-1"></pre>
+        </div>
+    </div>
+
+    <script>
+        const INITIAL_AUDIT = <%- safeAuditJson %>;
+
+        const AuditUI = {
+            data: INITIAL_AUDIT,
+            liveEnabled: true,
+            pollTimer: null,
+
+            esc(str) {
+                return String(str ?? '').replace(/[&<>"']/g, (c) => ({
+                    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+                }[c]));
+            },
+
+            val(v, fallback = '—') {
+                if (v === null || v === undefined || v === '' || v === 'Unknown') return fallback;
+                return String(v);
+            },
+
+            boolLabel(v) {
+                if (v === true) return 'Yes';
+                if (v === false) return 'No';
+                return '—';
+            },
+
+            kv(label, value, isMono = false) {
+                return `<div class="kv-row"><span class="kv-label">${this.esc(label)}</span><span class="kv-val ${isMono ? 'mono text-[12px]' : ''}">${this.esc(value)}</span></div>`;
+            },
+
+            init() {
+                this.render(this.data);
+                this.startPolling();
+            },
+
+            startPolling() {
+                if (this.pollTimer) clearInterval(this.pollTimer);
+                this.pollTimer = setInterval(() => {
+                    if (this.liveEnabled && !document.hidden) {
+                        this.refresh(false);
+                    }
+                }, 5000);
+            },
+
+            toggleLiveSync() {
+                this.liveEnabled = !this.liveEnabled;
+                const dot = document.getElementById('live-sync-dot');
+                const lbl = document.getElementById('live-sync-label');
+                const btn = document.getElementById('live-sync-toggle');
+                if (this.liveEnabled) {
+                    dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+                    lbl.textContent = 'Live Sync';
+                    btn.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-xs font-semibold cursor-pointer';
+                    this.refresh(false);
+                } else {
+                    dot.className = 'w-2 h-2 rounded-full bg-slate-400';
+                    lbl.textContent = 'Paused';
+                    btn.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-white/10 border border-white/15 text-slate-300 text-xs font-semibold cursor-pointer';
+                }
+            },
+
+            async refresh(manual = false) {
+                const icon = document.getElementById('refresh-icon');
+                if (manual && icon) icon.classList.add('spin');
+                try {
+                    const res = await fetch(`/user/dashboard/api/transaction/${encodeURIComponent(this.data.upaytr)}`, {
+                        headers: { 'Accept': 'application/json' }
+                    });
+                    if (res.ok) {
+                        const fresh = await res.json();
+                        if (fresh && fresh.status) {
+                            this.data = fresh;
+                            this.render(fresh);
+                        }
+                    }
+                } catch (_) {
+                    // Silent retry on next tick
+                } finally {
+                    if (manual && icon) setTimeout(() => icon.classList.remove('spin'), 400);
+                }
+            },
+
+            render(d) {
+                if (!d) return;
+                const t = d.telemetry || {};
+                const risk = d.risk || { score: 100, label: 'Low Risk', flags: [] };
+
+                // Header
+                document.getElementById('hdr-order').textContent = `#${d.order || ''}`;
+                const st = (d.orderStatus || (d.isPaid ? 'PAID' : 'PENDING')).toUpperCase();
+                const pill = document.getElementById('hdr-status-pill');
+                pill.textContent = st;
+                pill.className = 'badge ' + (st === 'PAID' ? 'badge-paid' : (st === 'FAILED' || st === 'EXPIRED' ? 'badge-failed' : 'badge-pending'));
+
+                // Hero Summary
+                document.getElementById('sum-amount').textContent = `₹${Number(d.amount || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+                document.getElementById('sum-mode-badge').textContent = d.mode || 'UPI';
+                document.getElementById('sum-breakdown').textContent =
+                    `Base ₹${Number(d.baseAmount || d.amount || 0).toFixed(2)}  •  Discount -₹${Number(d.discountAmount || 0).toFixed(2)}  •  Tip +₹${Number(d.tipAmount || 0).toFixed(2)}  •  Fee +₹${Number(d.feeAmount || 0).toFixed(2)}`;
+                document.getElementById('sum-utr').textContent = this.val(d.utr, 'Pending');
+                document.getElementById('sum-created').textContent = this.val(d.created_at);
+                document.getElementById('sum-paid-at').textContent = this.val(d.payment_date);
+
+                // Risk & Quick Strip
+                document.getElementById('risk-score').textContent = `${risk.score}/100`;
+                const rPill = document.getElementById('risk-pill');
+                rPill.textContent = risk.label;
+                rPill.className = 'badge ' + (risk.score >= 80 ? 'badge-paid' : (risk.score >= 50 ? 'badge-pending' : 'badge-failed'));
+
+                document.getElementById('strip-ip').textContent = this.val(t.ip, 'Not Captured Yet');
+                document.getElementById('strip-isp').textContent = this.val(t.isp, 'ISP pending');
+                const devLabel = [t.deviceBrand, t.deviceModel].filter(x => x && x !== 'Unknown').join(' ') || this.val(t.deviceType, 'Unknown Device');
+                document.getElementById('strip-device').textContent = devLabel;
+                document.getElementById('strip-browser').textContent = `${this.val(t.browserName, 'Browser')} ${t.browserVersion || ''} • ${this.val(t.osName, 'OS')} ${t.osVersion || ''}`.trim();
+                const locLabel = [t.city, t.region, t.country].filter(x => x && x !== 'Unknown').join(', ') || 'Location pending';
+                document.getElementById('strip-loc').textContent = locLabel;
+                document.getElementById('strip-net').textContent = t.effectiveType && t.effectiveType !== 'Unknown'
+                    ? `${t.effectiveType.toUpperCase()}${t.downlinkMbps != null ? ' • ' + t.downlinkMbps + ' Mbps' : ''}${t.rttMs != null ? ' • ' + t.rttMs + ' ms' : ''}`
+                    : (t.protocol ? `${t.protocol.toUpperCase()} (${t.isSecure ? 'TLS' : 'Plain'})` : '—');
+
+                // Risk Flags Box
+                const rfBox = document.getElementById('risk-flags-box');
+                const rfList = document.getElementById('risk-flags-list');
+                if (Array.isArray(risk.flags) && risk.flags.length > 0) {
+                    rfBox.classList.remove('hidden');
+                    rfList.innerHTML = risk.flags.map(f => `<span class="badge badge-failed">${this.esc(f)}</span>`).join('');
+                } else {
+                    rfBox.classList.add('hidden');
+                }
+
+                // Telemetry Notice
+                document.getElementById('no-telemetry-notice').classList.toggle('hidden', Boolean(d.hasClientTelemetry));
+
+                // Card 1: Order & Customer
+                document.getElementById('provider-badge').textContent = d.provider || 'UPI';
+                document.getElementById('card-order-body').innerHTML = [
+                    this.kv('Order ID', d.order, true),
+                    this.kv('UPay Reference', d.upaytr, true),
+                    this.kv('Customer Name', this.val(d.customerName)),
+                    this.kv('Customer Email', this.val(d.customerEmail)),
+                    this.kv('Customer Phone', this.val(d.customerPhone), true),
+                    this.kv('Merchant / Company', this.val(d.merchant)),
+                    this.kv('Merchant UPI', this.val(d.upi), true),
+                    this.kv('Settlement Account', this.val(d.settlementBank)),
+                    d.payerUpi ? this.kv('Payer UPI VPA', d.payerUpi, true) : '',
+                    this.kv('Redirect Target', this.val(d.redirect), true),
+                    d.customerNote ? this.kv('Customer Note', d.customerNote) : ''
+                ].join('');
+
+                // Card 2: Network & IP
+                const netBadges = [];
+                if (t.isProxy === true) netBadges.push('<span class="badge badge-failed">Proxy/VPN</span>');
+                if (t.isHosting === true) netBadges.push('<span class="badge badge-pending">Datacenter</span>');
+                if (t.isMobileNet === true) netBadges.push('<span class="badge badge-blue">Cellular</span>');
+                if (!netBadges.length && d.hasClientTelemetry) netBadges.push('<span class="badge badge-paid">Clean IP</span>');
+                document.getElementById('net-badges').innerHTML = netBadges.join('');
+
+                document.getElementById('card-network-body').innerHTML = [
+                    this.kv('Client IP', this.val(t.ip), true),
+                    this.kv('Forwarded IP Chain', this.val(t.forwardedIps), true),
+                    this.kv('ISP', this.val(t.isp)),
+                    this.kv('Organization', this.val(t.org)),
+                    this.kv('ASN', this.val(t.asn), true),
+                    this.kv('Protocol / TLS', `${this.val(t.protocol, 'https').toUpperCase()} (${t.isSecure ? 'HTTPS' : 'HTTP'})`),
+                    this.kv('Effective Network', this.val(t.effectiveType)),
+                    this.kv('Downlink / RTT', `${t.downlinkMbps != null ? t.downlinkMbps + ' Mbps' : '—'} / ${t.rttMs != null ? t.rttMs + ' ms' : '—'}`, true),
+                    this.kv('Save-Data / Online', `${this.boolLabel(t.saveData)} / ${this.boolLabel(t.online)}`),
+                    this.kv('Proxy / Hosting / Mobile', `${this.boolLabel(t.isProxy)} / ${this.boolLabel(t.isHosting)} / ${this.boolLabel(t.isMobileNet)}`)
+                ].join('');
+
+                // Card 3: Device, Hardware & Display
+                document.getElementById('device-type-badge').textContent = this.val(t.deviceType, 'Device');
+                const screenStr = t.screenWidth && t.screenHeight ? `${t.screenWidth} × ${t.screenHeight}` : '—';
+                const availStr = t.availWidth && t.availHeight ? `${t.availWidth} × ${t.availHeight}` : '—';
+                const vpStr = t.viewportWidth && t.viewportHeight ? `${t.viewportWidth} × ${t.viewportHeight}` : '—';
+
+                document.getElementById('card-device-body').innerHTML = [
+                    this.kv('Device Brand & Model', devLabel),
+                    this.kv('Operating System', `${this.val(t.osName)} ${t.osVersion || ''}`.trim()),
+                    this.kv('Platform / CPU Arch', `${this.val(t.platform)} / ${this.val(t.cpuArch)}`, true),
+                    this.kv('CPU Cores / Device RAM', `${t.hardwareConcurrency != null ? t.hardwareConcurrency + ' cores' : '—'} / ${t.deviceMemoryGb != null ? t.deviceMemoryGb + ' GB' : '—'}`),
+                    this.kv('Max Touch Points', t.maxTouchPoints != null ? String(t.maxTouchPoints) : '—'),
+                    this.kv('Screen Resolution', screenStr, true),
+                    this.kv('Available Screen', availStr, true),
+                    this.kv('Browser Viewport', vpStr, true),
+                    this.kv('Pixel Ratio / Color Depth', `${t.pixelRatio != null ? t.pixelRatio + 'x' : '—'} / ${t.colorDepth != null ? t.colorDepth + '-bit' : '—'}`, true),
+                    this.kv('Orientation / Theme', `${this.val(t.orientation)} / ${this.val(t.colorScheme)}`)
+                ].join('');
+
+                // Card 4: Browser, Environment & Geolocation
+                const mapsLink = document.getElementById('geo-maps-link');
+                if (t.lat != null && t.longt != null) {
+                    mapsLink.href = `https://www.google.com/maps?q=${encodeURIComponent(t.lat + ',' + t.longt)}`;
+                    mapsLink.classList.remove('hidden');
+                } else {
+                    mapsLink.classList.add('hidden');
+                }
+
+                const tzStr = `${this.val(t.timezone)} (Device: ${this.val(t.clientTimezone)})`;
+                const coordsStr = (t.lat != null && t.longt != null) ? `${Number(t.lat).toFixed(4)}, ${Number(t.longt).toFixed(4)}` : '—';
+                const langsStr = Array.isArray(t.languages) && t.languages.length ? t.languages.join(', ') : this.val(t.language);
+
+                document.getElementById('card-browser-geo-body').innerHTML = [
+                    this.kv('Browser & Engine', `${this.val(t.browserName)} ${t.browserVersion || ''} (${this.val(t.browserEngine)})`.trim()),
+                    this.kv('Languages', langsStr),
+                    this.kv('Cookies / DNT / PDF', `${this.boolLabel(t.cookieEnabled)} / ${this.val(t.doNotTrack)} / ${this.boolLabel(t.pdfViewerEnabled)}`),
+                    this.kv('Automated (WebDriver)', this.boolLabel(t.webdriver)),
+                    this.kv('Page Load / Reduced Motion', `${t.pageLoadMs != null ? t.pageLoadMs + ' ms' : '—'} / ${this.boolLabel(t.reducedMotion)}`),
+                    this.kv('City / Region', `${this.val(t.city)}, ${this.val(t.region)}`),
+                    this.kv('Country / Postal ZIP', `${this.val(t.country)}${t.countryCode ? ' (' + t.countryCode + ')' : ''} • ${this.val(t.zip)}`),
+                    this.kv('Coordinates (IP-Geo)', coordsStr, true),
+                    this.kv('IP vs Device Timezone', tzStr),
+                    this.kv('UTC Offset', t.utcOffsetMinutes != null ? `${t.utcOffsetMinutes} min` : '—', true)
+                ].join('');
+
+                // HTTP & Session Metadata
+                document.getElementById('meta-ua').textContent = this.val(t.userAgent, 'No User-Agent captured yet');
+                document.getElementById('meta-entry').textContent = this.val(t.entryUrl);
+                document.getElementById('meta-ref').textContent = this.val(t.referrer, 'Direct');
+                document.getElementById('meta-session').textContent = `${this.val(t.sessionHash, '—')} • Visits: ${t.visitCount || 0}${t.lastSeenAt ? ' • Last seen: ' + t.lastSeenAt : ''}`;
+
+                // Dispute & Feedback
+                const dfSec = document.getElementById('dispute-feedback-section');
+                const dfCards = [];
+                if (d.dispute && d.dispute.raised) {
+                    dfCards.push(`
+                        <div class="audit-card p-5 border-l-4 border-l-rose-500">
+                            <div class="flex items-center justify-between mb-2">
+                                <h3 class="text-sm font-extrabold text-rose-700">Customer Dispute (${this.esc(d.dispute.status || 'OPEN')})</h3>
+                                <span class="mono text-xs font-bold text-slate-600">UTR: ${this.esc(d.dispute.utr || d.submittedUtr || '—')}</span>
+                            </div>
+                            <p class="text-xs text-slate-700">${this.esc(d.dispute.reason || 'No reason provided')}</p>
+                            ${d.dispute.adminNote ? `<p class="text-xs text-slate-500 mt-2"><strong>Admin Note:</strong> ${this.esc(d.dispute.adminNote)}</p>` : ''}
+                        </div>
+                    `);
+                }
+                if (d.feedback && d.feedback.rating) {
+                    dfCards.push(`
+                        <div class="audit-card p-5 border-l-4 border-l-[#0760F0]">
+                            <h3 class="text-sm font-extrabold text-slate-900 mb-1">Customer Checkout Rating: ${Number(d.feedback.rating)}/5 ★</h3>
+                            <p class="text-xs text-slate-600">${this.esc(d.feedback.comment || 'No comment left')}</p>
+                        </div>
+                    `);
+                }
+                if (dfCards.length) {
+                    dfSec.innerHTML = dfCards.join('');
+                    dfSec.classList.remove('hidden');
+                } else {
+                    dfSec.classList.add('hidden');
+                }
+
+                // Audit Timeline
+                const evs = Array.isArray(d.auditEvents) ? d.auditEvents : [];
+                document.getElementById('timeline-count').textContent = `${evs.length} event${evs.length === 1 ? '' : 's'}`;
+                const tlBox = document.getElementById('audit-timeline-list');
+                if (!evs.length) {
+                    tlBox.innerHTML = '<p class="text-xs text-slate-400">No lifecycle events logged yet.</p>';
+                } else {
+                    tlBox.innerHTML = evs.map((ev) => {
+                        const when = ev.at ? new Date(ev.at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) : '—';
+                        return `
+                            <div class="flex items-start gap-3">
+                                <div class="w-2.5 h-2.5 rounded-full bg-[#0760F0] mt-1.5 shrink-0"></div>
+                                <div class="min-w-0 flex-1 pb-2 border-b border-slate-100">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <span class="mono text-[11px] font-bold text-slate-900">${this.esc(ev.event)}</span>
+                                        <span class="mono text-[10px] text-slate-400 shrink-0">${this.esc(when)}</span>
+                                    </div>
+                                    <p class="text-xs text-slate-600 mt-0.5">${this.esc(ev.detail || '')}</p>
+                                    ${ev.ip ? `<p class="mono text-[10px] text-slate-400 mt-0.5">IP: ${this.esc(ev.ip)}</p>` : ''}
+                                </div>
+                            </div>
+                        `;
+                    }).join('');
+                }
+
+                // Checkout Interactions
+                const ints = Array.isArray(d.interactions) ? d.interactions : [];
+                document.getElementById('interactions-count').textContent = `${ints.length} action${ints.length === 1 ? '' : 's'}`;
+                const intBox = document.getElementById('interactions-list');
+                if (!ints.length) {
+                    intBox.innerHTML = '<p class="text-xs text-slate-400">No checkout interactions recorded yet.</p>';
+                } else {
+                    intBox.innerHTML = ints.slice().reverse().map((it) => {
+                        const when = it.at ? new Date(it.at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) : '—';
+                        return `
+                            <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-3">
+                                <div class="min-w-0">
+                                    <span class="mono text-[11px] font-bold text-[#0760F0]">${this.esc(it.action || 'EVENT')}</span>
+                                    ${it.detail ? `<p class="text-xs text-slate-600 truncate">${this.esc(it.detail)}</p>` : ''}
+                                </div>
+                                <span class="mono text-[10px] text-slate-400 shrink-0">${this.esc(when)}</span>
+                            </div>
+                        `;
+                    }).join('');
+                }
+
+                // Last Sync Timestamp
+                document.getElementById('last-sync-time').textContent = new Date().toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata' });
+                document.getElementById('json-modal-pre').textContent = JSON.stringify(d, null, 2);
+            },
+
+            openJsonModal() {
+                const m = document.getElementById('json-modal');
+                m.classList.remove('hidden');
+                m.classList.add('flex');
+            },
+            closeJsonModal() {
+                const m = document.getElementById('json-modal');
+                m.classList.add('hidden');
+                m.classList.remove('flex');
+            },
+            copyJson() {
+                this.copyText(JSON.stringify(this.data, null, 2));
+            },
+            copyText(text) {
+                if (!text) return;
+                navigator.clipboard?.writeText(text);
+            }
+        };
+
+        document.addEventListener('DOMContentLoaded', () => AuditUI.init());
+    </script>
 </body>
 </html>

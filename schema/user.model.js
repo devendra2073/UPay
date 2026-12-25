@@ -156,9 +156,9 @@ const userSchema = new Schema({
       connectedAt: { type: Date, default: null }
     }
   },
-  // Checkout Theme Configuration
+  // Checkout Theme, Payment Methods & UPI Apps Configuration
   checkoutConfig: {
-    defaultTheme: { type: String, default: "razorpay" },
+    defaultTheme: { type: String, default: "upay2" },
     allowCustomerThemeChange: { type: Boolean, default: false },
     allowCustomTheme: { type: Boolean, default: true },
     customTheme: {
@@ -167,9 +167,9 @@ const userSchema = new Schema({
       surface: { type: String, default: "#ffffff" },
       background: { type: String, default: "#F4F6FA" },
       text: { type: String, default: "#0A1128" },
-      radius: { type: String, default: "14px" }
+      radius: { type: String, default: "18px" }
     },
-    tagline: { type: String, default: "UPay Trusted Business • 100% Safe UPI Checkout" },
+    tagline: { type: String, default: "UPay Trusted Business" },
     enableTips: { type: Boolean, default: true },
     enableCoupons: { type: Boolean, default: true },
     enableSplitBill: { type: Boolean, default: true },
@@ -177,6 +177,14 @@ const userSchema = new Schema({
     convenienceFeePercent: { type: Number, default: 0 },
     supportEmail: { type: String, default: "" },
     supportWhatsapp: { type: String, default: "" },
+    paymentMethods: {
+      upiApps: { type: Boolean, default: true },
+      upiQr: { type: Boolean, default: true },
+      cards: { type: Boolean, default: true },
+      netbanking: { type: Boolean, default: true },
+      wallet: { type: Boolean, default: false },
+      crypto: { type: Boolean, default: false }
+    },
     upiApps: {
       type: [
         {
