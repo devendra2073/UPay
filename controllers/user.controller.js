@@ -531,7 +531,17 @@ export const manageCoupons = async (req, res) => {
   }
 };
 
-// Helper to enrich payment links with live order details (UTR, status, customer info, paymentDate, etc.)
+const escapeHtmlText = (str = "") =>
+  String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+
+const isValidEmailAddress = (email = "") => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email).trim());
+
+// Helper to enrich payment links with live order details (UTR, status, customer info, link open & email tracking)
 const enrichPaymentLinks = async (usr) => {
   const links = usr.paymentLinks || [];
   const orderIds = links.map((l) => l.orderId).filter(Boolean);
@@ -541,6 +551,17 @@ const enrichPaymentLinks = async (usr) => {
   return links.map((l) => {
     const plain = l.toObject ? l.toObject() : l;
     const ord = orderMap.get(plain.orderId) || {};
+    const openCount = Math.max(Number(plain.openCount || 0), Number(ord.linkOpenCount || 0), Number(plain.clicks || 0));
+    const opened = Boolean(plain.opened || ord.linkOpened || openCount > 0);
+    const openedAtRaw = plain.openedAt || ord.linkOpenedAt || null;
+    const lastOpenedAtRaw = plain.lastOpenedAt || ord.linkLastOpenedAt || openedAtRaw;
+    const emailSentCount = Math.max(Number(plain.emailSentCount || 0), Number(ord.emailSentCount || 0));
+    const emailSentAtRaw = plain.emailSentAt || ord.emailSentAt || null;
+    const emailSent = Boolean(plain.emailSent || emailSentCount > 0 || emailSentAtRaw);
+    const resolvedCustomerName = plain.customerName || ord.customerName || plain.title;
+    const resolvedCustomerEmail = plain.customerEmail || (ord.customerEmail && ord.customerEmail !== "Not Given" ? ord.customerEmail : "");
+    const resolvedCustomerMobile = plain.customerMobile || (ord.customerPhone && ord.customerPhone !== "Not Given" ? ord.customerPhone : "Not Given");
+
     return {
       ...plain,
       redirect: "/pay/thanks",
@@ -549,13 +570,25 @@ const enrichPaymentLinks = async (usr) => {
       utr: ord.utr || "",
       submittedUtr: ord.submittedUtr || "",
       upaytr: ord.upaytr || "",
-      customerName: ord.customerName || plain.title,
-      customerEmail: ord.customerEmail || usr.email,
-      customerPhone: ord.customerPhone || usr.mobile || "Not Given",
+      customerName: resolvedCustomerName,
+      customerEmail: resolvedCustomerEmail,
+      customerMobile: resolvedCustomerMobile,
+      customerPhone: resolvedCustomerMobile,
       customerNote: ord.customerNote || plain.description || "",
       finalAmount: ord.amount || plain.amount,
       discountAmount: ord.discountAmount || 0,
       tipAmount: ord.tipAmount || 0,
+      opened,
+      openCount,
+      openedAt: openedAtRaw ? new Date(openedAtRaw).toLocaleString() : null,
+      openedAtIso: openedAtRaw ? new Date(openedAtRaw).toISOString() : null,
+      lastOpenedAt: lastOpenedAtRaw ? new Date(lastOpenedAtRaw).toLocaleString() : null,
+      lastOpenedSource: plain.lastOpenedSource || ord.linkLastOpenedSource || "",
+      lastOpenedIp: plain.lastOpenedIp || "",
+      emailSent,
+      emailSentCount,
+      emailSentAt: emailSentAtRaw ? new Date(emailSentAtRaw).toLocaleString() : null,
+      lastEmailTo: plain.lastEmailTo || resolvedCustomerEmail,
       paymentDate: ord.paymentDate ? new Date(ord.paymentDate).toLocaleString() : null,
       orderCreatedAt: ord.created_at ? new Date(ord.created_at).toLocaleString() : new Date(plain.createdAt).toLocaleString(),
       dispute: ord.dispute || { raised: false, status: "NONE" }
@@ -563,17 +596,140 @@ const enrichPaymentLinks = async (usr) => {
   });
 };
 
+const sendBeautifulPaymentLinkEmail = async ({ req, usr, linkDoc, overrideEmail = "" }) => {
+  const targetEmail = asCleanString(overrideEmail || linkDoc.customerEmail || "", 160).toLowerCase();
+  if (!targetEmail || !isValidEmailAddress(targetEmail)) {
+    return { ok: false, message: "Valid customer email is required to send payment link email." };
+  }
+  if (!process.env.EMAIL || !process.env.GOOGLE_APP_PASSWORD) {
+    return {
+      ok: false,
+      message: "Email service is not configured on the server (missing EMAIL or GOOGLE_APP_PASSWORD env vars)."
+    };
+  }
+
+  const baseUrl = getTrustedBaseUrl(req) || "https://u-pay-seven.vercel.app";
+  const payUrl = `${baseUrl}/pay/${encodeURIComponent(linkDoc.orderId)}?src=email`;
+  const merchantName = usr.company || `${usr.firstname || "UPay"} Merchant`;
+  const merchantLogo =
+    usr.pic ||
+    `https://ui-avatars.com/api/?background=0760F0&color=fff&size=128&name=${encodeURIComponent(merchantName)}`;
+  const customerName = asCleanString(linkDoc.customerName || linkDoc.title || "Valued Customer", 120);
+  const customerMobile = asCleanString(linkDoc.customerMobile || "Not Provided", 30) || "Not Provided";
+  const formattedAmount = Number(linkDoc.amount || 0).toLocaleString("en-IN", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  });
+  const description = asCleanString(linkDoc.description || "Secure UPI payment request", 300);
+  const supportEmail = asCleanString(usr.checkoutConfig?.supportEmail || usr.email || process.env.EMAIL, 160);
+  const createdDate = new Date(linkDoc.createdAt || Date.now()).toLocaleString("en-IN", {
+    dateStyle: "medium",
+    timeStyle: "short"
+  });
+
+  const html = await parser("paymentLink", {
+    merchant_name: escapeHtmlText(merchantName),
+    merchant_logo: merchantLogo,
+    customer_name: escapeHtmlText(customerName),
+    customer_email: escapeHtmlText(targetEmail),
+    customer_mobile: escapeHtmlText(customerMobile),
+    amount: formattedAmount,
+    title: escapeHtmlText(linkDoc.title || "Payment Request"),
+    description: escapeHtmlText(description),
+    order_id: escapeHtmlText(linkDoc.orderId || ""),
+    link_id: escapeHtmlText(linkDoc.linkId || ""),
+    created_date: escapeHtmlText(createdDate),
+    support_email: escapeHtmlText(supportEmail),
+    pay_url: payUrl
+  });
+
+  if (html === -5 || !html) {
+    return { ok: false, message: "Could not load payment link email template." };
+  }
+
+  const subject = `Payment Request of ₹${formattedAmount} from ${merchantName} (${linkDoc.title})`;
+  const text = `Hi ${customerName},\n\n${merchantName} has sent you a secure payment request of ₹${formattedAmount} for ${linkDoc.title}.\n\nPay securely here: ${payUrl}\nOrder ID: ${linkDoc.orderId}\n`;
+
+  await mailer({
+    firstname: customerName,
+    email: targetEmail,
+    subject,
+    html,
+    text
+  });
+
+  const now = new Date();
+  linkDoc.emailSent = true;
+  linkDoc.emailSentAt = now;
+  linkDoc.emailSentCount = Number(linkDoc.emailSentCount || 0) + 1;
+  linkDoc.lastEmailTo = targetEmail;
+  if (!linkDoc.customerEmail) linkDoc.customerEmail = targetEmail;
+  await usr.save();
+
+  if (linkDoc.orderId) {
+    await payment.updateOne(
+      { order: linkDoc.orderId, MID: usr.MID },
+      {
+        $set: { emailSentAt: now },
+        $inc: { emailSentCount: 1 },
+        $push: {
+          auditEvents: {
+            $each: [
+              {
+                event: "PAYMENT_LINK_EMAILED",
+                detail: `Payment link email sent to ${targetEmail}`,
+                ip: "",
+                at: now
+              }
+            ],
+            $slice: -30
+          }
+        }
+      }
+    );
+  }
+
+  return { ok: true, targetEmail };
+};
+
 // Admin Feature 3: Manage Shareable Payment Links & Quick Collect (Always Redirects to /pay/thanks + Full Order Details)
 export const managePaymentLinks = async (req, res) => {
   try {
     const usr = await user.findOne({ email: req.user.email });
-    const { action, title, amount, description, linkId } = req.body || {};
+    const {
+      action,
+      title,
+      amount,
+      description,
+      linkId,
+      customerName,
+      customerEmail,
+      customerMobile,
+      customerPhone,
+      sendEmailNow
+    } = req.body || {};
 
     if (action === "CREATE") {
+      const cleanTitle = asCleanString(title, 140);
       const amt = parseFloat(amount);
-      if (!title || !amt || amt <= 0) {
+      const cleanCustomerName = asCleanString(customerName, 120);
+      const cleanCustomerEmail = asCleanString(customerEmail, 160).toLowerCase();
+      const cleanCustomerMobile = asCleanString(customerMobile || customerPhone || "", 30);
+      const cleanDescription = asCleanString(description || "", 300);
+
+      if (!cleanTitle || !amt || amt <= 0) {
         return res.json({ status: false, message: "Please provide a valid title and amount" });
       }
+      if (!cleanCustomerName) {
+        return res.json({ status: false, message: "Please enter customer name" });
+      }
+      if (!cleanCustomerEmail || !isValidEmailAddress(cleanCustomerEmail)) {
+        return res.json({ status: false, message: "Please enter a valid customer email address" });
+      }
+      if (!cleanCustomerMobile || cleanCustomerMobile.replace(/\D/g, "").length < 7) {
+        return res.json({ status: false, message: "Please enter a valid customer mobile number" });
+      }
+
       const orderId = `ORDER${Date.now()}${Math.floor(Math.random() * 900 + 100)}`;
       const upaytr = crypto.randomBytes(10).toString("hex");
       const newLinkId = `PL-${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
@@ -603,10 +759,10 @@ export const managePaymentLinks = async (req, res) => {
         company: usr.company,
         redirect: "/pay/thanks",
         callback: usr.callback,
-        customerName: title.trim(),
-        customerEmail: usr.email,
-        customerPhone: usr.mobile || "Not Given",
-        customerNote: description || title,
+        customerName: cleanCustomerName,
+        customerEmail: cleanCustomerEmail,
+        customerPhone: cleanCustomerMobile,
+        customerNote: cleanDescription || cleanTitle,
         upaytr,
         expiresAt,
         paytm: {
@@ -620,23 +776,77 @@ export const managePaymentLinks = async (req, res) => {
       const payUrl = `/pay/${orderId}`;
       usr.paymentLinks.unshift({
         linkId: newLinkId,
-        title: title.trim(),
+        title: cleanTitle,
         amount: amt,
-        description: description || "",
+        description: cleanDescription,
+        customerName: cleanCustomerName,
+        customerEmail: cleanCustomerEmail,
+        customerMobile: cleanCustomerMobile,
         orderId,
         url: payUrl,
         redirect: "/pay/thanks",
         active: true,
-        clicks: 0
+        clicks: 0,
+        opened: false,
+        openedAt: null,
+        lastOpenedAt: null,
+        openCount: 0,
+        emailSent: false,
+        emailSentAt: null,
+        emailSentCount: 0,
+        lastEmailTo: ""
       });
       await usr.save();
+
+      let message = "Payment Link Created with customer details!";
+      const shouldSendNow = sendEmailNow === true || sendEmailNow === "true" || sendEmailNow === "on";
+      if (shouldSendNow) {
+        try {
+          const emailRes = await sendBeautifulPaymentLinkEmail({
+            req,
+            usr,
+            linkDoc: usr.paymentLinks[0]
+          });
+          if (emailRes.ok) {
+            message = `Payment Link Created & email sent to ${emailRes.targetEmail}!`;
+          } else {
+            message = `Payment Link Created, but email failed: ${emailRes.message}`;
+          }
+        } catch (mailErr) {
+          console.error("Auto-send payment link email error:", mailErr);
+          message = "Payment Link Created, but email could not be sent right now. You can retry with the Send Email button.";
+        }
+      }
 
       const enriched = await enrichPaymentLinks(usr);
       return res.json({
         status: true,
-        message: "Payment Link Created! Default redirect set to /pay/thanks",
+        message,
         paymentLinks: enriched,
         createdLink: enriched[0]
+      });
+    }
+
+    if (action === "SEND_EMAIL") {
+      const cleanLinkId = asCleanString(linkId, 60);
+      const linkDoc = (usr.paymentLinks || []).find((l) => l.linkId === cleanLinkId);
+      if (!linkDoc) {
+        return res.json({ status: false, message: "Payment link not found" });
+      }
+      const emailResult = await sendBeautifulPaymentLinkEmail({
+        req,
+        usr,
+        linkDoc,
+        overrideEmail: customerEmail || ""
+      });
+      if (!emailResult.ok) {
+        return res.json({ status: false, message: emailResult.message });
+      }
+      const enriched = await enrichPaymentLinks(usr);
+      return res.json({
+        status: true,
+        message: `Payment link email sent to ${emailResult.targetEmail}`,
+        paymentLinks: enriched
       });
     }
 
@@ -653,6 +863,11 @@ export const managePaymentLinks = async (req, res) => {
     console.error("managePaymentLinks error:", e);
     return res.status(500).json({ status: false, message: "Payment link error" });
   }
+};
+
+export const sendPaymentLinkEmail = async (req, res) => {
+  req.body = { ...(req.body || {}), action: "SEND_EMAIL" };
+  return managePaymentLinks(req, res);
 };
 
 // Admin Feature 4: Refunds & Dispute Resolution Center (Manual Admin Intervention Required)

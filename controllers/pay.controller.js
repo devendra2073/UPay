@@ -213,6 +213,64 @@ export const paymentPage = async (req, res) => {
     if (!info) {
       return res.status(404).json({ status: false, message: "Order not found" });
     }
+
+    // Track customer link open (skip when merchant previews from dashboard via ?preview=1)
+    const isMerchantPreview = String(req.query?.preview || "") === "1";
+    if (!isMerchantPreview) {
+      try {
+        const now = new Date();
+        const openIp = extractClientIp(req);
+        const openUa = asCleanString(req.headers["user-agent"] || "", 260);
+        const openSource = String(req.query?.src || "").toLowerCase() === "email" ? "email" : "direct";
+
+        const paymentSet = {
+          linkOpened: true,
+          linkLastOpenedAt: now,
+          linkLastOpenedSource: openSource
+        };
+        if (!info.linkOpenedAt) {
+          paymentSet.linkOpenedAt = now;
+        }
+        await paymentModel.updateOne(
+          { _id: info._id },
+          {
+            $set: paymentSet,
+            $inc: { linkOpenCount: 1 }
+          }
+        );
+
+        // Preserve first-opened timestamp on paymentLinks subdoc if not yet set
+        await user.updateOne(
+          {
+            MID: info.MID,
+            paymentLinks: { $elemMatch: { orderId: info.order, openedAt: null } }
+          },
+          {
+            $set: { "paymentLinks.$.openedAt": now }
+          }
+        );
+
+        await user.updateOne(
+          { MID: info.MID, "paymentLinks.orderId": info.order },
+          {
+            $set: {
+              "paymentLinks.$.opened": true,
+              "paymentLinks.$.lastOpenedAt": now,
+              "paymentLinks.$.lastOpenedIp": openIp,
+              "paymentLinks.$.lastOpenedUserAgent": openUa,
+              "paymentLinks.$.lastOpenedSource": openSource
+            },
+            $inc: {
+              "paymentLinks.$.openCount": 1,
+              "paymentLinks.$.clicks": 1
+            }
+          }
+        );
+      } catch (trackErr) {
+        console.warn("Link open tracking warning:", trackErr.message);
+      }
+    }
+
     if (info.isPaid) {
       const safeRedir = isSafeRedirectUrl(info.redirect) ? info.redirect : "/pay/thanks";
       return res.redirect(safeRedir);

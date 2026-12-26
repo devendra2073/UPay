@@ -820,39 +820,83 @@
                 <section id="view-links" class="tab-pane space-y-6">
                     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
                         <div class="lg:col-span-4 pp-card p-6 space-y-4 h-fit">
-                            <span class="px-2.5 py-1 rounded-full bg-blue-100 text-[#2B5AE2] text-[10px] font-extrabold uppercase">Manual Payment Link</span>
+                            <span class="px-2.5 py-1 rounded-full bg-blue-100 text-[#2B5AE2] text-[10px] font-extrabold uppercase">Customer Payment Link</span>
                             <h3 class="text-lg font-extrabold text-slate-900">Create Payment Link</h3>
-                            <p class="text-xs text-slate-500">Manual payment links automatically redirect customers to <code class="mono font-bold text-[#2B5AE2]">/pay/thanks</code> after verification (API orders redirect to your configured webhook/redirect URL).</p>
+                            <p class="text-xs text-slate-500">Create a personalized payment link with customer details, send a beautiful payment email, and track live whether the customer opened the link.</p>
 
-                            <form onsubmit="Terminal.createPaymentLink(event)" class="space-y-3.5 pt-2">
+                            <form onsubmit="Terminal.createPaymentLink(event)" class="space-y-3 pt-1">
                                 <div>
-                                    <label class="text-[10px] font-bold text-slate-500 uppercase">Customer / Purpose Title</label>
+                                    <label class="text-[10px] font-bold text-slate-500 uppercase">Purpose / Invoice Title *</label>
                                     <input type="text" name="title" required placeholder="e.g. Premium Web Design Invoice #104" class="pp-input mt-1">
                                 </div>
                                 <div>
-                                    <label class="text-[10px] font-bold text-slate-500 uppercase">Amount (&#8377; INR)</label>
-                                    <input type="number" name="amount" required min="1" placeholder="1499" class="pp-input mt-1">
+                                    <label class="text-[10px] font-bold text-slate-500 uppercase">Amount (&#8377; INR) *</label>
+                                    <input type="number" name="amount" required min="1" step="0.01" placeholder="1499" class="pp-input mt-1">
                                 </div>
+
+                                <div class="pt-2 border-t border-slate-100 space-y-3">
+                                    <p class="text-[10px] font-extrabold text-[#2B5AE2] uppercase tracking-wider">Customer Details</p>
+                                    <div>
+                                        <label class="text-[10px] font-bold text-slate-500 uppercase">Customer Name *</label>
+                                        <input type="text" name="customerName" required placeholder="e.g. Rahul Sharma" class="pp-input mt-1">
+                                    </div>
+                                    <div>
+                                        <label class="text-[10px] font-bold text-slate-500 uppercase">Customer Email *</label>
+                                        <input type="email" name="customerEmail" required placeholder="e.g. rahul@example.com" class="pp-input mt-1">
+                                    </div>
+                                    <div>
+                                        <label class="text-[10px] font-bold text-slate-500 uppercase">Customer Mobile *</label>
+                                        <input type="tel" name="customerMobile" required placeholder="e.g. +91 9876543210" class="pp-input mt-1">
+                                    </div>
+                                </div>
+
                                 <div>
                                     <label class="text-[10px] font-bold text-slate-500 uppercase">Notes / Description</label>
-                                    <input type="text" name="description" placeholder="Includes GST & instant activation" class="pp-input mt-1">
+                                    <input type="text" name="description" placeholder="Includes GST &amp; instant activation" class="pp-input mt-1">
                                 </div>
-                                <button type="submit" class="w-full pp-btn-primary py-3.5 text-xs">
-                                    + Mint Payment Link (Redirects /pay/thanks)
+
+                                <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-blue-50/70 border border-blue-100 cursor-pointer">
+                                    <input type="checkbox" name="sendEmailNow" class="w-4 h-4 rounded accent-[#2B5AE2] cursor-pointer">
+                                    <span class="text-xs font-bold text-slate-700">Send beautiful email to customer immediately</span>
+                                </label>
+
+                                <button type="submit" id="btn-create-payment-link" class="w-full pp-btn-primary py-3.5 text-xs">
+                                    + Create Payment Link
                                 </button>
                             </form>
                         </div>
 
                         <div class="lg:col-span-8 pp-card p-6">
-                            <div class="flex items-center justify-between mb-4">
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
                                 <div>
-                                    <h3 class="text-base font-extrabold text-slate-900">Payment Links & Complete Order Details</h3>
-                                    <p class="text-xs text-slate-500">Displays live Payment Status, UTR, Payer details, Timestamps, and Redirect route for each link</p>
+                                    <h3 class="text-base font-extrabold text-slate-900">Payment Links &amp; Live Open Tracking</h3>
+                                    <p class="text-xs text-slate-500">Send branded payment emails &amp; monitor in real time whether each customer opened their link</p>
                                 </div>
-                                <button onclick="Terminal.loadPaymentLinks()" class="px-3.5 py-2 rounded-xl bg-blue-50 text-[#2B5AE2] font-extrabold text-xs cursor-pointer">
-                                    Refresh Links
+                                <button onclick="Terminal.loadPaymentLinks()" class="px-3.5 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-[#2B5AE2] font-extrabold text-xs cursor-pointer shrink-0">
+                                    Refresh Status
                                 </button>
                             </div>
+
+                            <!-- Live Summary Pills -->
+                            <div id="payment-links-summary" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-4">
+                                <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                                    <span class="text-[10px] font-bold uppercase text-slate-400 block">Total Links</span>
+                                    <span id="pl-stat-total" class="text-base font-black text-slate-900">0</span>
+                                </div>
+                                <div class="p-2.5 rounded-xl bg-emerald-50/70 border border-emerald-100">
+                                    <span class="text-[10px] font-bold uppercase text-emerald-600 block">Opened by Customer</span>
+                                    <span id="pl-stat-opened" class="text-base font-black text-emerald-700">0</span>
+                                </div>
+                                <div class="p-2.5 rounded-xl bg-amber-50/70 border border-amber-100">
+                                    <span class="text-[10px] font-bold uppercase text-amber-600 block">Not Opened Yet</span>
+                                    <span id="pl-stat-unopened" class="text-base font-black text-amber-700">0</span>
+                                </div>
+                                <div class="p-2.5 rounded-xl bg-blue-50/70 border border-blue-100">
+                                    <span class="text-[10px] font-bold uppercase text-[#2B5AE2] block">Paid</span>
+                                    <span id="pl-stat-paid" class="text-base font-black text-[#2B5AE2]">0</span>
+                                </div>
+                            </div>
+
                             <div id="payment-links-list" class="space-y-3.5"></div>
                         </div>
                     </div>
@@ -1554,6 +1598,12 @@
                 this.loadPaymentLinks();
                 this.renderWithdrawals();
                 this.startLiveMonitor();
+                setInterval(() => {
+                    const linksPane = document.getElementById('view-links');
+                    if (linksPane && linksPane.classList.contains('active')) {
+                        this.loadPaymentLinks();
+                    }
+                }, 10000);
             },
 
             nav(viewId, updateHash = true) {
@@ -2034,24 +2084,82 @@
                 }
             },
 
+            escHtml(str) {
+                return String(str ?? '')
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#39;');
+            },
+
             async createPaymentLink(e) {
                 e.preventDefault();
-                const fd = new FormData(e.target);
-                const payload = Object.fromEntries(fd.entries());
-                payload.action = 'CREATE';
-                const res = await fetch('/user/dashboard/payment-links', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload)
-                });
-                const data = await res.json();
-                if (data.status) {
-                    this.state.paymentLinks = data.paymentLinks || [];
-                    this.renderPaymentLinks();
-                    e.target.reset();
-                    this.notify(data.message);
-                } else {
-                    this.notify(data.message, 'warn');
+                const btn = document.getElementById('btn-create-payment-link');
+                const origText = btn ? btn.textContent : '';
+                if (btn) {
+                    btn.disabled = true;
+                    btn.textContent = 'Creating Payment Link...';
+                }
+                try {
+                    const fd = new FormData(e.target);
+                    const payload = Object.fromEntries(fd.entries());
+                    payload.sendEmailNow = Boolean(e.target.querySelector('[name="sendEmailNow"]')?.checked);
+                    payload.action = 'CREATE';
+                    const res = await fetch('/user/dashboard/payment-links', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    const data = await res.json();
+                    if (data.status) {
+                        this.state.paymentLinks = data.paymentLinks || [];
+                        this.renderPaymentLinks();
+                        e.target.reset();
+                        this.notify(data.message);
+                    } else {
+                        this.notify(data.message, 'warn');
+                    }
+                } catch (err) {
+                    this.notify('Unable to create payment link right now', 'warn');
+                } finally {
+                    if (btn) {
+                        btn.disabled = false;
+                        btn.textContent = origText;
+                    }
+                }
+            },
+
+            async sendPaymentLinkEmail(linkId, btnEl) {
+                const origHtml = btnEl ? btnEl.innerHTML : '';
+                if (btnEl) {
+                    btnEl.disabled = true;
+                    btnEl.innerHTML = 'Sending...';
+                }
+                try {
+                    const res = await fetch('/user/dashboard/payment-links/send-email', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ linkId })
+                    });
+                    const data = await res.json();
+                    if (data.status) {
+                        this.state.paymentLinks = data.paymentLinks || [];
+                        this.renderPaymentLinks();
+                        this.notify(data.message || 'Payment email sent successfully!');
+                    } else {
+                        this.notify(data.message || 'Failed to send email', 'warn');
+                        if (btnEl) {
+                            btnEl.disabled = false;
+                            btnEl.innerHTML = origHtml;
+                        }
+                    }
+                } catch (err) {
+                    this.notify('Network error while sending email', 'warn');
+                    if (btnEl) {
+                        btnEl.disabled = false;
+                        btnEl.innerHTML = origHtml;
+                    }
                 }
             },
 
@@ -2070,57 +2178,109 @@
             },
 
             renderPaymentLinks() {
+                const links = this.state.paymentLinks || [];
                 const countEl = document.getElementById('kpi-links-count');
-                if (countEl) countEl.textContent = this.state.paymentLinks.length;
+                if (countEl) countEl.textContent = links.length;
+
+                const openedCount = links.filter(l => l.opened).length;
+                const paidCount = links.filter(l => l.isPaid).length;
+                const statTotal = document.getElementById('pl-stat-total');
+                const statOpened = document.getElementById('pl-stat-opened');
+                const statUnopened = document.getElementById('pl-stat-unopened');
+                const statPaid = document.getElementById('pl-stat-paid');
+                if (statTotal) statTotal.textContent = links.length;
+                if (statOpened) statOpened.textContent = openedCount;
+                if (statUnopened) statUnopened.textContent = Math.max(0, links.length - openedCount);
+                if (statPaid) statPaid.textContent = paidCount;
+
                 const box = document.getElementById('payment-links-list');
                 if (!box) return;
-                if (!this.state.paymentLinks.length) {
-                    box.innerHTML = `<p class="text-xs text-slate-400 py-8 text-center">No shareable payment links yet. Create one on the left!</p>`;
+                if (!links.length) {
+                    box.innerHTML = `<p class="text-xs text-slate-400 py-8 text-center">No customer payment links yet. Create one on the left!</p>`;
                     return;
                 }
-                box.innerHTML = this.state.paymentLinks.map(l => `
-                    <div class="p-4 rounded-2xl border border-slate-200 bg-white space-y-3">
-                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                            <div>
-                                <div class="flex flex-wrap items-center gap-2">
-                                    <span class="px-2 py-0.5 rounded-md bg-blue-100 text-[#2B5AE2] mono text-[10px] font-extrabold">${l.linkId}</span>
-                                    <span class="text-sm font-extrabold text-slate-900">${l.title}</span>
+                box.innerHTML = links.map(l => {
+                    const safeLinkId = this.escHtml(l.linkId);
+                    const safeTitle = this.escHtml(l.title);
+                    const safeDesc = this.escHtml(l.description || 'Customer Payment Link');
+                    const safeOrderId = this.escHtml(l.orderId || 'N/A');
+                    const safeName = this.escHtml(l.customerName || l.title || 'Customer');
+                    const safeEmail = this.escHtml(l.customerEmail || '');
+                    const safeMobile = this.escHtml(l.customerMobile || l.customerPhone || 'Not Given');
+                    const safeUtr = this.escHtml(l.utr || l.submittedUtr || 'Awaiting Payment');
+                    const hasValidEmail = Boolean(l.customerEmail && l.customerEmail.includes('@'));
+                    const openCount = Number(l.openCount || l.clicks || 0);
+                    const isOpened = Boolean(l.opened || openCount > 0);
+                    const openSourceLabel = l.lastOpenedSource === 'email' ? 'via Email' : (l.lastOpenedSource ? 'via Direct Link' : '');
+
+                    return `
+                    <div class="p-4 rounded-2xl border ${isOpened ? 'border-emerald-200 bg-emerald-50/10' : 'border-slate-200 bg-white'} space-y-3 transition-all">
+                        <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-2.5">
+                            <div class="min-w-0">
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    <span class="px-2 py-0.5 rounded-md bg-blue-100 text-[#2B5AE2] mono text-[10px] font-extrabold">${safeLinkId}</span>
+                                    <span class="text-sm font-extrabold text-slate-900">${safeTitle}</span>
                                     <span class="mono text-sm font-black text-[#2B5AE2]">₹${Number(l.finalAmount || l.amount).toLocaleString('en-IN', {minimumFractionDigits: 2})}</span>
                                     <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${l.isPaid ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}">
                                         ${l.isPaid ? '✓ PAID' : '⏳ PENDING'}
                                     </span>
+                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold ${isOpened ? 'bg-emerald-100 text-emerald-800 border border-emerald-200' : 'bg-slate-100 text-slate-600 border border-slate-200'}">
+                                        <span class="w-1.5 h-1.5 rounded-full ${isOpened ? 'bg-emerald-500' : 'bg-slate-400'}"></span>
+                                        ${isOpened ? `Opened (${openCount}×)${openSourceLabel ? ' • ' + openSourceLabel : ''}` : 'Not Opened Yet'}
+                                    </span>
+                                    ${l.emailSent ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-indigo-50 text-indigo-700 border border-indigo-200">✉ Emailed${l.emailSentCount > 1 ? ' (' + l.emailSentCount + '×)' : ''}</span>` : ''}
                                 </div>
-                                <p class="text-[11px] text-slate-500 mt-1">${l.description || 'Manual Payment Link'} • Order: <strong class="mono text-slate-700">#${l.orderId || 'N/A'}</strong></p>
+                                <p class="text-[11px] text-slate-500 mt-1">${safeDesc} • Order: <strong class="mono text-slate-700">#${safeOrderId}</strong></p>
                             </div>
-                            <div class="flex flex-wrap items-center gap-1.5">
-                                ${l.upaytr ? `<button onclick="Terminal.openAuditDrawer('${l.upaytr}')" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold text-xs cursor-pointer">Full Details</button>` : ''}
-                                <button onclick="Terminal.copy('${window.location.origin}${l.url}')" class="px-3 py-1.5 rounded-xl bg-blue-50 text-[#2B5AE2] font-extrabold text-xs cursor-pointer">Copy Link</button>
-                                <a href="${l.url}" target="_blank" class="px-3 py-1.5 rounded-xl bg-[#2B5AE2] text-white font-extrabold text-xs">Open &nearr;</a>
-                                <button onclick="Terminal.deletePaymentLink('${l.linkId}')" class="px-2.5 py-1.5 rounded-xl bg-rose-50 text-rose-600 font-bold text-xs cursor-pointer">&times;</button>
+                            <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+                                ${hasValidEmail ? `
+                                <button onclick="Terminal.sendPaymentLinkEmail('${safeLinkId}', this)" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-[#0760F0] to-[#2B5AE2] hover:opacity-95 text-white font-extrabold text-xs cursor-pointer shadow-xs">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M4 6h16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z"></path><polyline points="22,8 12,13 2,8"></polyline></svg>
+                                    ${l.emailSent ? 'Resend Email' : 'Send Email'}
+                                </button>` : ''}
+                                <button onclick="Terminal.copy('${window.location.origin}${this.escHtml(l.url)}')" class="px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-[#2B5AE2] font-extrabold text-xs cursor-pointer">Copy Link</button>
+                                <a href="${this.escHtml(l.url)}?preview=1" target="_blank" title="Merchant Preview (does not count as customer open)" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold text-xs">Preview &nearr;</a>
+                                ${l.upaytr ? `<button onclick="Terminal.openAuditDrawer('${this.escHtml(l.upaytr)}')" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold text-xs cursor-pointer">Audit</button>` : ''}
+                                <button onclick="Terminal.deletePaymentLink('${safeLinkId}')" class="px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-xs cursor-pointer">&times;</button>
                             </div>
                         </div>
 
-                        <!-- Complete Payment Link Metadata Bar (UTR, Payer, Redirect, Timestamps) -->
-                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2.5 border-t border-slate-100 text-[11px]">
-                            <div class="bg-slate-50 p-2 rounded-xl">
-                                <span class="text-[9px] font-bold uppercase text-slate-400 block">Payment UTR</span>
-                                <span class="mono font-bold text-slate-800">${l.utr || l.submittedUtr || 'Awaiting Payment'}</span>
+                        <!-- Complete Payment Link Metadata Bar (Customer, Open Tracking, Email Status, UTR) -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 pt-2.5 border-t border-slate-100 text-[11px]">
+                            <div class="bg-slate-50 p-2.5 rounded-xl">
+                                <span class="text-[9px] font-bold uppercase text-slate-400 block">Customer Details</span>
+                                <span class="font-extrabold text-slate-800 truncate block">${safeName}</span>
+                                <span class="text-[10px] text-slate-600 truncate block">${safeEmail || 'No email'}</span>
+                                <span class="text-[10px] text-slate-500 mono block">${safeMobile}</span>
                             </div>
-                            <div class="bg-slate-50 p-2 rounded-xl">
-                                <span class="text-[9px] font-bold uppercase text-slate-400 block">Payer Name & Contact</span>
-                                <span class="font-bold text-slate-800 truncate block">${l.customerName || l.title} (${l.customerPhone || 'N/A'})</span>
+                            <div class="${isOpened ? 'bg-emerald-50/80 border border-emerald-100' : 'bg-slate-50'} p-2.5 rounded-xl">
+                                <span class="text-[9px] font-bold uppercase ${isOpened ? 'text-emerald-600' : 'text-slate-400'} block">Link Open Status</span>
+                                <span class="font-extrabold ${isOpened ? 'text-emerald-800' : 'text-slate-600'} block">
+                                    ${isOpened ? `✓ Customer Opened (${openCount}×)` : '○ Not Opened Yet'}
+                                </span>
+                                <span class="text-[10px] ${isOpened ? 'text-emerald-700' : 'text-slate-400'} block mt-0.5">
+                                    ${isOpened ? `First: ${this.escHtml(l.openedAt || l.lastOpenedAt || 'Just now')}` : 'Waiting for customer click'}
+                                </span>
+                                ${isOpened && l.lastOpenedAt && l.lastOpenedAt !== l.openedAt ? `<span class="text-[10px] text-emerald-600 block">Last: ${this.escHtml(l.lastOpenedAt)}</span>` : ''}
                             </div>
-                            <div class="bg-slate-50 p-2 rounded-xl">
-                                <span class="text-[9px] font-bold uppercase text-slate-400 block">Redirect Route</span>
-                                <span class="mono font-bold text-[#2B5AE2]">${l.redirect || '/pay/thanks'}</span>
+                            <div class="${l.emailSent ? 'bg-indigo-50/70 border border-indigo-100' : 'bg-slate-50'} p-2.5 rounded-xl">
+                                <span class="text-[9px] font-bold uppercase ${l.emailSent ? 'text-indigo-600' : 'text-slate-400'} block">Email Status</span>
+                                <span class="font-extrabold ${l.emailSent ? 'text-indigo-800' : 'text-slate-600'} block">
+                                    ${l.emailSent ? `✉ Sent (${l.emailSentCount || 1}×)` : 'Not Sent Yet'}
+                                </span>
+                                <span class="text-[10px] ${l.emailSent ? 'text-indigo-700' : 'text-slate-400'} truncate block mt-0.5">
+                                    ${l.emailSent ? this.escHtml(l.emailSentAt || 'Sent') : (hasValidEmail ? 'Click "Send Email" above' : 'Add email to send')}
+                                </span>
                             </div>
-                            <div class="bg-slate-50 p-2 rounded-xl">
-                                <span class="text-[9px] font-bold uppercase text-slate-400 block">${l.isPaid ? 'Paid Timestamp' : 'Created Timestamp'}</span>
-                                <span class="font-bold text-slate-700">${l.paymentDate || l.orderCreatedAt || 'Just now'}</span>
+                            <div class="bg-slate-50 p-2.5 rounded-xl">
+                                <span class="text-[9px] font-bold uppercase text-slate-400 block">${l.isPaid ? 'Paid UTR & Time' : 'Payment UTR & Created'}</span>
+                                <span class="mono font-bold text-slate-800 truncate block">${safeUtr}</span>
+                                <span class="text-[10px] text-slate-500 block mt-0.5">${this.escHtml(l.paymentDate || l.orderCreatedAt || 'Just now')}</span>
                             </div>
                         </div>
                     </div>
-                `).join('');
+                `;
+                }).join('');
             },
 
             async requestWithdrawal(e) {

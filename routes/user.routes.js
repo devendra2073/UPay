@@ -35,6 +35,7 @@ import {
   saveUpiAppsConfig,
   manageCoupons,
   managePaymentLinks,
+  sendPaymentLinkEmail,
   manageRefunds,
   rotateApiKey,
   saveSecurityConfig,
@@ -118,6 +119,7 @@ router.post("/dashboard/upi-apps-config", saveUpiAppsConfig);
 router.post("/dashboard/coupons", manageCoupons);
 router.get("/dashboard/payment-links", managePaymentLinks);
 router.post("/dashboard/payment-links", managePaymentLinks);
+router.post("/dashboard/payment-links/send-email", sendPaymentLinkEmail);
 router.post("/dashboard/refunds", manageRefunds);
 router.post("/dashboard/rotate-api-key", rotateApiKey);
 router.post("/dashboard/security", saveSecurityConfig);

@@ -162,6 +162,34 @@ const paymentSchema = new Schema({
     adminNote: { type: String, default: "" },
     createdAt: { type: Date }
   },
+  linkOpened: {
+    type: Boolean,
+    default: false
+  },
+  linkOpenedAt: {
+    type: Date,
+    default: null
+  },
+  linkLastOpenedAt: {
+    type: Date,
+    default: null
+  },
+  linkOpenCount: {
+    type: Number,
+    default: 0
+  },
+  linkLastOpenedSource: {
+    type: String,
+    default: ""
+  },
+  emailSentAt: {
+    type: Date,
+    default: null
+  },
+  emailSentCount: {
+    type: Number,
+    default: 0
+  },
   auditEvents: {
     type: [auditEventSchema],
     default: []
